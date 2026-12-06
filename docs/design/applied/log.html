@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Applied — Clan Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* The real game face, used only where the game speaks: slot counts and tooltips. */
+  @font-face {
+    font-family: "RuneScape UF";
+    src: url("../assets/RuneScape-UF.woff2") format("woff2");
+    font-display: swap;
+  }
+
+  :root {
+    /* Deep warm neutrals — forged iron, not black plastic. */
+    --void: #0b0908;
+    --case: #121010;
+    --slot: #1a1716;
+    --slot-hi: #221e1c;
+    --edge: #2c2724;
+    --edge-lit: rgba(255, 238, 214, 0.06);
+    --ink: #ece2d4;
+    --ink-soft: #9c8f80;
+    --ink-faint: #6b6058;
+    --gold: #d9a441;
+    --gold-deep: #8a6420;
+    --ember: #e2531a;
+    --display: "Instrument Serif", Georgia, serif;
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --game: "RuneScape UF", "JetBrains Mono", monospace;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background:
+      radial-gradient(120% 80% at 50% -10%, #171312 0%, var(--void) 60%),
+      var(--void);
+    color: var(--ink);
+    font: 400 15px/1.6 var(--sans);
+    min-height: 100vh;
+  }
+
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  /* — tab rail: the game's tab strip, rebuilt with room to breathe — */
+  .frame {
+    max-width: 82rem;
+    margin: 0 auto;
+    padding: 2.2rem 1.5rem 5rem;
+  }
+
+  .crown {
+    display: flex;
+    align-items: baseline;
+    gap: 1.6rem;
+    flex-wrap: wrap;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--edge);
+  }
+
+  .wordmark {
+    font-family: var(--display);
+    font-size: 2.1rem;
+    line-height: 1;
+    letter-spacing: 0.01em;
+  }
+  .wordmark em { font-style: italic; color: var(--gold); }
+
+  .tabs { display: flex; gap: 0.15rem; margin-left: auto; flex-wrap: wrap; }
+  .tab {
+    font: 500 0.88rem/1 var(--sans);
+    color: var(--ink-soft);
+    background: none;
+    border: 1px solid transparent;
+    padding: 0.55rem 0.8rem;
+    cursor: pointer;
+    transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+  }
+  .tab:hover { color: var(--ink); background: var(--slot); }
+  .tab[aria-current="page"] {
+    color: var(--gold);
+    border-color: var(--edge);
+    background: linear-gradient(180deg, var(--slot-hi), var(--slot));
+    box-shadow: inset 0 1px 0 var(--edge-lit);
+  }
+
+  /* — the log: category rail, slot grid, detail — */
+  .log {
+    display: grid;
+    gap: 1px;
+    background: var(--edge);
+    border: 1px solid var(--edge);
+    margin-top: 1.6rem;
+    box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+  }
+  @media (min-width: 64rem) {
+    .log { grid-template-columns: 15rem minmax(0, 1fr) 19rem; }
+  }
+
+  .rail, .field, .detail { background: var(--case); }
+
+  .rail { padding: 0.9rem 0; }
+  .rail h2, .field h2, .detail h2 {
+    font: 500 0.68rem/1 var(--mono);
+    letter-spacing: 0.2em;
+    color: var(--ink-faint);
+    margin: 0 0 0.7rem;
+    padding: 0 1rem;
+  }
+  .cat {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.8rem;
+    align-items: baseline;
+    background: none;
+    border: none;
+    border-left: 2px solid transparent;
+    padding: 0.5rem 1rem;
+    font: 400 0.98rem/1.3 var(--sans);
+    color: var(--ink-soft);
+    text-align: left;
+    cursor: pointer;
+    transition: color 140ms ease, background-color 140ms ease;
+  }
+  .cat:hover { color: var(--ink); background: var(--slot); }
+  .cat.on {
+    color: var(--ink);
+    border-left-color: var(--gold);
+    background: linear-gradient(90deg, rgba(217, 164, 65, 0.09), transparent 70%);
+  }
+  .cat .count { font-family: var(--game); font-size: 1.05rem; color: var(--gold-deep); }
+  .cat.on .count { color: var(--gold); }
+
+  /* the grid of slots — obtained lit, unobtained held back */
+  .field { padding: 0.9rem 1rem 1.4rem; }
+  .fieldhead {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 0.9rem;
+    flex-wrap: wrap;
+  }
+  .fieldhead h3 {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 1.7rem;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .progress {
+    margin-left: auto;
+    font-family: var(--game);
+    font-size: 1.1rem;
+    color: var(--gold);
+  }
+  .progress span { color: var(--ink-faint); }
+
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr));
+    gap: 0.4rem;
+  }
+  .slot {
+    position: relative;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(180deg, var(--slot-hi), var(--slot));
+    border: 1px solid var(--edge);
+    box-shadow: inset 0 1px 0 var(--edge-lit), inset 0 -10px 18px -12px rgba(0, 0, 0, 0.9);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 140ms cubic-bezier(0.2, 0.8, 0.3, 1), border-color 140ms ease;
+  }
+  .slot:hover { transform: translateY(-2px); border-color: var(--gold-deep); }
+  .slot .glyph {
+    font-family: var(--display);
+    font-size: 1.5rem;
+    color: var(--ink-faint);
+  }
+  .slot.got .glyph { color: var(--gold); }
+  .slot.got { border-color: rgba(217, 164, 65, 0.28); }
+  .slot .qty {
+    position: absolute;
+    top: 3px;
+    left: 5px;
+    font-family: var(--game);
+    font-size: 0.95rem;
+    color: var(--gold);
+  }
+  .slot.new { border-color: var(--ember); }
+  .slot.new::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 14px -2px rgba(226, 83, 26, 0.55);
+    pointer-events: none;
+  }
+  .slot.sel {
+    border-color: var(--gold);
+    box-shadow: inset 0 0 0 1px rgba(217, 164, 65, 0.35), inset 0 1px 0 var(--edge-lit);
+  }
+
+  /* — detail: what the selected slot actually is — */
+  .detail { padding: 0.9rem 1.1rem 1.6rem; }
+  .relic {
+    font-family: var(--display);
+    font-size: 1.85rem;
+    line-height: 1.1;
+    margin: 0 0 0.15rem;
+  }
+  .holder { font-family: var(--mono); font-size: 0.8rem; color: var(--gold); }
+  .meta { margin: 1.1rem 0 0; display: grid; gap: 0.45rem; }
+  .meta div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.8rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid var(--edge);
+    font-size: 0.9rem;
+  }
+  .meta dt { color: var(--ink-faint); }
+  .meta dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .tip {
+    margin-top: 1.2rem;
+    font-family: var(--game);
+    font-size: 1.05rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    background: var(--void);
+    border: 1px solid var(--edge);
+    padding: 0.6rem 0.7rem;
+  }
+  .tip b { color: var(--gold); font-weight: 400; }
+
+  /* — the stream below: chat cadence, premium spacing — */
+  .stream { margin-top: 1.6rem; display: grid; gap: 1px; background: var(--edge); border: 1px solid var(--edge); }
+  .stream > div { background: var(--case); padding: 0.55rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: baseline; }
+  .stream .who { color: var(--ink); }
+  .stream .what { color: var(--ink-soft); }
+  .stream .ago { font-family: var(--mono); font-size: 0.76rem; color: var(--ink-faint); }
+  .stream .rare .what { color: var(--gold); }
+
+  .footline { margin-top: 1.4rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: baseline; }
+  .act {
+    font: 500 0.9rem/1 var(--sans);
+    padding: 0.62rem 1rem;
+    color: var(--void);
+    background: var(--gold);
+    border: 1px solid var(--gold);
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+  .act:hover { background: #f0c069; }
+  .act.ghost { background: none; color: var(--ink); border-color: var(--edge); }
+  .act.ghost:hover { background: var(--slot); border-color: var(--gold-deep); }
+  .footnote { color: var(--ink-faint); font-size: 0.84rem; margin-left: auto; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slot, .tab, .cat, .act { transition: none; }
+    .slot:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <div class="crown">
+      <div class="wordmark">Iron <em>Forged</em></div>
+      <nav class="tabs">
+        <button class="tab" aria-current="page" type="button">Log</button>
+        <button class="tab" type="button">Seasonal</button>
+        <button class="tab" type="button">BOTW / SOTW</button>
+        <button class="tab" type="button">Events</button>
+        <button class="tab" type="button">News</button>
+        <button class="tab" type="button">Staff</button>
+      </nav>
+    </div>
+
+    <div class="log">
+      <aside class="rail">
+        <h2>THE CLAN LOG</h2>
+        <button class="cat on" type="button">Drops this week <span class="count">7/9</span></button>
+        <button class="cat" type="button">Levels <span class="count">31/46</span></button>
+        <button class="cat" type="button">Raids <span class="count">3/9</span></button>
+        <button class="cat" type="button">Clue scrolls <span class="count">7/12</span></button>
+        <button class="cat" type="button">Events run <span class="count">4/11</span></button>
+        <button class="cat" type="button">Ranks earned <span class="count">12/17</span></button>
+        <button class="cat" type="button">Members <span class="count">489</span></button>
+      </aside>
+
+      <section class="field">
+        <div class="fieldhead">
+          <h3>Drops this week</h3>
+          <p class="progress">7<span>/9</span></p>
+        </div>
+
+        <div class="slots">
+          <button class="slot got sel new" type="button"><span class="qty">1</span><span class="glyph">V</span></button>
+          <button class="slot got" type="button"><span class="qty">3</span><span class="glyph">D</span></button>
+          <button class="slot got" type="button"><span class="qty">1</span><span class="glyph">Y</span></button>
+          <button class="slot got" type="button"><span class="qty">2</span><span class="glyph">W</span></button>
+          <button class="slot got" type="button"><span class="qty">1</span><span class="glyph">A</span></button>
+          <button class="slot got" type="button"><span class="qty">5</span><span class="glyph">R</span></button>
+          <button class="slot got" type="button"><span class="qty">1</span><span class="glyph">M</span></button>
+          <button class="slot" type="button"><span class="glyph">·</span></button>
+          <button class="slot" type="button"><span class="glyph">·</span></button>
+        </div>
+
+        <div class="fieldhead" style="margin-top:1.6rem">
+          <h3>Skill of the week</h3>
+          <p class="progress">agility</p>
+        </div>
+
+        <div class="stream">
+          <div><span class="who">Samwiserer</span><span class="ago">5,466,807 xp</span></div>
+          <div><span class="who">42moonlk</span><span class="ago">2,487,657 xp</span></div>
+          <div><span class="who">CoTeWithDay</span><span class="ago">1,866,029 xp</span></div>
+          <div><span class="who">wordless98</span><span class="ago">1,766,719 xp</span></div>
+        </div>
+      </section>
+
+      <aside class="detail">
+        <h2>SELECTED</h2>
+        <p class="relic">Venator shard</p>
+        <p class="holder">Faal Kun</p>
+
+        <dl class="meta">
+          <div><dt>Obtained</dt><dd>19 Sep, 00:42</dd></div>
+          <div><dt>Value</dt><dd>12,410,404</dd></div>
+          <div><dt>Drop rate</dt><dd>1/3,000</dd></div>
+          <div><dt>Clan total</dt><dd>2</dd></div>
+        </dl>
+
+        <p class="tip">
+          <b>Venator shard</b><br>
+          A shard of something older than the clan. Faal Kun is the second to hold one.
+        </p>
+      </aside>
+    </div>
+
+    <div class="stream" style="margin-top:1.6rem">
+      <div class="rare"><span><span class="who">Faal Kun</span> <span class="what">received Venator shard</span></span><span class="ago">1h</span></div>
+      <div><span><span class="who">Frankyy</span> <span class="what">reached Fishing 99</span></span><span class="ago">10m</span></div>
+      <div><span><span class="who">Wars IM</span> <span class="what">reached Farming 99</span></span><span class="ago">43m</span></div>
+      <div><span><span class="who">Samwiserer</span> <span class="what">unlocked Dragon thrownaxe</span></span><span class="ago">41m</span></div>
+      <div><span><span class="who">Wizdumb</span> <span class="what">unlocked Yew comp bow</span></span><span class="ago">9m</span></div>
+    </div>
+
+    <div class="footline">
+      <button class="act" type="button">My log</button>
+      <button class="act ghost" type="button">Join Discord</button>
+      <p class="footnote">489 members · ironman only · since 2026</p>
+    </div>
+  </div>
+</body>
+</html>

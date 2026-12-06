@@ -1,0 +1,548 @@
+/* Homepage: header, hero, feed, competitions, heat side column. */
+
+/* ---- header ------------------------------------------------------------ */
+
+.if-header {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--if-gap);
+  padding: 0 12px;
+  flex: none;
+}
+
+.if-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--if-font-display);
+  font-size: 32px;
+  color: var(--if-osrs-orange);
+  text-decoration: none;
+  text-shadow: 2px 2px 0 #000;
+}
+.if-logo:hover {
+  color: var(--if-glow);
+}
+
+.if-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.if-burger {
+  width: 48px;
+  padding: 0;
+}
+.if-burger__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.if-burger__bars i {
+  display: block;
+  width: 22px;
+  height: 3px;
+  background: var(--if-osrs-orange);
+}
+
+/* ---- hero -------------------------------------------------------------- */
+
+/* Grows into whatever the chat row and the footer leave behind, rather than
+   sitting at a fixed height with dead space under it. */
+.if-hero-well {
+  flex: 1;
+  min-height: 420px;
+  overflow: hidden;
+}
+
+.if-hero {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* The landing slide behind the welcome copy. Swap this background for the landing image once it exists. */
+.if-hero--landing {
+  background:
+    radial-gradient(120% 80% at 50% 120%, rgba(232, 98, 42, 0.28), transparent 70%), var(--if-void);
+}
+
+/* Ambient forge behind the welcome copy: a breathing glow here, embers on a canvas (HeroEmbers.tsx)
+   masked away from the title. */
+.if-hero--landing::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+/* Still frame that holds the mask, so the clear area around the copy stays put while embers move. */
+.if-hero__embers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 48% 62% at 22% 80%, transparent 40%, #000 85%);
+  mask-image: radial-gradient(ellipse 48% 62% at 22% 80%, transparent 40%, #000 85%);
+}
+.if-hero--landing::before {
+  inset: -20%;
+  background:
+    radial-gradient(45% 40% at 72% 90%, rgba(255, 140, 60, 0.38), transparent 70%),
+    radial-gradient(35% 30% at 30% 100%, rgba(232, 98, 42, 0.28), transparent 70%);
+  animation: if-forge-breathe 7s ease-in-out infinite alternate;
+}
+.if-hero__embers-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes if-forge-breathe {
+  from {
+    opacity: 0.55;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-2%, -4%, 0) scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .if-hero--landing::before {
+    animation: none;
+  }
+}
+
+.if-hero__slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.if-hero__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A photo the wrong shape or too small for the strip is shown whole over a
+   blurred, darkened copy of itself instead of cropped and blown up. */
+.if-hero__slide[data-fit='contain'] .if-hero__img {
+  object-fit: contain;
+}
+.if-hero__backdrop {
+  position: absolute;
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  object-fit: cover;
+  filter: blur(28px) brightness(0.45) saturate(1.1);
+}
+
+.if-hero__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(10, 7, 6, 0.92) 0%, rgba(10, 7, 6, 0) 70%);
+}
+
+.if-hero__copy {
+  position: absolute;
+  z-index: 1;
+  left: 48px;
+  bottom: 48px;
+  max-width: 760px;
+}
+.if-hero__welcome {
+  margin: 0;
+  font-size: 20px;
+  color: var(--if-osrs-yellow);
+}
+
+.if-hero__title {
+  margin: 4px 0 8px;
+  font-family: var(--if-font-display);
+  font-size: 104px;
+  line-height: 0.95;
+  font-weight: 700;
+  color: var(--if-text);
+  text-shadow: 4px 4px 0 #000;
+}
+
+.if-hero__tagline {
+  margin: 0;
+  font-family: var(--if-font-body);
+  font-size: 22px;
+  color: var(--if-text);
+  text-shadow: var(--if-shadow-text);
+}
+
+.if-hero__controls {
+  position: absolute;
+  right: 32px;
+  bottom: 32px;
+  text-align: right;
+}
+.if-hero__caption {
+  margin: 0 0 8px;
+  font-size: 17px;
+  color: var(--if-osrs-yellow);
+}
+.if-hero__buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+/* Fourteen slides will not fit one row of tap-sized dots on a phone, and
+   letting flex shrink them just recreates the 14px target. They wrap. */
+.if-hero__buttons {
+  flex-wrap: wrap;
+}
+.if-dot {
+  flex: none;
+}
+.if-hero__count {
+  display: none;
+}
+.if-hero__arrow {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 22px;
+}
+
+/* The button is the tap target and the dot is drawn inside it. A bare 14px
+   control is unusable on a phone, and sizing the pseudo-element instead would
+   leave the measured hit box at 14px. */
+.if-dot {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.if-dot::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--if-edge);
+  background: var(--if-button);
+}
+
+.if-dot[data-on]::before {
+  background: var(--if-osrs-orange);
+}
+.if-dot:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+
+/* Minimal slider controls: bare chevrons and small dots that stay out of the photo's way. The hit boxes
+   stay 24px (WCAG 2.5.8); only what's drawn shrinks. */
+.if-hero__controls {
+  right: 20px;
+  bottom: 16px;
+}
+.if-hero__caption {
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+.if-hero__buttons {
+  gap: 0;
+}
+.if-hero__arrow.if-btn {
+  width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 18px;
+  color: rgba(232, 215, 192, 0.6);
+}
+.if-hero__arrow.if-btn:hover {
+  background: none;
+  color: var(--if-osrs-orange);
+}
+.if-dot {
+  width: 16px;
+  height: 24px;
+}
+.if-dot::before {
+  width: 6px;
+  height: 6px;
+  border: 0;
+  background: rgba(232, 215, 192, 0.35);
+}
+.if-dot:hover::before {
+  background: rgba(232, 215, 192, 0.7);
+}
+.if-dot[data-on]::before {
+  background: var(--if-osrs-orange);
+}
+
+@media (max-width: 1599px) {
+  .if-hero__title {
+    font-size: 80px;
+  }
+}
+@media (max-width: 1279px) {
+  .if-hero__title {
+    font-size: 72px;
+  }
+}
+
+@media (max-width: 767px) {
+  .if-hero-well {
+    flex: none;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 11;
+  }
+
+  /* The copy sits above the controls rather than under them: at this width
+     the two overlapped and the tagline was cut off mid-word. */
+  .if-hero__copy {
+    left: 16px;
+    right: 16px;
+    bottom: 50px;
+  }
+  .if-hero__title {
+    font-size: 52px;
+  }
+  .if-hero__welcome {
+    font-size: 17px;
+  }
+
+  .if-hero__tagline {
+    font-size: 16px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .if-hero__caption {
+    display: none;
+  }
+  .if-hero__controls {
+    left: 16px;
+    right: 16px;
+    bottom: 10px;
+    text-align: center;
+  }
+  .if-hero__buttons {
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  /* Low profile: two arrows and a counter instead of a wall of dots. */
+  .if-dot {
+    display: none;
+  }
+
+  .if-hero__count {
+    display: inline-block;
+    min-width: 44px;
+    font-size: 13px;
+    color: rgba(232, 215, 192, 0.7);
+    text-shadow: var(--if-shadow-text);
+  }
+
+  .if-hero__arrow.if-btn {
+    width: 32px;
+    min-height: 32px;
+    font-size: 18px;
+  }
+}
+
+/* ---- feed -------------------------------------------------------------- */
+
+.if-feed {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.if-feed__lines {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.if-feed__line {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.if-feed__empty {
+  margin: 0;
+  font-size: 18px;
+  color: var(--if-text-muted);
+}
+
+.if-feed__tabs {
+  display: flex;
+  height: 42px;
+  flex: none;
+}
+
+.if-feed__tab {
+  flex: 1;
+  border: 2px solid var(--if-edge);
+  background: var(--if-stone);
+  color: var(--if-osrs-orange);
+  font-family: var(--if-font-ui);
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.if-feed__tab[aria-pressed='true'] {
+  background: var(--if-smolder-deep);
+  color: var(--if-osrs-white);
+  box-shadow: inset 0 0 0 2px var(--if-smolder-hi);
+}
+
+.if-feed__tab:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: -4px;
+}
+
+@media (max-width: 1023px) {
+  .if-feed {
+    height: 260px;
+  }
+}
+@media (max-width: 767px) {
+  .if-feed {
+    height: 320px;
+  }
+}
+
+/* ---- competitions ------------------------------------------------------ */
+
+.if-comp {
+  width: 440px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+.if-comp__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.if-comp__pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.if-comp__count {
+  color: var(--if-osrs-yellow);
+  font-size: 16px;
+}
+
+.if-pager {
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--if-edge);
+  background: var(--if-button);
+  color: var(--if-osrs-orange);
+  font-family: var(--if-font-ui);
+  font-size: 18px;
+  cursor: pointer;
+}
+.if-pager:hover {
+  background: var(--if-button-hi);
+}
+.if-pager:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+
+.if-comp__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  flex: 1;
+}
+.if-comp__target {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.if-comp__slot {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--if-chat);
+  border: 2px solid var(--if-edge);
+}
+
+.if-comp__name {
+  display: block;
+  font-size: 24px;
+  color: var(--if-osrs-white);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.if-comp__standings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.if-comp__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  font-size: 17px;
+  border-bottom: 1px solid var(--if-stone-lo);
+}
+
+@media (max-width: 1599px) {
+  .if-comp {
+    width: 380px;
+  }
+}
+@media (max-width: 1023px) {
+  .if-comp {
+    width: auto;
+  }
+}
+
+/* ---- heat and side panel ----------------------------------------------- */
+
+.if-heat {
+  height: 230px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+}
+.if-heat__label {
+  margin: 0;
+}

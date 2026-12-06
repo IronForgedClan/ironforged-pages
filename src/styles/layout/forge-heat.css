@@ -1,0 +1,424 @@
+/* Forge gauge, icons, Forge Heat and its panel body. */
+
+/* ---- the forge gauge ----------------------------------------------------- */
+
+.if-forge {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  display: grid;
+  place-items: center;
+  /* The whole crucible glows harder the hotter it runs. */
+  filter: drop-shadow(0 0 calc(var(--heat-n) * 0.14px) rgba(232, 98, 42, 0.75));
+  transition: filter 600ms ease-out;
+}
+
+.if-forge__well {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 7px, rgba(0, 0, 0, 0.35) 7px 8px), var(--if-chat);
+  border: 3px solid var(--if-edge);
+  box-shadow:
+    inset 3px 3px 0 var(--if-stone-lo),
+    inset -3px -3px 0 var(--if-stone);
+}
+
+/* Clipped rather than resized: animating height would thrash layout, and
+   scaleY would squash the gradient instead of revealing it. */
+.if-forge__fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    var(--if-coal) 0%,
+    var(--if-smolder) 45%,
+    var(--if-ember) 85%,
+    var(--if-glow) 100%
+  );
+  transition: clip-path 600ms ease-out;
+}
+
+/* The bright line where the metal meets the air. */
+.if-forge__melt {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--if-glow);
+  box-shadow: 0 0 10px 2px rgba(255, 178, 92, 0.85);
+  transition: bottom 600ms ease-out;
+}
+
+.if-forge__tick {
+  position: absolute;
+  left: 0;
+  width: 9px;
+  height: 2px;
+  background: var(--if-stone-hi);
+}
+
+.if-forge__tick[data-passed] {
+  background: var(--if-osrs-yellow);
+  width: 13px;
+}
+
+.if-forge__ember {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  height: 3px;
+  background: var(--if-glow);
+  opacity: 0;
+  animation: if-ember-rise 2.8s linear infinite;
+}
+
+.if-forge__ember[data-i='0'] {
+  left: 26%;
+  animation-delay: 0s;
+}
+.if-forge__ember[data-i='1'] {
+  left: 47%;
+  animation-delay: 0.7s;
+}
+.if-forge__ember[data-i='2'] {
+  left: 63%;
+  animation-delay: 1.4s;
+}
+.if-forge__ember[data-i='3'] {
+  left: 81%;
+  animation-delay: 2.1s;
+}
+
+@keyframes if-ember-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-118px);
+    opacity: 0;
+  }
+}
+
+.if-forge__num {
+  position: relative;
+  font-family: var(--if-font-display);
+  font-size: 46px;
+  line-height: 1;
+  color: var(--if-osrs-white);
+  text-shadow:
+    2px 2px 0 #000,
+    0 0 12px rgba(0, 0, 0, 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .if-forge,
+  .if-forge__fill,
+  .if-forge__melt {
+    transition: none;
+  }
+  .if-forge__ember {
+    animation: none;
+    display: none;
+  }
+}
+
+.if-heat__drops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.if-heat__drops li {
+  font-size: 18px;
+  color: var(--if-osrs-yellow);
+}
+
+.if-sidepanel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.if-sidetabs {
+  display: flex;
+  height: 48px;
+  flex: none;
+}
+
+.if-sidetab {
+  flex: 1;
+  border: 2px solid var(--if-edge);
+  background: var(--if-button);
+  color: var(--if-text-dim);
+  font-family: var(--if-font-ui);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.if-sidetab[aria-pressed='true'] {
+  background: var(--if-stone);
+  color: var(--if-osrs-orange);
+}
+.if-sidetab:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: -4px;
+}
+
+.if-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  min-width: 0;
+}
+.if-events__name {
+  color: var(--if-osrs-white);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.if-events__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--if-stone-lo);
+  background: none;
+  color: inherit;
+  font-family: var(--if-font-ui);
+  font-size: 17px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.if-events__row:hover {
+  background: var(--if-button-lo);
+}
+.if-events__row:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+}
+
+/* ---- icons ------------------------------------------------------------- */
+
+.if-ico {
+  image-rendering: pixelated;
+  flex: none;
+  display: block;
+}
+
+.if-feed__line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.if-feed__line .if-ico {
+  margin-top: 3px;
+}
+
+/* The whole message is one inline run so it wraps like a sentence. */
+.if-feed__text {
+  min-width: 0;
+  flex: 1;
+}
+
+/* The clan tag never breaks in half. */
+.if-feed__tag {
+  color: var(--if-osrs-orange);
+  white-space: nowrap;
+}
+
+.if-sidetab {
+  display: grid;
+  place-items: center;
+}
+.if-sidetab img {
+  image-rendering: pixelated;
+  opacity: 0.55;
+}
+.if-sidetab[aria-selected='true'] {
+  background: var(--if-stone);
+}
+.if-sidetab[aria-selected='true'] img {
+  opacity: 1;
+}
+
+/* min-width keeps a long drop name from widening the whole side column,
+   which pushed the slideshow narrower and reflowed the page. */
+.if-sidebody {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 8px;
+  overflow: hidden;
+}
+.if-sidebody__go {
+  align-self: flex-start;
+  margin-top: auto;
+  flex: none;
+}
+
+/* ---- forge heat -------------------------------------------------------- */
+
+.if-heat__wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.if-heat__trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: 0;
+  padding: 4px;
+  cursor: pointer;
+  font-family: var(--if-font-ui);
+}
+.if-heat__trigger:hover .if-heat__info {
+  color: var(--if-glow);
+}
+.if-heat__trigger:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+
+.if-heat__orbwrap {
+  position: relative;
+  display: block;
+}
+
+.if-heat__info {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--if-edge);
+  background: var(--if-button);
+  color: var(--if-osrs-orange);
+  font-family: var(--if-font-ui);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.if-heatbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.if-heatbar__label {
+  width: 92px;
+  flex: none;
+}
+.if-heatbar__track {
+  flex: 1;
+  height: 10px;
+  background: var(--if-chat);
+  border: 2px solid var(--if-edge);
+}
+.if-heatbar__fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(to right, var(--if-smolder), var(--if-ember));
+}
+.if-heatbar__pct {
+  width: 42px;
+  text-align: right;
+  color: var(--if-osrs-yellow);
+  font-size: 15px;
+}
+
+.if-heatbox__copy {
+  font-family: var(--if-font-body);
+  font-size: 16px;
+  color: var(--if-text);
+}
+.if-heatbox__copy p {
+  margin: 0 0 8px;
+}
+.if-heatbox__copy strong {
+  font-family: var(--if-font-ui);
+  font-weight: 400;
+  color: var(--if-osrs-orange);
+}
+.if-heatbox__stages {
+  font-family: var(--if-font-ui);
+  font-size: 15px;
+}
+.if-heatbox__foot {
+  margin: 0;
+  font-size: 14px;
+  color: var(--if-text-muted);
+}
+
+/* ---- forge heat panel body --------------------------------------------- */
+
+.if-heat__side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.if-heat__stage {
+  margin: 0 0 2px;
+  font-size: 19px;
+}
+.if-heat__side .if-heatbar__label {
+  width: 78px;
+  font-size: 15px;
+}
+.if-heat__side .if-heatbar__pct {
+  width: 38px;
+  font-size: 14px;
+}
+
+.if-heat__drops {
+  margin-top: 4px;
+}
+.if-heat__drops li {
+  font-size: 15px;
+  display: flex;
+  gap: 6px;
+}
+
+.if-heat__spark {
+  color: var(--if-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

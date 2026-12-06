@@ -1,0 +1,498 @@
+/**
+ * Iron Forged homepage theme — the tokens from the handoff spec, defined once.
+ * Components reference these and never a raw hex.
+ *
+ * Tokens live on :root so the whole site can use them. .if-theme keeps only
+ * the page-level surface. The block at the bottom repoints the site's existing
+ * shadcn variables at this palette, which re-skins every page that was already
+ * driving its colour through them.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Jersey+10&family=Jersey+25&family=Alegreya+Sans:wght@400;500;700&display=swap');
+@import './ironforged-layout.css';
+
+:root {
+  --if-bg: #0e0b0a;
+  --if-void: #0a0706;
+  --if-edge: #0a0806;
+  --if-stone: #2b241d;
+  --if-stone-hi: #4a3f33;
+  --if-stone-lo: #14100c;
+  --if-button: #3b3228;
+  --if-button-hi: #5a4d3e;
+  --if-button-lo: #1e1914;
+  --if-chat: #1a1510;
+  --if-smolder: #c2361b;
+  --if-smolder-deep: #6e1c0e;
+  --if-smolder-hi: #b0341a;
+  --if-coal: #3a0c06;
+  --if-ember: #e8622a;
+  --if-glow: #ffb25c;
+  --if-text: #e8d7c0;
+  --if-text-muted: #b8a48c;
+  --if-text-dim: #8a7a66;
+  --if-osrs-orange: #ff981f;
+  --if-osrs-yellow: #ffff00;
+  --if-osrs-white: #ffffff;
+  --if-osrs-cyan: #00ffff;
+  --if-osrs-green: #00ff00;
+  --if-quest-done: #00e000;
+  --if-quest-none: #ff3b30;
+  --if-menu-frame: #5d5447;
+  /* Choose Option menu: every verb is this parchment grey, and a target takes
+     its colour from what kind of thing it is. */
+  --if-menu-verb: #c6b895;
+  --if-menu-item: #ff9040;
+
+  /* Both faces are Jersey. Pixelify's digits are the problem it replaces:
+     its 5 reads as S and its 8 closes up, which is unworkable in a table of
+     points and ingots. Jersey 25 keeps the pixel look with digits that stay
+     apart at small sizes. */
+  --if-font-display: 'Jersey 10', monospace;
+  --if-font-ui: 'Jersey 25', monospace;
+  --if-font-body: 'Alegreya Sans', Georgia, sans-serif;
+  --if-shadow-text: 1px 1px 0 #000;
+
+  --if-gap: 16px;
+  --if-page-pad: 24px;
+  --if-radius: 0;
+}
+
+.if-theme {
+  /* body carries the colour; leaving this transparent lets the ember canvas
+     behind it show through. */
+  background: transparent;
+  position: relative;
+  z-index: 0;
+  color: var(--if-text);
+  font-family: var(--if-font-ui);
+}
+
+.if-theme *,
+.if-theme *::before,
+.if-theme *::after {
+  box-sizing: border-box;
+  border-radius: var(--if-radius);
+}
+
+/* Every pixel-font element carries the hard shadow; softening it is what
+   stops it reading as the game. */
+.if-theme :is(h1, h2, h3, p, span, a, button, td, th, li) {
+  text-shadow: var(--if-shadow-text);
+}
+
+/* ---- surfaces ---------------------------------------------------------- */
+
+/* Soft surface: a faint warm hairline and a translucent fill instead of the hard black edge and bevel, so
+   panels read as one continuous page rather than separate boxes. Buttons and slots keep the bevel. */
+.if-panel {
+  border: 1px solid rgba(255, 178, 92, 0.08);
+  background: rgba(43, 36, 29, 0.55);
+  box-shadow: none;
+}
+
+.if-panel--well {
+  background: var(--if-void);
+  box-shadow: inset 0 0 0 3px var(--if-stone);
+}
+
+.if-panel--chat {
+  background: var(--if-chat);
+  box-shadow:
+    inset 2px 2px 0 var(--if-stone-lo),
+    inset -2px -2px 0 var(--if-stone-hi);
+}
+
+/* ---- buttons ----------------------------------------------------------- */
+
+.if-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--if-edge);
+  background: var(--if-button);
+  box-shadow:
+    inset 2px 2px 0 var(--if-button-hi),
+    inset -2px -2px 0 var(--if-button-lo);
+  color: var(--if-osrs-orange);
+  font-family: var(--if-font-ui);
+  font-size: 17px;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.if-btn:hover {
+  background: var(--if-button-hi);
+}
+
+/* pressed inverts the bevel, so it reads as pushed in */
+.if-btn:active,
+.if-btn[data-pressed='true'] {
+  box-shadow:
+    inset 2px 2px 0 var(--if-button-lo),
+    inset -2px -2px 0 var(--if-button-hi);
+}
+
+.if-btn:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+
+.if-btn--primary {
+  background: var(--if-smolder-deep);
+  box-shadow:
+    inset 2px 2px 0 var(--if-smolder-hi),
+    inset -2px -2px 0 var(--if-coal);
+  color: var(--if-osrs-white);
+}
+
+.if-btn--primary:hover {
+  background: var(--if-smolder);
+}
+
+.if-btn[aria-disabled='true'] {
+  color: var(--if-text-dim);
+  cursor: not-allowed;
+}
+
+/* ---- text -------------------------------------------------------------- */
+
+.if-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--if-osrs-orange);
+  margin: 0;
+}
+.if-small {
+  font-size: 15px;
+  color: var(--if-text-muted);
+}
+
+.if-link {
+  color: var(--if-osrs-orange);
+  text-decoration: none;
+}
+.if-link:hover {
+  color: var(--if-glow);
+}
+.if-link:focus-visible {
+  text-decoration: underline;
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+
+/* ---- layout ------------------------------------------------------------ */
+
+/* Height, not min-height, on the side-by-side layout. With min-height the page
+   sizes to its tallest content, so a long clan log grew the whole page and the
+   slideshow (flex: 1) restretched with it instead of the log scrolling inside
+   its own panel. Below 1280px the columns stack and the page scrolls normally. */
+.if-page {
+  min-height: 100%;
+  padding: var(--if-page-pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--if-gap);
+}
+
+@media (min-width: 1280px) {
+  /* A definite height is what makes the panels scroll internally instead of
+     growing the page; the header and footer live outside this now, so it is
+     the height of <main>, not the viewport. No overflow:hidden — that would
+     clip the Forge Heat info box, which opens out of the side column. */
+  .if-page {
+    height: 100%;
+  }
+}
+
+.if-body {
+  display: flex;
+  gap: var(--if-gap);
+  flex: 1;
+  min-height: 0;
+}
+.if-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--if-gap);
+}
+.if-side {
+  width: 380px;
+  flex: none;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--if-gap);
+}
+.if-lower {
+  display: flex;
+  gap: var(--if-gap);
+  height: 320px;
+}
+
+@media (max-width: 1599px) {
+  .if-side {
+    width: 320px;
+  }
+}
+
+@media (max-width: 1279px) {
+  .if-body {
+    flex-direction: column;
+  }
+  .if-side {
+    width: auto;
+    flex-direction: row;
+  }
+  /* Stacked, the panels people actually came for go first; the slideshow is
+     scenery and can sit under them. */
+  .if-side {
+    order: -1;
+  }
+  .if-side > :first-child {
+    width: 320px;
+    flex: none;
+  }
+  .if-side > :last-child {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .if-lower {
+    flex-direction: column-reverse;
+    height: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .if-side {
+    flex-direction: column;
+  }
+  .if-side > :first-child {
+    width: auto;
+  }
+}
+
+/* ---- foldable inner display -------------------------------------------- */
+/* data-fold-display comes from src/lib/foldable.
+   The default layouts above stay correct at these widths; these rules rearrange the homepage only when the
+   window is a foldable's unfolded screen. Sized against the iPhone Duo: 951 x 585 landscape, 669 x 867
+   portrait. */
+
+/* Landscape: two panes that scroll on their own, slideshow + clan log + competitions on the left (60%),
+   Forge Heat + the side panel tabs pinned on the right (40%). The height is only ~500-585, so nothing
+   here may assume a tall window. */
+@media (orientation: landscape) {
+  html[data-fold-display='inner'] .if-page {
+    height: 100%;
+  }
+  html[data-fold-display='inner'] .if-body {
+    flex-direction: row;
+    min-height: 0;
+  }
+  html[data-fold-display='inner'] .if-main,
+  html[data-fold-display='inner'] .if-side {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  html[data-fold-display='inner'] .if-main {
+    flex: 3 1 0;
+  }
+  html[data-fold-display='inner'] .if-side {
+    flex: 2 1 0;
+    width: auto;
+    order: 0;
+    flex-direction: column;
+  }
+  html[data-fold-display='inner'] .if-side > :first-child {
+    width: auto;
+  }
+  /* A full pane tall, under the heat well: one short swipe on the right shows all of it. */
+  html[data-fold-display='inner'] .if-side > .if-sidepanel {
+    flex: none;
+    height: 100%;
+  }
+  html[data-fold-display='inner'] .if-hero-well {
+    flex: none;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  html[data-fold-display='inner'] .if-lower {
+    flex-direction: column;
+    height: auto;
+  }
+}
+
+/* Portrait: slideshow and Forge Heat side by side on top, then the clan log and the side panel tabs side
+   by side, half each. The page scrolls; the side panel keeps its own scroll. */
+@media (orientation: portrait) {
+  html[data-fold-display='inner'] .if-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'hero heat'
+      'lower side';
+    align-items: start;
+  }
+  /* The two wrappers step aside so their children can sit in the grid directly. */
+  html[data-fold-display='inner'] .if-main,
+  html[data-fold-display='inner'] .if-side {
+    display: contents;
+  }
+  html[data-fold-display='inner'] .if-hero-well {
+    grid-area: hero;
+    flex: none;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+  html[data-fold-display='inner'] .if-heat {
+    grid-area: heat;
+    width: auto;
+    align-self: stretch;
+  }
+  html[data-fold-display='inner'] .if-lower {
+    grid-area: lower;
+    flex-direction: column;
+    height: auto;
+  }
+  html[data-fold-display='inner'] .if-sidepanel {
+    grid-area: side;
+    height: min(70dvh, 640px);
+  }
+}
+
+/* ---- Choose Option menu ------------------------------------------------ */
+
+.if-menu {
+  width: 260px;
+}
+
+.if-menu__head {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  background: #000;
+  color: var(--if-menu-verb);
+  font-family: var(--if-font-ui);
+  font-size: 16px;
+}
+
+.if-menu__list {
+  border: 3px solid var(--if-menu-frame);
+  background: #000;
+  display: flex;
+  flex-direction: column;
+}
+
+.if-menu__row {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  font-family: var(--if-font-ui);
+  font-size: 17px;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.if-menu__row:hover,
+.if-menu__row:focus-visible {
+  background: var(--if-button-lo);
+  outline: none;
+}
+.if-menu__row[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (max-width: 767px) {
+  .if-menu {
+    width: calc(100vw - 16px);
+    right: 8px !important;
+  }
+}
+
+/* ---- the port ---------------------------------------------------------- */
+
+/* The site already routes its colour through these; repointing them is what
+   re-skins every page at once rather than editing each one. */
+:root {
+  --background: 15 17% 5%;
+  --foreground: 34 47% 83%;
+  --card: 30 19% 14%;
+  --card-foreground: 34 47% 83%;
+  --popover: 30 24% 8%;
+  --popover-foreground: 34 47% 83%;
+  --primary: 9 77% 24%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 32 19% 19%;
+  --secondary-foreground: 34 47% 83%;
+  --muted: 30 24% 8%;
+  --muted-foreground: 33 24% 64%;
+  --accent: 10 76% 43%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 3 100% 59%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 30 25% 3%;
+  --input: 30 24% 8%;
+  --ring: 32 100% 56%;
+  --chart-1: 10 76% 43%;
+  --chart-2: 32 100% 56%;
+  --chart-3: 60 100% 50%;
+  --chart-4: 18 81% 54%;
+  --chart-5: 33 24% 64%;
+
+  /* Nothing in the game is round. */
+  --radius: 0px;
+}
+
+body {
+  background: var(--if-bg);
+  color: var(--if-text);
+  font-family: var(--if-font-ui);
+}
+
+/* Headings take the lighter pixel face and the hard shadow that makes the
+   whole thing read as the client. */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--if-font-display);
+  font-weight: 400;
+  text-shadow: var(--if-shadow-text);
+}
+
+/* Square everything the old theme rounded. */
+.rounded,
+.rounded-sm,
+.rounded-md,
+.rounded-lg,
+.rounded-xl,
+.rounded-2xl,
+.rounded-3xl {
+  border-radius: 0;
+}
+
+/* Game sprites and the clan mark are pixel art at every size. */
+img[src*='/osrs-'],
+img[src*='/rank-icons/'],
+img[src*='/brand/'] {
+  image-rendering: pixelated;
+}

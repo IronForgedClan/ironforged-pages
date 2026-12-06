@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  lint:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: Format check
+        run: npm run format:check
+      - name: Summary
+        run: |
+          {
+            echo '## Static analysis'
+            echo ''
+            echo '- ESLint: ok'
+            echo '- Prettier (whole repo): ok'
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  unit:
+    name: Unit tests + coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Suite catalog
+        run: |
+          {
+            echo '### Suite catalog'
+            echo ''
+            echo '| File | Guards |'
+            echo '|---|---|'
+            echo '| `src/test/routeManifest.test.ts` | Route catalog ↔ SITE_ACCESS_POLICY |'
+            echo '| `src/App.routes-access.test.tsx` | ProtectedRoute allow/deny for every route |'
+            echo '| `src/hooks/useSiteAccess.test.tsx` | Access hook + clan-skills config RBAC |'
+            echo '| (+ existing lib/parser/auth suites) | |'
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Tests with coverage
+        run: |
+          mkdir -p tmp
+          npm run test:coverage
+      - if: always()
+        run: node scripts/ci-summary.mjs tmp/vitest-report.json
+      - if: always()
+        name: Coverage summary (unit-tested surface)
+        run: |
+          {
+            echo '### Coverage scope'
+            echo ''
+            echo 'Vitest coverage includes `src/lib`, `src/hooks`, `src/contexts`, and `App.tsx` only.'
+            echo '`src/pages` (~23k lines) is covered by the Playwright smoke job, not this report.'
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"
+          node scripts/coverage-summary.mjs coverage/coverage-summary.json --min-lines=35
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: |
+            coverage/
+            tmp/vitest-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  verify:
+    name: Version verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Confirm version.json matches package.json
+        run: |
+          set -euo pipefail
+          PKG=$(node -p "require('./package.json').version")
+          VER=$(node -p "require('./version.json').version")
+          test "$PKG" = "$VER"
+          {
+            echo '## Version verify'
+            echo ''
+            echo "version **${VER}** matches package.json"
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    name: Playwright route smoke
+    runs-on: ubuntu-24.04 # shortcut: Playwright has no chromium build for ubuntu 26.04 (ubuntu-latest); unpin after a Playwright upgrade that supports it
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run smoke tests
+        run: npm run test:e2e
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '## Playwright'
+            echo ''
+            echo 'Smoke-tested public views + logged-out auth/staff shells (see artifact).'
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    needs: [lint, unit, verify, e2e]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Summary
+        run: |
+          {
+            echo '## Production build'
+            echo ''
+            echo '- tsc + Vite production build: ok'
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"

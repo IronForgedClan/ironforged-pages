@@ -1,0 +1,369 @@
+/* Shared site header and footer, inner pages retinted, access preview, staff tiles and tables,
+   narrow header. */
+
+/* ---- the shared site header and footer ---------------------------------- */
+
+/* The app shell owns these, so every page carries the same chrome. */
+.if-header--site {
+  flex: none;
+  margin: var(--if-page-pad) var(--if-page-pad) 0;
+  height: auto;
+  min-height: 58px;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  padding: 8px 12px;
+}
+
+.if-header--site .if-logo {
+  font-size: 28px;
+}
+
+/* Nav buttons are denser than the homepage's hero buttons. Scoped to the
+   header: .if-btn is defined in ironforged.css, which imports this file, so an
+   unscoped .if-navlink would lose the cascade at equal specificity — that is
+   what was crushing the mobile icons to 4px inside 16px of inherited padding. */
+.if-header--site .if-navlink {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+.if-header--site .if-navlink[data-active] {
+  background: var(--if-smolder-deep);
+  box-shadow:
+    inset 2px 2px 0 var(--if-smolder-hi),
+    inset -2px -2px 0 var(--if-coal);
+  color: var(--if-osrs-white);
+}
+
+.if-foot--site {
+  flex: none;
+  margin: 0 var(--if-page-pad) var(--if-page-pad);
+}
+
+@media (max-width: 1023px) {
+  .if-header--site .if-navlink {
+    padding: 0 8px;
+    font-size: 15px;
+  }
+}
+
+/* ---- inner pages, retinted ---------------------------------------------- */
+/* The routed pages carry the pre-port palette as Tailwind utilities
+   (bg-stone-900, border-stone-700, text-amber-400). Mapping them here is what
+   turns them into the theme without rewriting a thousand class strings; the
+   same approach the staff block in index.css uses. */
+
+.if-theme [class*='bg-stone-8'],
+.if-theme [class*='bg-stone-9'] {
+  background-color: var(--if-stone);
+}
+
+.if-theme [class*='bg-black'],
+.if-theme [class*='bg-stone-95'] {
+  background-color: var(--if-chat);
+}
+
+.if-theme [class*='border-stone-'],
+.if-theme [class*='border-amber-'] {
+  border-color: var(--if-edge);
+}
+
+/* A bordered dark card is a stone panel: give it the bevel. */
+.if-theme [class*='border-stone-'][class*='bg-stone-'] {
+  border-width: 2px;
+  box-shadow:
+    inset 2px 2px 0 var(--if-stone-hi),
+    inset -2px -2px 0 var(--if-stone-lo);
+}
+
+.if-theme [class*='text-amber-'],
+.if-theme [class*='text-orange-'] {
+  color: var(--if-osrs-orange);
+}
+
+.if-theme [class*='text-stone-3'],
+.if-theme [class*='text-stone-4'] {
+  color: var(--if-text-muted);
+}
+
+.if-theme [class*='text-stone-5'],
+.if-theme [class*='text-stone-6'] {
+  color: var(--if-text-dim);
+}
+
+.if-theme [class*='text-white'],
+.if-theme [class*='text-stone-1'],
+.if-theme [class*='text-stone-2'] {
+  color: var(--if-text);
+}
+
+.if-theme [class*='text-green-'],
+.if-theme [class*='text-emerald-'] {
+  color: var(--if-quest-done);
+}
+
+.if-theme [class*='text-red-'],
+.if-theme [class*='text-rose-'] {
+  color: var(--if-quest-none);
+}
+
+/* Pixel type needs more room than the 12–14px the old pages were set in. */
+.if-theme :is(.text-\[10px\], .text-\[11px\], .text-xs) {
+  font-size: 14px;
+}
+
+.if-theme .text-sm {
+  font-size: 16px;
+}
+
+/* Shouty labels are not the game's idiom. */
+.if-theme :is(.uppercase, .tracking-wide, .tracking-wider, .tracking-widest) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Section headings on the inner pages take the display face, the way the
+   homepage's panel titles and the staff desk already do. */
+.if-theme main :is(h1, h2, h3, h4) {
+  font-family: var(--if-font-display);
+  font-weight: 400;
+  color: var(--if-osrs-orange);
+  text-shadow: var(--if-shadow-text);
+}
+
+.if-theme main :is(h2, h3, h4).text-sm,
+.if-theme main :is(h2, h3, h4).text-xs {
+  font-size: 20px;
+}
+
+/* ---- access preview ------------------------------------------------------ */
+
+.if-accessview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.if-accessview__label {
+  flex: none;
+}
+
+.if-select {
+  height: 38px;
+  max-width: 150px;
+  padding: 0 6px;
+  border: 2px solid var(--if-edge);
+  background: var(--if-button);
+  color: var(--if-osrs-orange);
+  font-family: var(--if-font-ui);
+  font-size: 15px;
+  cursor: pointer;
+}
+.if-select:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+.if-select option {
+  background: var(--if-stone);
+  color: var(--if-text);
+}
+
+@media (max-width: 1279px) {
+  .if-accessview {
+    display: none;
+  }
+}
+
+/* ---- staff tool tiles ---------------------------------------------------- */
+
+.if-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--if-gap);
+  margin-top: 10px;
+}
+
+.if-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 110px;
+  padding: 14px;
+  border: 2px solid var(--if-edge);
+  background: var(--if-button);
+  box-shadow:
+    inset 2px 2px 0 var(--if-button-hi),
+    inset -2px -2px 0 var(--if-button-lo);
+  color: var(--if-osrs-orange);
+  font-family: var(--if-font-ui);
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.if-tool:hover {
+  background: var(--if-button-hi);
+  color: var(--if-glow);
+}
+
+.if-tool:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+
+.if-tool__icon {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.if-tool__name {
+  text-shadow: var(--if-shadow-text);
+}
+.if-tool__note {
+  font-size: 14px;
+  color: var(--if-text-dim);
+}
+
+.if-tool.is-disabled {
+  background: var(--if-button-lo);
+  box-shadow: none;
+  color: var(--if-text-dim);
+  cursor: not-allowed;
+}
+
+/* ---- trend window picker ------------------------------------------------- */
+
+.if-trendwindow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.if-trendwindow__btn {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+.if-trendwindow__btn[aria-pressed='true'] {
+  background: var(--if-smolder-deep);
+  box-shadow:
+    inset 2px 2px 0 var(--if-smolder-hi),
+    inset -2px -2px 0 var(--if-coal);
+  color: var(--if-osrs-white);
+}
+
+/* Inline links that stand alone are tap targets too, not just text. */
+.if-foot__right .if-link,
+.if-comp__body .if-link,
+.if-sidebody .if-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 5px;
+}
+
+/* ---- staff user table ---------------------------------------------------- */
+
+/* Plain headers matched the sort buttons' orange, which made the one
+   non-sortable column ("Roles") read as the active sort. */
+.staff-ledger .staff-table th {
+  color: var(--if-text-muted);
+}
+
+/* A nineteen-digit Discord ID is a lookup value, not something to read at a
+   glance; it was the widest, loudest column in the table. */
+.staff-ledger .staff-table td:nth-child(3) {
+  color: var(--if-text-dim);
+  font-size: 14px;
+}
+
+/* Bulk-select is the point of this table, so the box needs to be hittable. */
+.staff-ledger .staff-table input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--if-smolder);
+}
+
+/* ---- forge heat info dialog --------------------------------------------- */
+
+.if-heatbox {
+  width: 440px;
+  max-width: 100%;
+}
+.if-heatbox__stage {
+  margin: 0;
+  font-size: 20px;
+}
+
+/* ---- narrow header ------------------------------------------------------- */
+/* The nav buttons stay on screen at every width; below the tablet break they
+   shrink to their icon rather than disappearing into the menu. */
+
+@media (max-width: 767px) {
+  .if-header--site {
+    margin: 12px 12px 0;
+    padding: 6px 8px;
+  }
+
+  .if-header--site .if-logo {
+    font-size: 22px;
+    gap: 6px;
+  }
+
+  .if-header--site .if-logo img {
+    width: 26px;
+    height: 26px;
+  }
+
+  .if-header--site .if-nav {
+    gap: 5px;
+  }
+
+  .if-header--site .if-navlink {
+    min-height: 40px;
+    width: 40px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+  }
+
+  .if-navlink__label {
+    /* Hidden visually; the aria-label and title still name the destination. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .if-header--site .if-burger {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+
+  .if-foot--site {
+    margin: 0 12px 12px;
+  }
+
+  .if-feed__line {
+    font-size: 16px;
+  }
+
+  /* Bounded and scrollable rather than a wall of lines clipped by the panel. */
+  .if-feed {
+    height: auto;
+  }
+
+  /* column-reverse puts the newest line (last in the DOM) at the top and
+     anchors the scroll there, so the box opens on current activity instead of
+     on the oldest line in the buffer. */
+  .if-feed__lines {
+    max-height: 210px;
+    overflow-y: auto;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+}

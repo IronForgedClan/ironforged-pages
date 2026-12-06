@@ -1,0 +1,10 @@
+# SPA fallback: serve index.html for any path that isn't a real static asset so
+# client-side routes (e.g. /seasonal-event/overview) resolve on hard refresh and
+# direct links. Existing files under public/ (icons, models, titan art) take
+# precedence over this rewrite, so assets are unaffected.
+#
+# NOTE: a request for a *missing* /assets/ hash (an old chunk from a tab open across a deploy)
+# also matches this rule and is served index.html with a 200. That's why /assets/* is NOT cached
+# `immutable` (see _headers): so the chunk-reload guard's location.reload() can revalidate and
+# heal a cache entry that got poisoned with HTML during a deploy transition.
+/*    /index.html   200

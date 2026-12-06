@@ -1,0 +1,474 @@
+/* Infographic Maker layout: file bar, tools strip, canvas well and overlay panels, desktop and
+   phone. */
+
+/*
+ * Infographic maker: lock the desk scroll; only the canvas well may scroll.
+ * Side rails may overflow internally without growing the page.
+ */
+.staff-content-scroll:has(.staff-infographic-fill) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+.staff-content-scroll:has(.staff-infographic-fill) > .forge-outlet-enter {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.staff-infographic-fill {
+  min-height: 0;
+}
+
+.staff-infographic {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.staff-infographic .ig-filebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  flex-shrink: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ig-line);
+  background: linear-gradient(180deg, rgba(232, 160, 96, 0.06), transparent 70%), var(--ig-panel);
+}
+
+.staff-infographic .ig-filebar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.staff-infographic .ig-filebar__brand {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ig-ember);
+  margin-right: 0.25rem;
+}
+
+.staff-infographic .ig-filebar__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ig-muted);
+}
+
+.staff-infographic .ig-filebar__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+}
+
+.staff-infographic .ig-filebar__size {
+  min-width: 0;
+}
+
+.staff-infographic .ig-filebar__end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.staff-infographic .ig-filebar__secondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.staff-infographic .ig-filebar__opt-toggle,
+.staff-infographic .ig-filebar__mobile-clear {
+  display: none;
+}
+
+.staff-infographic .ig-filebar__help-short {
+  display: none;
+}
+
+.staff-infographic .ig-canvas {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.staff-infographic .ig-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  flex-shrink: 0;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--ig-line);
+  border-top: none;
+  background: var(--ig-well);
+}
+
+.staff-infographic .ig-toolbar__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.staff-infographic .ig-toolbar__sep {
+  width: 1px;
+  align-self: stretch;
+  min-height: 1.4rem;
+  background: var(--ig-line);
+}
+
+.staff-infographic .ig-toolbar__tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ig-muted);
+  font-size: 11px;
+}
+
+.staff-infographic .ig-toolbar__tool:hover {
+  border-color: var(--ig-line);
+  color: var(--ig-ember);
+}
+
+.staff-infographic .ig-toolbar__tool.is-active {
+  border-color: var(--ig-ember-hot);
+  background: rgba(226, 79, 18, 0.16);
+  color: #fff4e6;
+}
+
+.staff-infographic .ig-toolbar__tool-label {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.staff-infographic .ig-toolbar__action,
+.staff-infographic .ig-toolbar__chip {
+  border: 1px solid var(--ig-line);
+  background: var(--ig-panel);
+  color: var(--ig-muted);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.35rem 0.55rem;
+}
+
+.staff-infographic .ig-toolbar__action {
+  border-color: rgba(232, 160, 96, 0.55);
+  color: var(--ig-ember);
+}
+
+.staff-infographic .ig-toolbar__action:hover,
+.staff-infographic .ig-toolbar__chip:hover {
+  border-color: var(--ig-ember);
+  color: var(--ig-ember);
+}
+
+.staff-infographic .ig-toolbar__chip--accent {
+  border-color: rgba(232, 160, 96, 0.45);
+  color: #e8a060;
+}
+
+@media (max-width: 640px) {
+  .staff-infographic .ig-toolbar__tool-label {
+    display: none;
+  }
+}
+
+.staff-infographic .ig-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--ig-line);
+  border-top: none;
+  background: var(--ig-well);
+}
+
+.staff-infographic .ig-canvas-well {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.staff-infographic .ig-overlay {
+  position: absolute;
+  z-index: 6;
+  display: none;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: min(72%, 28rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.65rem;
+  border: 1px solid var(--ig-line);
+  background: rgba(14, 12, 10, 0.92);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  /* Match site theme scrollbars (Firefox + Chromium). */
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border)) hsl(var(--background));
+  pointer-events: auto;
+}
+
+.staff-infographic .ig-overlay::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.staff-infographic .ig-overlay::-webkit-scrollbar-track {
+  background: hsl(var(--background));
+}
+
+.staff-infographic .ig-overlay::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 4px;
+}
+
+.staff-infographic .ig-overlay::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground));
+}
+
+.staff-infographic .ig-overlay::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.staff-infographic .ig-overlay.is-open {
+  display: flex;
+}
+
+.staff-infographic .ig-overlay--right {
+  right: 0.65rem;
+  top: 0.65rem;
+  width: min(15.5rem, calc(100% - 1.3rem));
+}
+
+.staff-infographic .ig-overlay h3 {
+  margin-bottom: 0.4rem;
+}
+
+.staff-infographic .ig-overlay .glass-card {
+  padding: 0.65rem;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.staff-infographic .ig-overlay .glass-card + .glass-card {
+  border-top: 1px solid var(--ig-line);
+  padding-top: 0.75rem;
+}
+
+@media (min-width: 900px) {
+  .staff-infographic .ig-overlay--right {
+    display: flex;
+  }
+
+  .staff-infographic .ig-filebar__mobile-toggles {
+    display: none;
+  }
+
+  /* Flatten wrappers so brand → size → zoom/bg/undo → actions share one row */
+  .staff-infographic .ig-filebar__row,
+  .staff-infographic .ig-filebar__secondary {
+    display: contents;
+  }
+}
+
+.staff-infographic .ig-overlay-tab {
+  position: absolute;
+  z-index: 7;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--ig-line);
+  background: rgba(14, 12, 10, 0.92);
+  color: var(--ig-ember);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.staff-infographic .ig-overlay-tab--right {
+  right: 0.5rem;
+  top: 0.75rem;
+}
+
+@media (max-width: 899px) {
+  .staff-infographic .ig-filebar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'row end'
+      'secondary secondary';
+    align-items: center;
+    gap: 0.4rem 0.45rem;
+    padding: 0.45rem 0.55rem;
+  }
+
+  .staff-infographic .ig-filebar__row {
+    grid-area: row;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .staff-infographic .ig-filebar__end {
+    grid-area: end;
+    margin-left: 0;
+    flex-shrink: 0;
+    gap: 0.3rem;
+  }
+
+  .staff-infographic .ig-filebar__secondary {
+    grid-area: secondary;
+    display: none;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--ig-line);
+    gap: 0.45rem 0.65rem;
+  }
+
+  .staff-infographic .ig-filebar__secondary.is-open {
+    display: flex;
+  }
+
+  .staff-infographic .ig-filebar__brand {
+    display: none;
+  }
+
+  .staff-infographic .ig-filebar__size {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .staff-infographic .ig-filebar__size .ig-filebar__label {
+    display: none;
+  }
+
+  .staff-infographic .ig-filebar__size select {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .staff-infographic .ig-filebar__end > button {
+    padding-inline: 0.55rem;
+  }
+
+  .staff-infographic .ig-filebar__opt-toggle,
+  .staff-infographic .ig-filebar__mobile-clear {
+    display: inline-flex;
+  }
+
+  .staff-infographic .ig-filebar__desktop-clear {
+    display: none;
+  }
+
+  .staff-infographic .ig-filebar__help-full {
+    display: none;
+  }
+
+  .staff-infographic .ig-filebar__help-short {
+    display: inline;
+  }
+
+  .staff-infographic .ig-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .staff-infographic .ig-toolbar__sep {
+    display: none;
+  }
+
+  .staff-infographic .ig-toolbar__group:first-child {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0.2rem;
+  }
+
+  .staff-infographic .ig-toolbar__tool {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 0.5rem 0.2rem;
+    min-height: 2.4rem;
+  }
+
+  .staff-infographic .ig-toolbar__tool-label {
+    display: none;
+  }
+
+  .staff-infographic .ig-toolbar__group:last-child {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0.35rem;
+    padding-bottom: 0.1rem;
+  }
+
+  .staff-infographic .ig-toolbar__group:last-child::-webkit-scrollbar {
+    display: none;
+  }
+
+  .staff-infographic .ig-toolbar__action,
+  .staff-infographic .ig-toolbar__chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .staff-infographic .ig-canvas-well {
+    padding: 0.5rem !important;
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  .staff-infographic .ig-overlay--right {
+    left: 0.5rem;
+    right: 0.5rem;
+    top: 0.5rem;
+    width: auto;
+    max-height: 48vh;
+  }
+
+  /* Layers lives in the file bar on mobile — hide floating edge tab */
+  .staff-infographic .ig-overlay-tab {
+    display: none;
+  }
+}

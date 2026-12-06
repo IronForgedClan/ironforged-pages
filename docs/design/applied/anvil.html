@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Applied — Anvil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* The clan's own voice: the game's bitmap face, used large and played straight. */
+  @font-face {
+    font-family: "RuneScape UF";
+    src: url("../assets/RuneScape-UF.woff2") format("woff2");
+    font-display: block;
+  }
+  @font-face {
+    font-family: "RuneScape Plain";
+    src: url("../assets/RuneScape-Plain-12.woff") format("woff");
+    font-display: swap;
+  }
+
+  :root {
+    --black: #070505;
+    --coal: #0e0b0a;
+    --iron: #17120f;
+    --edge: #2a201c;
+    --edge-lit: rgba(255, 226, 190, 0.07);
+    --ink: #efe4d6;
+    --ink-soft: #a08d7c;
+    --ink-faint: #6b5c51;
+    --ember: #ff5c1a;
+    --ember-deep: #93290a;
+    --gold: #ffc663;
+    --game: "RuneScape UF", monospace;
+    --game-small: "RuneScape Plain", monospace;
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--black); }
+  body { color: var(--ink); font: 400 16px/1.65 var(--sans); overflow-x: hidden; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+  /* ——— the banner: kept, and made permanent ——— */
+  .live {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    padding: 0.55rem 1.2rem;
+    background: rgba(7, 5, 5, 0.86);
+    backdrop-filter: blur(4px);
+    border-bottom: 1px solid var(--edge);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--ink-faint);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .live .dot { color: var(--ember); }
+  .live b { color: var(--gold); font-weight: 500; }
+  .live .reel { display: flex; gap: 2.4rem; animation: slide 46s linear infinite; }
+  @keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* ——— the fire, kept from the original site ——— */
+  .hearth {
+    position: relative;
+    min-height: 82svh;
+    display: grid;
+    align-content: center;
+    padding: 4rem 1.2rem 5rem;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .hearth::before {
+    content: "";
+    position: absolute;
+    inset: auto -20% -30% -20%;
+    height: 80%;
+    background: radial-gradient(60% 100% at 50% 100%, rgba(255, 92, 26, 0.32), rgba(147, 41, 10, 0.14) 40%, transparent 72%);
+    filter: blur(8px);
+    z-index: -2;
+    animation: breathe 8s ease-in-out infinite alternate;
+  }
+  .hearth::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(70% 60% at 50% 58%, transparent 38%, rgba(7, 5, 5, 0.9) 100%);
+    z-index: -1;
+  }
+  @keyframes breathe { from { opacity: .7; transform: scaleY(.98); } to { opacity: 1; transform: scaleY(1.04); } }
+  canvas.sparks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+  .plate { width: min(72rem, 100%); margin: 0 auto; }
+
+  /* the wordmark: the game's own letterforms, spaced like a maker's mark */
+  .mark {
+    margin: 0;
+    font-family: var(--game);
+    font-size: clamp(2.6rem, 9vw, 7.4rem);
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    text-shadow: 0 0 60px rgba(255, 92, 26, 0.3);
+  }
+  .mark span { color: var(--gold); }
+
+  .creed {
+    margin: 1.6rem 0 0;
+    font-family: var(--game-small);
+    font-size: clamp(1rem, 2vw, 1.35rem);
+    line-height: 1.75;
+    color: var(--ink-soft);
+    max-width: 40ch;
+  }
+  .creed b { color: var(--ink); font-weight: 400; }
+
+  .doors { display: flex; gap: 0.5rem; margin-top: 2.2rem; flex-wrap: wrap; }
+  .door {
+    font-family: var(--game-small);
+    font-size: 1.1rem;
+    padding: 0.7rem 1.2rem;
+    color: var(--ink);
+    background: linear-gradient(180deg, #2a1d17, #1a120f);
+    border: 1px solid var(--edge);
+    box-shadow: inset 0 1px 0 var(--edge-lit);
+    cursor: pointer;
+    transition: border-color 150ms ease, transform 120ms cubic-bezier(.2,.8,.3,1);
+  }
+  .door:hover { border-color: var(--ember); transform: translateY(-1px); }
+  .door.lit { background: linear-gradient(180deg, #7a2f0c, #491a06); border-color: var(--ember-deep); color: #ffe6cd; }
+  .door.lit:hover { border-color: var(--gold); }
+
+  /* ——— the log below: slots, not scoreboards ——— */
+  .hall { background: var(--coal); border-top: 1px solid var(--edge); padding: 3.5rem 1.2rem 6rem; }
+  .inner { width: min(72rem, 100%); margin: 0 auto; }
+
+  .chapter {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin: 0 0 1.4rem;
+    flex-wrap: wrap;
+  }
+  .chapter h2 {
+    margin: 0;
+    font-family: var(--game);
+    font-size: clamp(1.5rem, 3.4vw, 2.3rem);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+  }
+  .chapter .of { font-family: var(--game-small); font-size: 1.2rem; color: var(--gold); margin-left: auto; }
+
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.45rem; }
+  .slot {
+    position: relative;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(180deg, #221a16, #14100e);
+    border: 1px solid var(--edge);
+    box-shadow: inset 0 1px 0 var(--edge-lit), inset 0 -14px 20px -14px #000;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 140ms cubic-bezier(.2,.8,.3,1), border-color 140ms ease, box-shadow 160ms ease;
+  }
+  .slot:hover { transform: translateY(-3px); border-color: var(--ember-deep); box-shadow: inset 0 1px 0 var(--edge-lit), 0 12px 24px -14px rgba(255, 92, 26, .6); }
+  .slot .glyph { font-family: var(--game); font-size: 1.5rem; color: var(--ink-faint); }
+  .slot.got .glyph { color: var(--gold); }
+  .slot.got { border-color: rgba(255, 198, 99, .22); }
+  .slot .qty { position: absolute; top: 2px; left: 4px; font-family: var(--game-small); font-size: 1rem; color: var(--gold); }
+  .slot.fresh { border-color: var(--ember); }
+
+  .strip { margin-top: 2.6rem; display: grid; gap: 1px; background: var(--edge); border: 1px solid var(--edge); }
+  .strip > div { background: var(--iron); padding: 0.7rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: baseline; }
+  .strip .who { font-family: var(--game-small); font-size: 1.15rem; }
+  .strip .what { color: var(--ink-soft); }
+  .strip .ago { font-family: var(--mono); font-size: .76rem; color: var(--ink-faint); }
+  .strip .hot .what { color: var(--gold); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hearth::before, .live .reel { animation: none; }
+    .slot, .door { transition: none; }
+    .slot:hover, .door:hover { transform: none; }
+    canvas.sparks { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="live">
+    <span class="dot">●</span>
+    <div class="reel">
+      <span><b>Faal Kun</b> received Venator shard, 12,410,404 gp</span>
+      <span><b>Frankyy</b> reached Fishing 99</span>
+      <span><b>Wars IM</b> reached Farming 99</span>
+      <span><b>Samwiserer</b> unlocked Dragon thrownaxe</span>
+      <span><b>Faal Kun</b> received Venator shard, 12,410,404 gp</span>
+      <span><b>Frankyy</b> reached Fishing 99</span>
+      <span><b>Wars IM</b> reached Farming 99</span>
+      <span><b>Samwiserer</b> unlocked Dragon thrownaxe</span>
+    </div>
+  </div>
+
+  <section class="hearth">
+    <canvas class="sparks" aria-hidden="true"></canvas>
+    <div class="plate">
+      <h1 class="mark">Iron <span>Forged</span></h1>
+      <p class="creed">
+        An ironman clan, 489 strong. Nobody here can hand you anything — <b>every item was
+        earned by the person holding it</b>. What we keep is the record.
+      </p>
+      <div class="doors">
+        <button class="door lit" type="button">Open my log</button>
+        <button class="door" type="button">Join Discord</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="hall">
+    <div class="inner">
+      <div class="chapter">
+        <h2>Drops this week</h2>
+        <span class="of">7/9</span>
+      </div>
+      <div class="slots">
+        <button class="slot got fresh" type="button"><span class="qty">1</span><span class="glyph">V</span></button>
+        <button class="slot got" type="button"><span class="qty">3</span><span class="glyph">D</span></button>
+        <button class="slot got" type="button"><span class="qty">1</span><span class="glyph">Y</span></button>
+        <button class="slot got" type="button"><span class="qty">2</span><span class="glyph">W</span></button>
+        <button class="slot got" type="button"><span class="qty">1</span><span class="glyph">A</span></button>
+        <button class="slot got" type="button"><span class="qty">5</span><span class="glyph">R</span></button>
+        <button class="slot got" type="button"><span class="qty">1</span><span class="glyph">M</span></button>
+        <button class="slot" type="button"><span class="glyph">·</span></button>
+        <button class="slot" type="button"><span class="glyph">·</span></button>
+      </div>
+
+      <div class="chapter" style="margin-top:2.8rem">
+        <h2>Levels this week</h2>
+        <span class="of">31/46</span>
+      </div>
+      <div class="strip">
+        <div class="hot"><span><span class="who">Faal Kun</span> <span class="what">Venator shard, 12,410,404 gp</span></span><span class="ago">1h</span></div>
+        <div><span><span class="who">Frankyy</span> <span class="what">Fishing level 99</span></span><span class="ago">10m</span></div>
+        <div><span><span class="who">Wars IM</span> <span class="what">Farming level 99</span></span><span class="ago">43m</span></div>
+        <div><span><span class="who">Samwiserer</span> <span class="what">Dragon thrownaxe</span></span><span class="ago">41m</span></div>
+        <div><span><span class="who">scottini99</span> <span class="what">Ranged level 95</span></span><span class="ago">46m</span></div>
+      </div>
+    </div>
+  </section>
+
+<script>
+  const canvas = document.querySelector('canvas.sparks');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (canvas && !reduced) {
+    const ctx = canvas.getContext('2d');
+    let w = 0, h = 0, sparks = [];
+    const size = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth; h = canvas.clientHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const spawn = () => ({
+      x: w * (0.12 + Math.random() * 0.76),
+      y: h + Math.random() * 30,
+      r: 0.5 + Math.random() * 1.6,
+      vy: -(0.22 + Math.random() * 0.7),
+      vx: (Math.random() - 0.5) * 0.25,
+      life: 0,
+      max: 200 + Math.random() * 320,
+    });
+    const tick = () => {
+      ctx.clearRect(0, 0, w, h);
+      if (sparks.length < 80) sparks.push(spawn());
+      ctx.globalCompositeOperation = 'lighter';
+      for (const s of sparks) {
+        s.life += 1;
+        s.x += s.vx + Math.sin(s.life / 44) * 0.1;
+        s.y += s.vy;
+        const t = s.life / s.max;
+        const a = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+        ctx.fillStyle = `rgba(255, ${125 + Math.floor(80 * (1 - t))}, 45, ${Math.max(0, a) * 0.8})`;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      sparks = sparks.filter((s) => s.life < s.max && s.y > -20);
+      requestAnimationFrame(tick);
+    };
+    size(); window.addEventListener('resize', size); tick();
+  }
+</script>
+</body>
+</html>

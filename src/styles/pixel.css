@@ -1,0 +1,493 @@
+/**
+ * Pixel design layer — phase 1 of the clan hall plan.
+ *
+ * Two rules the whole thing hangs off:
+ *   1. No radius, no blur. Corners are corners; shadows are offset by whole
+ *      pixels. Anything soft reads as a different website.
+ *   2. Bitmap type sits on integer pixel sizes. The RuneScape faces are bitmap
+ *      fonts drawn at fixed heights — scaling them in rem makes them mush, so
+ *      every size below is px and every one is a multiple the face was cut for.
+ *
+ * Body copy deliberately is NOT a pixel font. A bitmap face at paragraph size
+ * is hard to read and much worse for anyone dyslexic or low-vision, so the
+ * pixel faces carry chrome, headings and labels only.
+ */
+
+:root {
+  /* Sixteen colours, and nothing outside them. */
+  --px-void: #0b0806;
+  --px-ground: #14100c;
+  --px-panel: #1e1810;
+  --px-panel-2: #2a2118;
+  --px-line: #3f3122;
+  --px-line-2: #6b543a;
+  --px-ink: #f2e8dc;
+  --px-ink-2: #c3b09a;
+  --px-ink-3: #8b7962;
+  --px-ember: #ff5c1a;
+  --px-ember-2: #c23c0d;
+  --px-gold: #ffc663;
+  --px-gold-2: #c18a2c;
+  --px-good: #86b25b;
+  --px-bad: #cc4436;
+  --px-cool: #6d8bb0;
+
+  /* One unit. Every gap, pad and border is a multiple of it. */
+  --px: 4px;
+
+  --px-display: 'RuneScape Plain 12', 'RuneScape Plain 11', 'RuneScape UF', monospace;
+  --px-display-sm: 'RuneScape Plain 11', 'RuneScape Plain 12', monospace;
+  --px-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --px-data: 'JetBrains Mono Slashed', ui-monospace, Consolas, monospace;
+}
+
+/* ---- surfaces ---------------------------------------------------------- */
+
+.px-surface {
+  background: var(--px-ground);
+  color: var(--px-ink);
+  font-family: var(--px-body);
+  image-rendering: pixelated;
+}
+
+/* A raised plate: light on the top-left, dark on the bottom-right, the way a
+   bitmap UI fakes depth without a gradient anywhere. */
+.px-panel {
+  position: relative;
+  background: var(--px-panel);
+  border: 2px solid var(--px-line);
+  border-top-color: var(--px-line-2);
+  border-left-color: var(--px-line-2);
+  box-shadow: 4px 4px 0 0 rgba(0, 0, 0, 0.55);
+  padding: calc(var(--px) * 3);
+}
+
+.px-panel--sunken {
+  background: var(--px-void);
+  border-top-color: var(--px-line);
+  border-left-color: var(--px-line);
+  border-bottom-color: var(--px-line-2);
+  border-right-color: var(--px-line-2);
+  box-shadow: none;
+}
+
+.px-panel__title {
+  display: block;
+  margin: calc(var(--px) * -3) calc(var(--px) * -3) calc(var(--px) * 3);
+  padding: calc(var(--px) * 1.5) calc(var(--px) * 3);
+  background: var(--px-panel-2);
+  border-bottom: 2px solid var(--px-line);
+  font-family: var(--px-display);
+  font-size: 16px;
+  line-height: 1;
+  color: var(--px-gold);
+}
+
+/* ---- type -------------------------------------------------------------- */
+
+.px-h1 {
+  font-family: var(--px-display);
+  font-size: 32px;
+  line-height: 1.1;
+  color: var(--px-ink);
+  /* one hard pixel of shadow, the way game UI sets its headings */
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.75);
+}
+
+.px-h2 {
+  font-family: var(--px-display);
+  font-size: 24px;
+  line-height: 1.15;
+  color: var(--px-ink);
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.7);
+}
+
+.px-label {
+  font-family: var(--px-display-sm);
+  font-size: 16px;
+  line-height: 1;
+  color: var(--px-ink-3);
+}
+
+.px-body {
+  font-family: var(--px-body);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--px-ink-2);
+  max-width: 68ch;
+}
+
+.px-data {
+  font-family: var(--px-data);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--px-ink-2);
+}
+
+/* ---- controls ---------------------------------------------------------- */
+
+.px-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--px) * 2);
+  padding: calc(var(--px) * 2) calc(var(--px) * 4);
+  background: var(--px-panel-2);
+  color: var(--px-ink);
+  border: 2px solid var(--px-line);
+  border-top-color: var(--px-line-2);
+  border-left-color: var(--px-line-2);
+  box-shadow: 3px 3px 0 0 rgba(0, 0, 0, 0.55);
+  font-family: var(--px-display);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  /* no transition: a pixel button snaps, it does not ease */
+}
+
+.px-btn:hover {
+  background: var(--px-line);
+  color: var(--px-gold);
+}
+
+/* pressed = moved down-right by the depth of its own shadow */
+.px-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+.px-btn:focus-visible {
+  outline: 2px solid var(--px-gold);
+  outline-offset: 2px;
+}
+
+.px-btn--primary {
+  background: var(--px-ember-2);
+  border-color: var(--px-ember);
+  border-bottom-color: #7a2606;
+  border-right-color: #7a2606;
+  color: #fff3e6;
+}
+
+.px-btn--primary:hover {
+  background: var(--px-ember);
+  color: var(--px-void);
+}
+
+.px-btn--danger {
+  background: #7d2a22;
+  border-color: var(--px-bad);
+  border-bottom-color: #4d1a15;
+  border-right-color: #4d1a15;
+}
+
+.px-btn[disabled] {
+  background: var(--px-panel);
+  color: var(--px-ink-3);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.px-field {
+  display: block;
+  width: 100%;
+  padding: calc(var(--px) * 2);
+  background: var(--px-void);
+  color: var(--px-ink);
+  border: 2px solid var(--px-line-2);
+  border-top-color: var(--px-line);
+  border-left-color: var(--px-line);
+  font-family: var(--px-data);
+  font-size: 14px;
+}
+
+.px-field:focus {
+  outline: 2px solid var(--px-gold);
+  outline-offset: 0;
+}
+
+.px-field::placeholder {
+  color: var(--px-ink-3);
+}
+
+/* ---- bits -------------------------------------------------------------- */
+
+.px-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--px);
+  padding: calc(var(--px) * 0.5) var(--px);
+  border: 2px solid var(--px-line-2);
+  background: var(--px-panel-2);
+  font-family: var(--px-display-sm);
+  font-size: 16px;
+  line-height: 1;
+  color: var(--px-ink-2);
+}
+
+.px-tag--gold {
+  border-color: var(--px-gold-2);
+  color: var(--px-gold);
+}
+.px-tag--good {
+  border-color: var(--px-good);
+  color: var(--px-good);
+}
+.px-tag--bad {
+  border-color: var(--px-bad);
+  color: var(--px-bad);
+}
+
+/* A meter built out of whole cells rather than a smooth fill, so it reads as
+   pixel art even mid-animation. */
+.px-meter {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--px-void);
+  border: 2px solid var(--px-line);
+}
+
+.px-meter__cell {
+  flex: 1 1 0;
+  height: calc(var(--px) * 3);
+  background: var(--px-panel-2);
+}
+
+.px-meter__cell--on {
+  background: var(--px-ember);
+}
+.px-meter__cell--top {
+  background: var(--px-gold);
+}
+
+.px-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--px-data);
+  font-size: 13px;
+}
+
+.px-table th {
+  padding: calc(var(--px) * 2);
+  background: var(--px-panel-2);
+  border: 2px solid var(--px-line);
+  font-family: var(--px-display-sm);
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--px-ink-3);
+}
+
+.px-table td {
+  padding: calc(var(--px) * 2);
+  border: 2px solid var(--px-line);
+  color: var(--px-ink-2);
+}
+
+.px-table tbody tr:hover td {
+  background: var(--px-panel-2);
+}
+
+/* Sprites and game icons must never be smoothed, at any scale. */
+.px-icon {
+  image-rendering: pixelated;
+  display: block;
+}
+
+/* ---- routed panel ------------------------------------------------------ */
+
+.px-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--px) * 4);
+  background: rgba(8, 6, 4, 0.78);
+}
+
+.px-dialog {
+  width: min(72rem, 100%);
+  max-height: 86vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .px-btn:active {
+    transform: none;
+  }
+}
+
+/* ---- the clan interface ----------------------------------------------- */
+
+/* An OSRS interface window: a stone frame with a bevelled edge, a titled bar,
+   a rail of tabs down the side and an inset pane. No radius anywhere. */
+.ui-window {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title title'
+    'tabs  pane'
+    'status status';
+  background: #3f3122;
+  border: 3px solid #6b543a;
+  border-bottom-color: #241c12;
+  border-right-color: #241c12;
+  box-shadow: 5px 5px 0 0 rgba(0, 0, 0, 0.6);
+  min-height: 34rem;
+}
+
+.ui-title {
+  grid-area: title;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--px) * 3);
+  padding: calc(var(--px) * 2) calc(var(--px) * 3);
+  background: #4e3d29;
+  border-bottom: 3px solid #241c12;
+  font-family: var(--px-display);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--px-gold);
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+.ui-tabs {
+  grid-area: tabs;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: calc(var(--px) * 2);
+  background: #342819;
+  border-right: 3px solid #241c12;
+}
+
+.ui-tab {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 42px;
+  padding: 0;
+  background: #4e3d29;
+  border: 2px solid #6b543a;
+  border-bottom-color: #241c12;
+  border-right-color: #241c12;
+  cursor: pointer;
+  position: relative;
+}
+
+.ui-tab img {
+  image-rendering: pixelated;
+  display: block;
+}
+
+.ui-tab:hover {
+  background: #5e4a32;
+}
+
+.ui-tab:focus-visible {
+  outline: 2px solid var(--px-gold);
+  outline-offset: -2px;
+}
+
+/* The open tab is pressed in and joins the pane, the way a game tab does. */
+.ui-tab[aria-selected='true'] {
+  background: #241c12;
+  border-color: #241c12;
+  border-top-color: #1a140c;
+  border-left-color: #1a140c;
+  margin-right: -5px;
+  padding-right: 5px;
+  z-index: 1;
+}
+
+.ui-pane {
+  grid-area: pane;
+  background: #241c12;
+  padding: calc(var(--px) * 4);
+  overflow: auto;
+  min-width: 0;
+}
+
+.ui-status {
+  grid-area: status;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--px) * 2) calc(var(--px) * 5);
+  align-items: center;
+  padding: calc(var(--px) * 2) calc(var(--px) * 3);
+  background: #4e3d29;
+  border-top: 3px solid #241c12;
+  font-family: var(--px-display-sm);
+  font-size: 16px;
+  color: var(--px-ink-3);
+}
+
+.ui-status b {
+  font-weight: 400;
+  color: var(--px-gold);
+}
+
+/* A broadcast line, as the game prints them. */
+.ui-broadcast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(var(--px) * 2);
+  padding: calc(var(--px) * 2) 0;
+  border-bottom: 1px solid #332715;
+}
+
+.ui-broadcast:last-child {
+  border-bottom: 0;
+}
+
+/* On a phone the rail lies down across the top and scrolls. */
+@media (max-width: 720px) {
+  .ui-window {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'title'
+      'tabs'
+      'pane'
+      'status';
+  }
+
+  .ui-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 3px solid #241c12;
+  }
+
+  .ui-tab[aria-selected='true'] {
+    margin-right: 0;
+    padding-right: 0;
+    margin-bottom: -5px;
+    padding-bottom: 5px;
+  }
+}
+
+.hall-room-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: calc(var(--px) * 2);
+  border: 2px solid transparent;
+  text-decoration: none;
+}
+
+.hall-room-link:hover,
+.hall-room-link:focus-visible {
+  background: var(--px-panel-2);
+  border-color: var(--px-line-2);
+  outline: none;
+}
+
+.hall-room-link[aria-current='true'] {
+  background: var(--px-panel-2);
+  border-color: var(--px-ember);
+}

@@ -1,0 +1,8 @@
+/* Iron Forged page layouts, imported by ironforged.css. Parts load in this order, which is the
+   cascade, so keep it. */
+@import './layout/home.css';
+@import './layout/forge-heat.css';
+@import './layout/panels.css';
+@import './layout/site-shell.css';
+@import './layout/profile.css';
+@import './layout/delve-changelog.css';

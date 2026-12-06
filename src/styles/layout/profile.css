@@ -1,0 +1,624 @@
+/* Member profile page (/profile/:rsn). */
+
+/* ---- member profile ------------------------------------------------------ */
+
+.if-prof {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--if-text);
+}
+.if-prof--dialog {
+  padding: 0;
+}
+
+.if-prof__head {
+  padding: 14px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.if-prof__top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.if-prof__avatar {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: cover;
+  border: 2px solid var(--if-edge);
+}
+.if-prof__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.if-prof__eyebrow {
+  font-size: 14px;
+  color: var(--if-text-dim);
+}
+.if-prof__name {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--if-osrs-yellow);
+  overflow-wrap: anywhere;
+}
+.if-prof__rank {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.if-prof__rank img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.if-prof__actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.if-prof__actions .if-btn {
+  padding: 0 12px;
+}
+.if-prof__notice {
+  margin: 0;
+  color: var(--if-osrs-orange);
+}
+
+.if-prof__score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+.if-prof__total {
+  font-size: 40px;
+  line-height: 1;
+  color: var(--if-osrs-yellow);
+}
+.if-prof__togo {
+  font-size: 20px;
+  color: var(--if-osrs-orange);
+}
+.if-prof__synced {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.if-prof__synced .if-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.if-ladder {
+  position: relative;
+  height: 74px;
+  margin: 4px 22px 0;
+}
+.if-ladder__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  height: 10px;
+  background: var(--if-chat);
+  border: 2px solid var(--if-edge);
+}
+.if-ladder__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(to right, var(--if-smolder), var(--if-ember));
+}
+.if-ladder__you {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  background: var(--if-osrs-yellow);
+  border: 2px solid var(--if-edge);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.if-ladder__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  inset: 0;
+}
+.if-ladder__step {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.if-ladder__step img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: grayscale(1) brightness(0.55);
+}
+.if-ladder__step.is-reached img {
+  filter: none;
+}
+.if-ladder__name {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.1;
+  color: var(--if-text-dim);
+}
+.if-ladder__step.is-reached .if-ladder__name {
+  color: var(--if-text);
+}
+.if-ladder__step[data-state='current'] .if-ladder__name {
+  color: var(--if-osrs-yellow);
+}
+.if-ladder__step[data-state='next'] .if-ladder__name {
+  color: var(--if-osrs-orange);
+}
+.if-ladder__pts {
+  font-size: 13px;
+  color: var(--if-text-dim);
+}
+
+.if-prof__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 12px;
+  align-items: start;
+}
+.if-prof__rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.if-prof__panel {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.if-prof__panel p {
+  margin: 0;
+}
+.if-prof__panelhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.if-prof__panelhead .if-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.if-prof__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.if-prof__big {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--if-osrs-yellow);
+}
+.if-prof__big img {
+  image-rendering: pixelated;
+}
+.if-prof__big .is-good {
+  color: var(--if-osrs-green);
+}
+.if-prof__big .is-warn {
+  color: var(--if-osrs-orange);
+}
+.if-prof__track {
+  display: block;
+}
+
+.if-mix {
+  display: flex;
+  height: 16px;
+  border: 2px solid var(--if-edge);
+  background: var(--if-chat);
+}
+.if-mix span {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+}
+.if-mixkey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.if-mixkey__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 2px solid var(--if-edge);
+  background: var(--if-chat);
+  color: var(--if-text);
+  font-family: var(--if-font-ui);
+  font-size: 16px;
+  cursor: pointer;
+}
+.if-mixkey__chip i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+.if-mixkey__chip b {
+  font-weight: 400;
+  color: var(--if-osrs-yellow);
+}
+.if-mixkey__chip[aria-pressed='true'] {
+  background: var(--if-button-hi);
+  color: var(--if-osrs-white);
+}
+.if-mixkey__chip:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+
+.if-src {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.if-src li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  grid-template-rows: auto 6px;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--if-stone-lo);
+}
+.if-src img {
+  grid-row: 1 / span 2;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.if-src__label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.if-src__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--if-osrs-white);
+  font-size: 17px;
+}
+.if-src__detail {
+  flex: none;
+  font-size: 14px;
+  color: var(--if-text-dim);
+}
+.if-src__pts {
+  font-size: 18px;
+  color: var(--if-osrs-yellow);
+  text-align: right;
+}
+.if-src__bar {
+  grid-column: 2 / span 2;
+  height: 6px;
+  background: var(--if-chat);
+}
+.if-src__bar > span {
+  display: block;
+  height: 100%;
+}
+.if-prof__more {
+  align-self: flex-start;
+}
+.if-prof__unscored {
+  color: var(--if-text-dim);
+}
+
+.if-prof__comps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.if-prof__comp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--if-edge);
+  background: var(--if-chat);
+  color: var(--if-text);
+  text-decoration: none;
+}
+.if-prof__comp:hover {
+  background: var(--if-button-hi);
+}
+.if-prof__comp:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+.if-prof__compname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.if-prof__compname b {
+  font-weight: 400;
+  color: var(--if-osrs-orange);
+}
+.if-prof__comprank {
+  color: var(--if-osrs-yellow);
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  .if-prof__cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .if-prof {
+    padding: 10px;
+  }
+  .if-prof--dialog {
+    padding: 0;
+  }
+  .if-prof__name {
+    font-size: 28px;
+  }
+  .if-prof__actions {
+    width: 100%;
+  }
+  .if-prof__synced {
+    margin-left: 0;
+  }
+  .if-ladder {
+    margin: 4px 14px 0;
+  }
+  /* Eight names do not fit a phone; keep the two that matter. */
+  .if-ladder__step:not([data-state]) .if-ladder__name,
+  .if-ladder__step:not([data-state]) .if-ladder__pts {
+    display: none;
+  }
+  /* One swipeable row instead of three rows of chips. */
+  .if-mixkey {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -14px;
+    padding: 0 14px 4px;
+    scrollbar-width: none;
+  }
+  .if-mixkey__chip {
+    min-height: 44px;
+    flex: none;
+  }
+}
+
+/* Points views: ranked list, the skills tab, and everything else in the same slots. */
+.if-prof__views .if-sidetab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+.if-prof__views .if-sidetab span {
+  color: var(--if-text-dim);
+}
+.if-prof__views .if-sidetab[aria-selected='true'] span {
+  color: var(--if-osrs-orange);
+}
+
+.if-slot {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  min-height: 46px;
+  padding: 4px 8px;
+  background: var(--if-stone);
+  border: 1px solid var(--if-edge);
+  box-shadow:
+    inset 2px 2px 0 var(--if-stone-hi),
+    inset -2px -2px 0 var(--if-stone-lo);
+}
+.if-slot img {
+  grid-row: 1 / span 2;
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.if-slot__pts {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--if-osrs-yellow);
+  text-align: right;
+  text-shadow: 1px 1px 0 #000;
+}
+.if-slot__sub {
+  font-size: 13px;
+  line-height: 1.1;
+  color: var(--if-text-dim);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.if-slot.is-empty img {
+  filter: grayscale(1) brightness(0.6);
+}
+.if-slot.is-empty .if-slot__pts {
+  color: var(--if-text-dim);
+}
+
+.if-skilltab {
+  max-width: 520px;
+  width: 100%;
+  align-self: center;
+}
+.if-skilltab__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 6px;
+  background: var(--if-void);
+  border: 2px solid var(--if-edge);
+}
+.if-skilltab__total {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+  padding: 6px 10px;
+  background: var(--if-stone);
+  border: 2px solid var(--if-edge);
+  color: var(--if-text);
+}
+.if-skilltab__total b {
+  font-weight: 400;
+  color: var(--if-osrs-yellow);
+}
+
+.if-acttab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.if-acttab__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--if-text);
+}
+.if-acttab__head i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+.if-acttab__cols,
+.if-acttab__grid.if-acttab__grid--fixed {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.if-acttab__cols {
+  display: grid;
+  gap: 3px;
+  padding: 0 8px 4px;
+  font-size: 14px;
+  color: var(--if-text-muted);
+}
+.if-acttab__cols span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.if-acttab__head b {
+  font-weight: 400;
+  color: var(--if-osrs-yellow);
+}
+.if-acttab__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 3px;
+  padding: 6px;
+  background: var(--if-void);
+  border: 2px solid var(--if-edge);
+}
+
+@media (max-width: 600px) {
+  .if-prof__views .if-sidetab span {
+    font-size: 14px;
+  }
+  .if-slot {
+    padding: 4px 6px;
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+  .if-slot img {
+    width: 22px;
+    height: 22px;
+  }
+  .if-slot__pts {
+    font-size: 17px;
+  }
+  .if-acttab__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .if-acttab__grid.if-acttab__grid--fixed,
+  .if-acttab__cols {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* Four raid columns leave ~85px each: wrap names and KC rather than cut them off. */
+  .if-acttab__grid--fixed .if-slot__sub,
+  .if-acttab__cols span {
+    white-space: normal;
+  }
+}
+
+/* Phone overrides for the profile tab and dialog. Last in the file so they
+   beat the base .if-search and .if-dialog rules above. */
+@media (max-width: 767px) {
+  .if-search__input,
+  .if-search__go,
+  .if-search__back {
+    min-height: 44px;
+  }
+  .if-search__go {
+    width: 44px;
+  }
+  .if-dialog__scrim:has(.if-dialog--profile) {
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .if-dialog--profile {
+    width: 100%;
+    height: 100%;
+    max-height: 100dvh;
+  }
+}
