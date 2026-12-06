@@ -1,5 +1,5 @@
 /**
- * Pixel design layer — phase 1 of the clan hall plan.
+ * Pixel look for the /hall prototype (ClanHallPage).
  *
  * Two rules the whole thing hangs off:
  *   1. No radius, no blur. Corners are corners; shadows are offset by whole
@@ -14,10 +14,9 @@
  */
 
 :root {
-  /* Sixteen colours, and nothing outside them. */
+  /* The whole palette: nothing outside these. */
   --px-void: #0b0806;
   --px-ground: #14100c;
-  --px-panel: #1e1810;
   --px-panel-2: #2a2118;
   --px-line: #3f3122;
   --px-line-2: #6b543a;
@@ -28,9 +27,6 @@
   --px-ember-2: #c23c0d;
   --px-gold: #ffc663;
   --px-gold-2: #c18a2c;
-  --px-good: #86b25b;
-  --px-bad: #cc4436;
-  --px-cool: #6d8bb0;
 
   /* One unit. Every gap, pad and border is a multiple of it. */
   --px: 4px;
@@ -50,39 +46,6 @@
   image-rendering: pixelated;
 }
 
-/* A raised plate: light on the top-left, dark on the bottom-right, the way a
-   bitmap UI fakes depth without a gradient anywhere. */
-.px-panel {
-  position: relative;
-  background: var(--px-panel);
-  border: 2px solid var(--px-line);
-  border-top-color: var(--px-line-2);
-  border-left-color: var(--px-line-2);
-  box-shadow: 4px 4px 0 0 rgba(0, 0, 0, 0.55);
-  padding: calc(var(--px) * 3);
-}
-
-.px-panel--sunken {
-  background: var(--px-void);
-  border-top-color: var(--px-line);
-  border-left-color: var(--px-line);
-  border-bottom-color: var(--px-line-2);
-  border-right-color: var(--px-line-2);
-  box-shadow: none;
-}
-
-.px-panel__title {
-  display: block;
-  margin: calc(var(--px) * -3) calc(var(--px) * -3) calc(var(--px) * 3);
-  padding: calc(var(--px) * 1.5) calc(var(--px) * 3);
-  background: var(--px-panel-2);
-  border-bottom: 2px solid var(--px-line);
-  font-family: var(--px-display);
-  font-size: 16px;
-  line-height: 1;
-  color: var(--px-gold);
-}
-
 /* ---- type -------------------------------------------------------------- */
 
 .px-h1 {
@@ -92,14 +55,6 @@
   color: var(--px-ink);
   /* one hard pixel of shadow, the way game UI sets its headings */
   text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.75);
-}
-
-.px-h2 {
-  font-family: var(--px-display);
-  font-size: 24px;
-  line-height: 1.15;
-  color: var(--px-ink);
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.7);
 }
 
 .px-label {
@@ -173,42 +128,6 @@
   color: var(--px-void);
 }
 
-.px-btn--danger {
-  background: #7d2a22;
-  border-color: var(--px-bad);
-  border-bottom-color: #4d1a15;
-  border-right-color: #4d1a15;
-}
-
-.px-btn[disabled] {
-  background: var(--px-panel);
-  color: var(--px-ink-3);
-  box-shadow: none;
-  cursor: not-allowed;
-}
-
-.px-field {
-  display: block;
-  width: 100%;
-  padding: calc(var(--px) * 2);
-  background: var(--px-void);
-  color: var(--px-ink);
-  border: 2px solid var(--px-line-2);
-  border-top-color: var(--px-line);
-  border-left-color: var(--px-line);
-  font-family: var(--px-data);
-  font-size: 14px;
-}
-
-.px-field:focus {
-  outline: 2px solid var(--px-gold);
-  outline-offset: 0;
-}
-
-.px-field::placeholder {
-  color: var(--px-ink-3);
-}
-
 /* ---- bits -------------------------------------------------------------- */
 
 .px-tag {
@@ -228,38 +147,6 @@
   border-color: var(--px-gold-2);
   color: var(--px-gold);
 }
-.px-tag--good {
-  border-color: var(--px-good);
-  color: var(--px-good);
-}
-.px-tag--bad {
-  border-color: var(--px-bad);
-  color: var(--px-bad);
-}
-
-/* A meter built out of whole cells rather than a smooth fill, so it reads as
-   pixel art even mid-animation. */
-.px-meter {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  background: var(--px-void);
-  border: 2px solid var(--px-line);
-}
-
-.px-meter__cell {
-  flex: 1 1 0;
-  height: calc(var(--px) * 3);
-  background: var(--px-panel-2);
-}
-
-.px-meter__cell--on {
-  background: var(--px-ember);
-}
-.px-meter__cell--top {
-  background: var(--px-gold);
-}
-
 .px-table {
   width: 100%;
   border-collapse: collapse;
@@ -292,25 +179,6 @@
 .px-icon {
   image-rendering: pixelated;
   display: block;
-}
-
-/* ---- routed panel ------------------------------------------------------ */
-
-.px-dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: calc(var(--px) * 4);
-  background: rgba(8, 6, 4, 0.78);
-}
-
-.px-dialog {
-  width: min(72rem, 100%);
-  max-height: 86vh;
-  overflow: auto;
-  overscroll-behavior: contain;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,7 +6,6 @@ import {
   readCachedSeasonalEventEnded,
   readCachedSeasonalVisibilityScope,
 } from '@/lib/seasonalVisibilityScope';
-import { readCachedClanSkillsVisibilityScope } from '@/lib/clanSkillsVisibilityScope';
 
 // Staff access is normally gated by "staff rank" (derived from RBAC role names). But RBAC
 // permissions are the real source of truth for what a user can do, and a permissioned user
@@ -37,7 +36,6 @@ const STAFF_ROUTE_PERMISSION_FALLBACKS: Partial<Record<SiteAccessKey, string[]>>
   'staff.users': ['manage_users'],
   'staff.discord.if-sync': ['manage_users'],
   'staff.seasonal.config': ['manage_osrs'],
-  'staff.clan-skills.config': ['manage_osrs'],
 };
 
 /**
@@ -177,14 +175,6 @@ export function useSiteAccess() {
           hasAnyPermission(STAFF_SHELL_PERMISSIONS)
         );
       }
-      if (key === 'site.clan-skills') {
-        if (hasSuperAdminBypass) {
-          return true;
-        }
-        // Clan-skills shell (How to Participate) stays open to any signed-in user; the
-        // scope gate controls the live Skills tab.
-        return !!user;
-      }
       // Seasonal console pages accept the seasonal team permission, the same rule the API uses for every
       // seasonal staff action (sign-ups, config, board setup). The /staff shell still needs staff rank.
       if (key === 'staff.seasonal.config' && user && hasPermission('is_seasonal_team_member')) {
@@ -205,17 +195,6 @@ export function useSiteAccess() {
         return scope === 'admiral'
           ? hasStaffRankAtLeast('admiral') || hasPermission('is_seasonal_team_member')
           : true;
-      }
-      if (key === 'site.clan-skills.skills') {
-        if (hasSuperAdminBypass) {
-          return true;
-        }
-        if (!user) {
-          return false;
-        }
-        // Default admiral until a cached scope says otherwise (matches API default).
-        const scope = readCachedClanSkillsVisibilityScope() ?? 'admiral';
-        return scope === 'admiral' ? hasStaffRankAtLeast('admiral') : true;
       }
       if (key === 'site.seasonal-event.full') {
         if (hasSuperAdminBypass) {

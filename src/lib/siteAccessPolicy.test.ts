@@ -7,10 +7,6 @@ describe('SITE_ACCESS_POLICY', () => {
   it('defines seasonal and staff leadership keys', () => {
     expect(SITE_ACCESS_POLICY['site.seasonal-event']).toBeDefined();
     expect(SITE_ACCESS_POLICY['site.seasonal-event.overview']).toBeDefined();
-    expect(SITE_ACCESS_POLICY['site.clan-skills']).toBeDefined();
-    expect(SITE_ACCESS_POLICY['site.clan-skills'].requireAuthenticated).toBe(true);
-    expect(SITE_ACCESS_POLICY['site.clan-skills.skills']).toBeDefined();
-    expect(SITE_ACCESS_POLICY['staff.clan-skills.config']).toBeDefined();
     expect(SITE_ACCESS_POLICY['staff.leadership.workspace']).toBeDefined();
     expect(SITE_ACCESS_POLICY['staff.seasonal.config']).toBeDefined();
     expect(SITE_ACCESS_POLICY['staff.seasonal.workspace']).toBeDefined();
@@ -22,6 +18,5 @@ describe('SITE_ACCESS_POLICY', () => {
   it('enforces admiral minimum rank for leadership and seasonal config', () => {
     expect(SITE_ACCESS_POLICY['staff.leadership.workspace'].minStaffRank).toBe('admiral');
     expect(SITE_ACCESS_POLICY['staff.seasonal.config'].minStaffRank).toBe('admiral');
-    expect(SITE_ACCESS_POLICY['staff.clan-skills.config'].minStaffRank).toBe('admiral');
   });
 });

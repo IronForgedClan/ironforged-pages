@@ -51,6 +51,8 @@ scripts/               OSRS icon fetch and manifest scripts, CI test/coverage su
 public/                static assets, fonts and OSRS icons
 ```
 
+Archived features live in `archive/`, outside the build and every check; each has a README.
+
 API base URLs live in `src/lib/api-config.ts`; every gateway call takes its headers (and the
 staging 401 retry) from `src/lib/apiClient.ts`.
 
@@ -87,7 +89,8 @@ Build-time `VITE_*` environment variables. No secrets: credentials live in the A
 | `VITE_AUTH_URL`       | no       | the API for the site host                               |
 | `VITE_ATTENDANCE_URL` | no       | the API for the site host                               |
 
-`VITE_SESH_URL` is the base URL of the clan's Sesh calendar worker (`/events` is appended). The API
+`VITE_SESH_URL` is the base URL of the clan's Sesh calendar worker (`/events` is appended):
+`VITE_SESH_URL=https://sesh.ironforged.dev`. The API
 URLs only need setting to point a build at a different API; the host-based default covers
 `ironforged.dev`, `dev.ironforged.dev`, Pages previews and local dev.
 
@@ -100,16 +103,16 @@ after a deploy by detecting failed dynamic imports and reloading once.
 
 Pages project settings (Workers & Pages → Create → Pages → Connect to Git):
 
-| Setting                | Value                                         |
-| ---------------------- | --------------------------------------------- |
-| Repository             | `IronForgedClan/ironforged-pages`             |
-| Production branch      | `main`                                        |
-| Preview branches       | `dev` (or all non-production branches)        |
-| Framework preset       | None (or Vite)                                |
-| Build command          | `npm run build`                               |
-| Build output directory | `dist`                                        |
-| Root directory         | `/` (repo root)                               |
-| Environment variables  | `NODE_VERSION=22`, `VITE_SESH_URL=<sesh URL>` |
+| Setting                | Value                                                          |
+| ---------------------- | -------------------------------------------------------------- |
+| Repository             | `IronForgedClan/ironforged-pages`                              |
+| Production branch      | `main`                                                         |
+| Preview branches       | `dev` (or all non-production branches)                         |
+| Framework preset       | None (or Vite)                                                 |
+| Build command          | `npm run build`                                                |
+| Build output directory | `dist`                                                         |
+| Root directory         | `/` (repo root)                                                |
+| Environment variables  | `NODE_VERSION=22`, `VITE_SESH_URL=https://sesh.ironforged.dev` |
 
 Custom domains: `ironforged.dev` on the project (production), and `dev.ironforged.dev` as a
 custom domain plus a DNS `CNAME dev → dev.<project>.pages.dev`, which serves the `dev` branch.

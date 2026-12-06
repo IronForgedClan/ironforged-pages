@@ -50,7 +50,7 @@ jobs:
             echo '|---|---|'
             echo '| `src/test/routeManifest.test.ts` | Route catalog ↔ SITE_ACCESS_POLICY |'
             echo '| `src/App.routes-access.test.tsx` | ProtectedRoute allow/deny for every route |'
-            echo '| `src/hooks/useSiteAccess.test.tsx` | Access hook + clan-skills config RBAC |'
+            echo '| `src/hooks/useSiteAccess.test.tsx` | Access hook RBAC |'
             echo '| (+ existing lib/parser/auth suites) | |'
             echo ''
           } >> "$GITHUB_STEP_SUMMARY"

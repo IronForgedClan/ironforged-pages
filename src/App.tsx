@@ -35,8 +35,6 @@ const HomePage = lazyRoute(() => import('@/pages/HomePage'), 'HomePage');
 // Single-surface public page, preview only on dev until it replaces the front page.
 const OneSurfacePage = lazyRoute(() => import('@/pages/OneSurfacePage'), 'default');
 const ForgePrototypePage = lazyRoute(() => import('@/pages/ForgePrototypePage'), 'default');
-// Pixel design layer, phase 1 of the clan hall plan. Preview only.
-const PixelKitPage = lazyRoute(() => import('@/pages/PixelKitPage'), 'default');
 const ViewportDebugPage = lazyRoute(() => import('@/pages/ViewportDebugPage'), 'default');
 const ClanHallPage = lazyRoute(() => import('@/pages/ClanHallPage'), 'default');
 // Homepage theme prototype. Renders bare — it brings its own header.
@@ -432,14 +430,6 @@ function AppRoutes() {
                 />
               ) : null}
               <Route
-                path="/pixel"
-                element={
-                  <ProtectedRoute routeKey="site.home" fallbackPath="/">
-                    <PixelKitPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
                 path="/forge"
                 element={
                   <ProtectedRoute routeKey="site.home" fallbackPath="/">
@@ -447,9 +437,6 @@ function AppRoutes() {
                   </ProtectedRoute>
                 }
               />
-              {/* Clan skills ("John Ironforged") is archived. The pages, their
-                  access keys and the useSiteAccess rules all stay put; only
-                  the routes are gone, so restoring it is re-adding this block. */}
               <Route
                 path="/seasonal-event/*"
                 element={

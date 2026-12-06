@@ -68,7 +68,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
-    exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/.claude/**'],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/.claude/**', 'archive/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary', 'html', 'lcov'],
@@ -82,19 +82,12 @@ export default defineConfig({
         'src/contexts/**/*.{ts,tsx}',
         'src/App.tsx',
       ],
-      exclude: [
-        'src/main.tsx',
-        'src/vite-env.d.ts',
-        'src/**/*.test.{ts,tsx}',
-        'src/test/**',
-        // Heavy visual / Three.js helpers pulled transitively — not unit targets yet.
-        'src/lib/clanSkillsModel*',
-      ],
+      exclude: ['src/main.tsx', 'src/vite-env.d.ts', 'src/**/*.test.{ts,tsx}', 'src/test/**'],
     },
   },
   build: {
     // Route-level code splitting keeps most chunks small; the largest remaining
-    // chunk is Three.js, which only loads on the 3D forge and clan-skills pages.
+    // chunk is Three.js, which only loads on the 3D forge pages.
     chunkSizeWarningLimit: 800,
     rollupOptions: {
       output: {
@@ -109,8 +102,6 @@ export default defineConfig({
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-three': ['three'],
-          // Kept out of vendor-three so the pages that use three.js directly
-          // (clan-skills viewer) do not pay for the React renderer.
           'vendor-r3f': ['@react-three/fiber'],
           'vendor-chart': ['chart.js'],
           'vendor-query': ['@tanstack/react-query'],
