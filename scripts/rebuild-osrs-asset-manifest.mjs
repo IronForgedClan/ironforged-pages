@@ -1,7 +1,7 @@
 /**
  * Rebuilds the OSRS asset manifest with clean categories:
  * - skills / prayers / spells (no mobile) / equipment-slots / minigames / emotes
- * - titans-bingo: every icon from public/seasonal-icons (War of the Titans drop catalog)
+ * - pvm-drops: every icon from public/seasonal-icons (the seasonal drop catalog)
  * - minigame-rewards: curated unique minigame rewards (RuneLite item icons)
  *
  * Drops noisy packs (map icons, clan motif spam, keyword-scraped items).
@@ -265,14 +265,14 @@ async function assetsFromDir(dirId, label, accept) {
   return out;
 }
 
-async function titansBingoAssets() {
+async function pvmDropAssets() {
   /** @type {any[]} */
   const out = [];
   let files = [];
   try {
     files = await readdir(SEASONAL_DIR);
   } catch {
-    console.warn('seasonal-icons missing — Titans Bingo items skipped');
+    console.warn('seasonal-icons missing — PvM drop items skipped');
     return out;
   }
   for (const file of files) {
@@ -282,12 +282,12 @@ async function titansBingoAssets() {
     if (/^titan-trial$/i.test(file.replace(/\.webp$/i, ''))) continue;
     const name = titleFromFilename(file);
     out.push({
-      id: `titans-bingo:${file}`,
+      id: `pvm-drops:${file}`,
       name,
-      category: 'titans-bingo',
+      category: 'pvm-drops',
       categoryLabel: 'PVM Drops',
       file: `/seasonal-icons/${file}`,
-      tags: ['pvm', 'drops', 'bingo', ...name.toLowerCase().split(/\s+/)],
+      tags: ['pvm', 'drops', ...name.toLowerCase().split(/\s+/)],
     });
   }
   return out;
@@ -401,9 +401,9 @@ async function main() {
     assets.push(...rows);
   }
 
-  const bingo = await titansBingoAssets();
-  console.log(`titans-bingo: ${bingo.length}`);
-  assets.push(...bingo);
+  const pvmDrops = await pvmDropAssets();
+  console.log(`pvm-drops: ${pvmDrops.length}`);
+  assets.push(...pvmDrops);
 
   const minigame = await minigameRewardAssets();
   assets.push(...minigame);
@@ -412,13 +412,13 @@ async function main() {
 
   const categories = [
     ...KEEP_DIRS.map((d) => ({ id: d.id, label: d.label })),
-    { id: 'titans-bingo', label: 'PVM Drops' },
+    { id: 'pvm-drops', label: 'PVM Drops' },
     { id: 'minigame-rewards', label: 'Minigame rewards' },
   ];
 
   const manifest = {
     generatedAt: new Date().toISOString(),
-    source: 'OSRS Wiki categories + Titans Bingo seasonal-icons + RuneLite minigame uniques',
+    source: 'OSRS Wiki categories + seasonal drop-catalog icons + RuneLite minigame uniques',
     count: assets.length,
     categories,
     assets,

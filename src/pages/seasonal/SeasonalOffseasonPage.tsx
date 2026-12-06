@@ -33,7 +33,7 @@ export function SeasonalOffseasonPage() {
             No seasonal event is running right now.
           </p>
           <p className="mt-2 max-w-sm text-sm text-[#cfa194]">
-            War of the Titans has ended. The next season will show up here when it starts.
+            The next season will show up here when it starts.
           </p>
           <p className="mt-6 max-w-sm text-sm text-[#cfa194]">
             In the meantime, head back to the{' '}
