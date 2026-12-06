@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick the parts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Cinzel:wght@500;700&family=Anton&display=swap">
+<style>
+  @font-face { font-family: "RuneScape UF"; src: url("../assets/RuneScape-UF.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "RuneScape Plain"; src: url("../assets/RuneScape-Plain-12.woff") format("woff"); font-display: swap; }
+
+  :root {
+    --black: #070505; --coal: #0e0b0a; --iron: #17120f; --edge: #2a201c;
+    --lit: rgba(255,226,190,.07);
+    --ink: #efe4d6; --soft: #a08d7c; --faint: #6b5c51;
+    --ember: #ff5c1a; --gold: #ffc663;
+    --game: "RuneScape UF", monospace; --plain: "RuneScape Plain", monospace;
+    --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "JetBrains Mono", monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--black); }
+  body { color: var(--ink); font: 400 15px/1.6 var(--sans); }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  /* kept: the live bar */
+  .live { position: sticky; top: 0; z-index: 40; display: flex; gap: 2rem; align-items: center;
+    padding: .5rem 1rem; background: rgba(7,5,5,.9); backdrop-filter: blur(4px);
+    border-bottom: 1px solid var(--edge); font-family: var(--mono); font-size: .78rem; color: var(--faint); white-space: nowrap; overflow: hidden; }
+  .live .dot { color: var(--ember); }
+  .live b { color: var(--gold); font-weight: 500; }
+  .live .reel { display: flex; gap: 2.2rem; animation: slide 44s linear infinite; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+
+  /* kept: the fire, used as the backdrop for every wordmark tile */
+  .fire { position: relative; isolation: isolate; overflow: hidden; background: var(--black); }
+  .fire::before { content: ""; position: absolute; inset: auto -20% -40% -20%; height: 85%;
+    background: radial-gradient(60% 100% at 50% 100%, rgba(255,92,26,.3), rgba(147,41,10,.12) 42%, transparent 72%); filter: blur(7px); z-index: -1; }
+
+  .wrap { width: min(80rem, 100%); margin: 0 auto; padding: 2rem 1.2rem 5rem; }
+  h1.page { font-family: var(--sans); font-size: 1.05rem; font-weight: 600; margin: 0 0 .4rem; }
+  .hint { color: var(--soft); margin: 0 0 2.4rem; max-width: 62ch; }
+  h2.set { font-family: var(--mono); font-size: .72rem; letter-spacing: .2em; color: var(--faint); margin: 2.6rem 0 .9rem; }
+
+  .tiles { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+  .tile { border: 1px solid var(--edge); background: var(--coal); min-height: 9.5rem; display: grid; align-content: center; padding: 1.1rem; position: relative; }
+  .tile .code { position: absolute; top: .4rem; right: .55rem; font-family: var(--mono); font-size: .68rem; color: var(--faint); }
+
+  /* — wordmark treatments — */
+  .w1 { font-family: var(--game); font-size: 2.3rem; letter-spacing: .05em; }
+  .w1 span { color: var(--gold); }
+  .w2 { font-family: Cinzel, serif; font-weight: 700; font-size: 2rem; letter-spacing: .06em; text-transform: uppercase; }
+  .w2 span { display: block; font-size: .72rem; letter-spacing: .34em; color: var(--soft); font-weight: 500; margin-top: .5rem; }
+  .w3 { font-family: "Instrument Serif", serif; font-size: 2.9rem; line-height: .95; }
+  .w3 em { font-style: italic; color: var(--gold); }
+  .w4 { font-family: Anton, sans-serif; font-size: 2.6rem; text-transform: uppercase; letter-spacing: -.01em; line-height: .9; color: #fff3dc; }
+  .w5 { font-family: var(--plain); font-size: 1.9rem; line-height: 1.25; }
+  .w5 b { color: var(--ember); font-weight: 400; }
+  .w6 { font-family: var(--sans); font-weight: 600; font-size: 1.5rem; letter-spacing: -.02em; }
+  .w6 span { color: var(--faint); display: block; font-weight: 400; font-size: .85rem; margin-top: .4rem; }
+  .w7 { font-family: var(--game); font-size: 1.5rem; letter-spacing: .32em; text-align: center; }
+  .w7 small { display: block; font-family: var(--mono); font-size: .62rem; letter-spacing: .3em; color: var(--soft); margin-top: .8rem; }
+  .w8 { font-family: Cinzel, serif; font-size: 2.4rem; font-weight: 500; }
+  .w8 span { color: transparent; background: linear-gradient(180deg, #fff3dc, var(--gold) 55%, #93290a); -webkit-background-clip: text; background-clip: text; }
+
+  /* — content block treatments — */
+  .demo { font-size: .82rem; }
+  .c1 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+  .c1 i { aspect-ratio: 1; background: linear-gradient(180deg,#221a16,#14100e); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--lit); display: grid; place-items: center; font-style: normal; font-family: var(--plain); color: var(--faint); }
+  .c1 i.on { color: var(--gold); border-color: rgba(255,198,99,.25); }
+
+  .c2 div { display: grid; grid-template-columns: 1fr auto; padding: .28rem 0; border-bottom: 1px solid var(--edge); }
+  .c2 .v { font-family: var(--mono); color: var(--gold); }
+
+  .c3 { display: grid; gap: .4rem; }
+  .c3 div { background: var(--iron); border-left: 2px solid var(--ember); padding: .45rem .6rem; }
+  .c3 b { font-weight: 500; }
+  .c3 span { color: var(--faint); font-family: var(--mono); font-size: .72rem; }
+
+  .c4 { position: relative; padding-left: 1.1rem; }
+  .c4::before { content: ""; position: absolute; left: .28rem; top: .4rem; bottom: .4rem; width: 1px; background: var(--edge); }
+  .c4 div { position: relative; padding: .3rem 0; }
+  .c4 div::before { content: ""; position: absolute; left: -.95rem; top: .75rem; width: 5px; height: 5px; background: var(--ember); }
+
+  .c5 { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; }
+  .c5 div { border: 1px solid var(--edge); background: var(--iron); padding: .6rem; }
+  .c5 dt { font-family: var(--mono); font-size: .6rem; letter-spacing: .14em; color: var(--faint); }
+  .c5 dd { margin: .2rem 0 0; font-family: var(--game); font-size: 1.4rem; color: var(--gold); }
+
+  .c6 { font-family: var(--plain); font-size: 1.05rem; line-height: 1.6; }
+  .c6 b { color: var(--gold); font-weight: 400; }
+
+  .c7 { display: grid; gap: .3rem; }
+  .c7 div { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: .5rem; align-items: baseline; }
+  .c7 .n { font-family: var(--game); color: var(--faint); text-align: right; }
+  .c7 .x { font-family: var(--mono); color: var(--soft); }
+  .c7 div:first-child .w { font-size: 1.15rem; color: var(--gold); }
+
+  .c8 { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .c8 span { border: 1px solid var(--edge); padding: .2rem .5rem; font-family: var(--mono); font-size: .72rem; color: var(--soft); }
+  .c8 span.hot { border-color: var(--ember); color: var(--gold); }
+
+  /* — navigation treatments — */
+  .n1 { display: flex; gap: .9rem; font-size: .8rem; color: var(--soft); flex-wrap: wrap; }
+  .n1 b { color: var(--gold); font-weight: 500; }
+  .n2 { display: grid; gap: .2rem; font-size: .82rem; color: var(--soft); }
+  .n2 b { color: var(--gold); border-left: 2px solid var(--ember); padding-left: .4rem; font-weight: 500; }
+  .n3 { display: flex; gap: .2rem; }
+  .n3 i { font-style: normal; width: 2.1rem; height: 2.1rem; display: grid; place-items: center; border: 1px solid var(--edge); background: var(--iron); font-family: var(--plain); color: var(--soft); }
+  .n3 i.on { border-color: var(--ember); color: var(--gold); }
+  .n4 { font-family: var(--plain); font-size: 1.05rem; display: flex; gap: .8rem; flex-wrap: wrap; color: var(--soft); }
+  .n4 b { color: var(--gold); font-weight: 400; }
+  .n5 { border: 1px solid var(--edge); background: var(--iron); padding: .5rem .6rem; font-family: var(--mono); font-size: .78rem; color: var(--faint); }
+  .n5 b { color: var(--gold); font-weight: 500; }
+
+  @media (prefers-reduced-motion: reduce) { .live .reel { animation: none; } }
+</style>
+</head>
+<body>
+  <div class="live">
+    <span class="dot">●</span>
+    <div class="reel">
+      <span><b>Faal Kun</b> received Venator shard, 12,410,404 gp</span>
+      <span><b>Frankyy</b> reached Fishing 99</span>
+      <span><b>Wars IM</b> reached Farming 99</span>
+      <span><b>Faal Kun</b> received Venator shard, 12,410,404 gp</span>
+      <span><b>Frankyy</b> reached Fishing 99</span>
+      <span><b>Wars IM</b> reached Farming 99</span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <h1 class="page">Pick the parts</h1>
+    <p class="hint">
+      The fire and the live bar stay. Everything else is up for grabs. Point at the ones you like
+      by code — for example “W3, C1, N2” — and I'll build the page from those. Mixing across rows
+      is the point.
+    </p>
+
+    <h2 class="set">WORDMARK — ON THE FIRE</h2>
+    <div class="tiles">
+      <div class="tile fire"><span class="code">W1</span><div class="w1">Iron <span>Forged</span></div></div>
+      <div class="tile fire"><span class="code">W2</span><div class="w2">Iron Forged<span>ironman clan</span></div></div>
+      <div class="tile fire"><span class="code">W3</span><div class="w3">Iron <em>Forged</em></div></div>
+      <div class="tile fire"><span class="code">W4</span><div class="w4">Iron<br>Forged</div></div>
+      <div class="tile fire"><span class="code">W5</span><div class="w5">Iron <b>Forged</b><br>489 ironmen</div></div>
+      <div class="tile fire"><span class="code">W6</span><div class="w6">Iron Forged<span>Old School RuneScape clan</span></div></div>
+      <div class="tile fire"><span class="code">W7</span><div class="w7">IRON FORGED<small>EST. 2026</small></div></div>
+      <div class="tile fire"><span class="code">W8</span><div class="w8"><span>IRON FORGED</span></div></div>
+    </div>
+
+    <h2 class="set">HOW THE CONTENT SITS</h2>
+    <div class="tiles">
+      <div class="tile"><span class="code">C1</span><div class="demo c1"><i class="on">V</i><i class="on">D</i><i class="on">Y</i><i>·</i><i>·</i><i class="on">W</i><i class="on">A</i><i>·</i><i>·</i><i>·</i></div></div>
+      <div class="tile"><span class="code">C2</span><div class="demo c2"><div><span>Samwiserer</span><span class="v">5,466,807</span></div><div><span>42moonlk</span><span class="v">2,487,657</span></div><div><span>CoTeWithDay</span><span class="v">1,866,029</span></div><div><span>wordless98</span><span class="v">1,766,719</span></div></div></div>
+      <div class="tile"><span class="code">C3</span><div class="demo c3"><div><b>Faal Kun</b> — Venator shard <span>1h</span></div><div><b>Frankyy</b> — Fishing 99 <span>10m</span></div><div><b>Wars IM</b> — Farming 99 <span>43m</span></div></div></div>
+      <div class="tile"><span class="code">C4</span><div class="demo c4"><div>Venator shard — Faal Kun</div><div>Fishing 99 — Frankyy</div><div>Farming 99 — Wars IM</div><div>Dragon thrownaxe — Samwiserer</div></div></div>
+      <div class="tile"><span class="code">C5</span><dl class="demo c5"><div><dt>MEMBERS</dt><dd>489</dd></div><div><dt>XP</dt><dd>4.01B</dd></div><div><dt>EHB</dt><dd>6298</dd></div><div><dt>EVENTS</dt><dd>11</dd></div></dl></div>
+      <div class="tile"><span class="code">C6</span><div class="demo c6">Faal Kun received <b>Venator shard</b>.<br>Frankyy advanced to <b>Fishing 99</b>.<br>Wars IM advanced to <b>Farming 99</b>.</div></div>
+      <div class="tile"><span class="code">C7</span><div class="demo c7"><div><span class="n">1</span><span class="w">Samwiserer</span><span class="x">5,466,807</span></div><div><span class="n">2</span><span class="w">42moonlk</span><span class="x">2,487,657</span></div><div><span class="n">3</span><span class="w">CoTeWithDay</span><span class="x">1,866,029</span></div></div></div>
+      <div class="tile"><span class="code">C8</span><div class="demo c8"><span class="hot">Venator shard</span><span>Fishing 99</span><span>Farming 99</span><span>Dragon thrownaxe</span><span>Yew comp bow</span><span>Ranged 95</span></div></div>
+    </div>
+
+    <h2 class="set">WHERE NAVIGATION LIVES</h2>
+    <div class="tiles">
+      <div class="tile"><span class="code">N1</span><div class="demo n1"><b>Home</b><span>Seasonal</span><span>BOTW</span><span>Events</span><span>News</span><span>Staff</span></div></div>
+      <div class="tile"><span class="code">N2</span><div class="demo n2"><b>Home</b><span>Seasonal</span><span>BOTW / SOTW</span><span>Events</span><span>News</span><span>Staff</span></div></div>
+      <div class="tile"><span class="code">N3</span><div class="demo n3"><i class="on">H</i><i>S</i><i>B</i><i>E</i><i>N</i><i>St</i></div></div>
+      <div class="tile"><span class="code">N4</span><div class="demo n4"><b>Home</b><span>Seasonal</span><span>BOTW</span><span>Events</span><span>News</span><span>Staff</span></div></div>
+      <div class="tile"><span class="code">N5</span><div class="demo n5">&gt; go <b>home</b> · type to jump anywhere</div></div>
+    </div>
+  </div>
+</body>
+</html>

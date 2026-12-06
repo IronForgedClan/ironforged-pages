@@ -1,0 +1,704 @@
+/* Staff team landing hero: photo plate, veil, per-team motifs and their motion. */
+
+/* Team landing — forge ignition hero (per-team motifs via [data-team]) */
+.staff-landing-hero {
+  --landing-accent: #e8a060;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--landing-accent) 10%, #12100e) 0%, #12100e 42%),
+    #12100e;
+}
+
+/* Per-team hero plate — right-weighted cover crop, top + left fade to 0 */
+.staff-landing-photo {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  opacity: 0.94;
+  /* Soft top + bottom fades — image still reaches both banner edges */
+  -webkit-mask-image:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, #000 12%, #000 88%, rgba(0, 0, 0, 0.15) 100%),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      transparent 12%,
+      rgba(0, 0, 0, 0.25) 32%,
+      rgba(0, 0, 0, 0.75) 55%,
+      #000 78%
+    );
+  mask-image:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, #000 12%, #000 88%, rgba(0, 0, 0, 0.15) 100%),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      transparent 12%,
+      rgba(0, 0, 0, 0.25) 32%,
+      rgba(0, 0, 0, 0.75) 55%,
+      #000 78%
+    );
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.staff-landing-photo__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* 40% up from the prior 80% viewpoint (other direction) */
+  object-position: right 40%;
+  /* Fill the banner edge-to-edge (no scale gap at top/bottom) */
+  transform: none;
+  user-select: none;
+}
+
+/* Soft left desk veil — keeps type readable without covering the hero art */
+.staff-landing-veil {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    linear-gradient(
+      90deg,
+      #0e0c0a 0%,
+      rgba(14, 12, 10, 0.92) 22%,
+      rgba(14, 12, 10, 0.55) 42%,
+      rgba(14, 12, 10, 0.12) 62%,
+      transparent 78%
+    ),
+    linear-gradient(180deg, rgba(18, 16, 14, 0.1) 0%, transparent 12%),
+    radial-gradient(
+      ellipse 50% 70% at 12% 80%,
+      color-mix(in srgb, var(--landing-accent) 16%, transparent),
+      transparent 70%
+    );
+}
+
+/* Motifs stay in the left copy zone so they don't fight the photo */
+.staff-landing-motif {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  width: min(48%, 28rem);
+  overflow: hidden;
+  opacity: 0.55;
+  mask-image: linear-gradient(90deg, #000 40%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 100%);
+}
+
+.staff-landing-motif span {
+  position: absolute;
+  display: block;
+  background: color-mix(in srgb, var(--landing-accent) 28%, transparent);
+}
+
+.staff-landing-heat {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  width: min(55%, 32rem);
+  top: 0;
+  height: 2px;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--landing-accent) 35%, transparent) 20%,
+    var(--landing-accent) 45%,
+    transparent 100%
+  );
+  box-shadow: 0 0 14px color-mix(in srgb, var(--landing-accent) 55%, transparent);
+  animation: staffLandingHeatSweep 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.staff-landing-frame {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--landing-accent) 16%, transparent);
+}
+
+/* Left copy column — clears the right-justified forge plate */
+.staff-landing-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 15.5rem;
+  max-width: 34rem;
+  padding: 1.75rem 1.25rem 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .staff-landing-copy {
+    min-height: 17.5rem;
+    padding: 2rem 2rem 1.75rem;
+  }
+}
+
+.staff-landing-callsign {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.staff-landing-icon {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--landing-accent) 35%, transparent),
+    0 0 16px color-mix(in srgb, var(--landing-accent) 16%, transparent);
+}
+
+.staff-landing-frame::before,
+.staff-landing-frame::after {
+  content: '';
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--landing-accent);
+  opacity: 0.55;
+  animation: staffLandingCornerPulse 2.4s ease-in-out infinite;
+}
+
+.staff-landing-frame::before {
+  top: 10px;
+  left: 10px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.staff-landing-frame::after {
+  right: 10px;
+  bottom: 10px;
+  border-left: 0;
+  border-top: 0;
+  animation-delay: 1.2s;
+}
+
+.staff-landing-code,
+.staff-landing-callsign {
+  animation: forgeFadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.staff-landing-callsign {
+  animation-delay: 80ms;
+}
+
+.staff-landing-word {
+  opacity: 0;
+  transform: translateY(0.55em);
+  filter: blur(4px);
+  animation: staffLandingWordIn 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.staff-landing-blurb {
+  opacity: 0;
+  animation: forgeFadeUp 520ms cubic-bezier(0.22, 1, 0.36, 1) 320ms both;
+}
+
+.staff-landing-status {
+  opacity: 0;
+  animation: forgeFadeUp 480ms cubic-bezier(0.22, 1, 0.36, 1) 480ms both;
+}
+
+.staff-landing-lamp {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--landing-accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--landing-accent) 85%, transparent);
+  animation: staffLandingLamp 1.4s ease-in-out infinite;
+}
+
+/* ── Per-team motifs (left copy zone only) ───────────────────── */
+
+/* Events — schedule rails / calendar ticks */
+.staff-landing-hero[data-team='events-team'] .staff-landing-motif span {
+  bottom: 18%;
+  width: 2px;
+  height: 42%;
+  background: color-mix(in srgb, var(--landing-accent) 35%, transparent);
+  animation: staffLandingRailPulse 2.6s ease-in-out infinite;
+}
+.staff-landing-hero[data-team='events-team'] .staff-landing-motif span:nth-child(1) {
+  left: 14%;
+  height: 36%;
+}
+.staff-landing-hero[data-team='events-team'] .staff-landing-motif span:nth-child(2) {
+  left: 28%;
+  animation-delay: 0.2s;
+}
+.staff-landing-hero[data-team='events-team'] .staff-landing-motif span:nth-child(3) {
+  left: 42%;
+  height: 48%;
+  animation-delay: 0.4s;
+}
+.staff-landing-hero[data-team='events-team'] .staff-landing-motif span:nth-child(4) {
+  left: 56%;
+  animation-delay: 0.15s;
+}
+.staff-landing-hero[data-team='events-team'] .staff-landing-motif span:nth-child(5) {
+  left: 70%;
+  height: 30%;
+  animation-delay: 0.55s;
+}
+
+/* Seasonal — keep Fib Zoobr on the right, fade into the copy on the left */
+.staff-landing-hero[data-team='seasonal-team'] .staff-landing-photo {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 36%,
+    rgba(0, 0, 0, 0.45) 52%,
+    #000 70%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 36%,
+    rgba(0, 0, 0, 0.45) 52%,
+    #000 70%
+  );
+}
+.staff-landing-hero[data-team='seasonal-team'] .staff-landing-photo__img {
+  object-fit: contain;
+  object-position: right center;
+  transform: none;
+}
+
+/* Seasonal — ember rails */
+.staff-landing-hero[data-team='seasonal-team'] .staff-landing-motif span {
+  bottom: 16%;
+  width: 3px;
+  height: 38%;
+  background: color-mix(in srgb, var(--landing-accent) 40%, transparent);
+  animation: staffLandingRailPulse 2.4s ease-in-out infinite;
+}
+.staff-landing-hero[data-team='seasonal-team'] .staff-landing-motif span:nth-child(1) {
+  left: 16%;
+  height: 28%;
+}
+.staff-landing-hero[data-team='seasonal-team'] .staff-landing-motif span:nth-child(2) {
+  left: 30%;
+  animation-delay: 0.18s;
+}
+.staff-landing-hero[data-team='seasonal-team'] .staff-landing-motif span:nth-child(3) {
+  left: 44%;
+  height: 46%;
+  animation-delay: 0.36s;
+}
+.staff-landing-hero[data-team='seasonal-team'] .staff-landing-motif span:nth-child(4) {
+  left: 58%;
+  animation-delay: 0.12s;
+}
+.staff-landing-hero[data-team='seasonal-team'] .staff-landing-motif span:nth-child(5) {
+  left: 72%;
+  height: 32%;
+  animation-delay: 0.5s;
+}
+
+/* Discord — signal rings */
+.staff-landing-hero[data-team='discord-team'] .staff-landing-motif span {
+  left: 42%;
+  top: 42%;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin: -2.75rem 0 0 -2.75rem;
+  border: 1px solid color-mix(in srgb, var(--landing-accent) 45%, transparent);
+  background: transparent;
+  border-radius: 50%;
+  animation: staffLandingRingExpand 3.8s ease-out infinite;
+}
+.staff-landing-hero[data-team='discord-team'] .staff-landing-motif span:nth-child(1) {
+  animation-delay: 0s;
+}
+.staff-landing-hero[data-team='discord-team'] .staff-landing-motif span:nth-child(2) {
+  animation-delay: 0.7s;
+}
+.staff-landing-hero[data-team='discord-team'] .staff-landing-motif span:nth-child(3) {
+  animation-delay: 1.4s;
+}
+.staff-landing-hero[data-team='discord-team'] .staff-landing-motif span:nth-child(4) {
+  animation-delay: 2.1s;
+}
+.staff-landing-hero[data-team='discord-team'] .staff-landing-motif span:nth-child(5) {
+  display: none;
+}
+
+/* Recruitment — intake chevrons */
+.staff-landing-hero[data-team='recruitment-team'] .staff-landing-motif span {
+  left: 8%;
+  width: 52%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--landing-accent) 55%, transparent),
+    transparent
+  );
+  transform-origin: left center;
+  clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
+  animation: staffLandingChevronIn 3.2s ease-in-out infinite;
+}
+.staff-landing-hero[data-team='recruitment-team'] .staff-landing-motif span:nth-child(1) {
+  top: 28%;
+}
+.staff-landing-hero[data-team='recruitment-team'] .staff-landing-motif span:nth-child(2) {
+  top: 40%;
+  width: 44%;
+  animation-delay: 0.25s;
+}
+.staff-landing-hero[data-team='recruitment-team'] .staff-landing-motif span:nth-child(3) {
+  top: 52%;
+  width: 58%;
+  animation-delay: 0.5s;
+}
+.staff-landing-hero[data-team='recruitment-team'] .staff-landing-motif span:nth-child(4) {
+  top: 64%;
+  width: 38%;
+  animation-delay: 0.75s;
+}
+.staff-landing-hero[data-team='recruitment-team'] .staff-landing-motif span:nth-child(5) {
+  top: 76%;
+  width: 48%;
+  animation-delay: 1s;
+}
+
+/* PvM Mentor — full-height right plate, soft fade into the copy on the left */
+.staff-landing-hero[data-team='pvm-mentor-team'] .staff-landing-photo {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 42%,
+    rgba(0, 0, 0, 0.35) 58%,
+    rgba(0, 0, 0, 0.85) 72%,
+    #000 86%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 42%,
+    rgba(0, 0, 0, 0.35) 58%,
+    rgba(0, 0, 0, 0.85) 72%,
+    #000 86%
+  );
+}
+.staff-landing-hero[data-team='pvm-mentor-team'] .staff-landing-photo__img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% center;
+  transform: none;
+  image-rendering: pixelated;
+}
+
+/* PvM Mentor — blade slashes */
+.staff-landing-hero[data-team='pvm-mentor-team'] .staff-landing-motif span {
+  top: 10%;
+  width: 2px;
+  height: 120%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--landing-accent) 50%, transparent),
+    transparent
+  );
+  transform-origin: center top;
+  animation: staffLandingBladeFlash 3.4s ease-in-out infinite;
+}
+.staff-landing-hero[data-team='pvm-mentor-team'] .staff-landing-motif span:nth-child(1) {
+  left: 28%;
+  transform: rotate(28deg);
+}
+.staff-landing-hero[data-team='pvm-mentor-team'] .staff-landing-motif span:nth-child(2) {
+  left: 36%;
+  transform: rotate(-32deg);
+  animation-delay: 0.35s;
+}
+.staff-landing-hero[data-team='pvm-mentor-team'] .staff-landing-motif span:nth-child(3) {
+  left: 44%;
+  transform: rotate(18deg);
+  animation-delay: 0.7s;
+}
+.staff-landing-hero[data-team='pvm-mentor-team'] .staff-landing-motif span:nth-child(4) {
+  left: 52%;
+  transform: rotate(-22deg);
+  animation-delay: 1.05s;
+}
+.staff-landing-hero[data-team='pvm-mentor-team'] .staff-landing-motif span:nth-child(5) {
+  left: 60%;
+  transform: rotate(35deg);
+  animation-delay: 1.4s;
+}
+/* Leadership — keep Wise Old Man centered in the right plate */
+.staff-landing-hero[data-team='leadership'] .staff-landing-photo__img {
+  object-position: 68% 16%;
+}
+
+/* Leadership — command bars + seal */
+.staff-landing-hero[data-team='leadership'] .staff-landing-motif span {
+  right: 6%;
+  height: 3px;
+  background: color-mix(in srgb, var(--landing-accent) 40%, transparent);
+  animation: staffLandingCommandBar 2.8s ease-in-out infinite;
+}
+.staff-landing-hero[data-team='leadership'] .staff-landing-motif span:nth-child(1) {
+  top: 26%;
+  width: 28%;
+}
+.staff-landing-hero[data-team='leadership'] .staff-landing-motif span:nth-child(2) {
+  top: 34%;
+  width: 20%;
+  animation-delay: 0.2s;
+}
+.staff-landing-hero[data-team='leadership'] .staff-landing-motif span:nth-child(3) {
+  top: 42%;
+  width: 34%;
+  animation-delay: 0.4s;
+}
+.staff-landing-hero[data-team='leadership'] .staff-landing-motif span:nth-child(4) {
+  top: 50%;
+  width: 16%;
+  animation-delay: 0.6s;
+}
+.staff-landing-hero[data-team='leadership'] .staff-landing-motif span:nth-child(5) {
+  top: 22%;
+  right: 10%;
+  width: 5.5rem;
+  height: 5.5rem;
+  border: 2px solid color-mix(in srgb, var(--landing-accent) 40%, transparent);
+  background: transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--landing-accent) 12%, transparent);
+  animation: staffLandingCornerPulse 3s ease-in-out infinite;
+}
+.staff-landing-hero[data-team='leadership'] .staff-landing-frame::before,
+.staff-landing-hero[data-team='leadership'] .staff-landing-frame::after {
+  width: 36px;
+  height: 36px;
+}
+
+/* Web admin — fit full figure in the hero height; keep subject on the right */
+.staff-landing-hero[data-team='web-admin'] .staff-landing-photo {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 38%,
+    rgba(0, 0, 0, 0.4) 55%,
+    #000 72%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 38%,
+    rgba(0, 0, 0, 0.4) 55%,
+    #000 72%
+  );
+}
+.staff-landing-hero[data-team='web-admin'] .staff-landing-photo__img {
+  object-fit: contain;
+  object-position: right center;
+  transform: none;
+}
+
+/* Web Admin — terminal ticks / cursor */
+.staff-landing-hero[data-team='web-admin'] .staff-landing-motif span {
+  top: 22%;
+  height: 10px;
+  background: color-mix(in srgb, var(--landing-accent) 55%, transparent);
+  animation: staffLandingTerminalTick 2.4s steps(1, end) infinite;
+}
+.staff-landing-hero[data-team='web-admin'] .staff-landing-motif span:nth-child(1) {
+  left: 18%;
+  width: 10px;
+  animation-name: staffLandingCursorBlink;
+}
+.staff-landing-hero[data-team='web-admin'] .staff-landing-motif span:nth-child(2) {
+  left: 22%;
+  width: 38%;
+  top: 30%;
+  height: 2px;
+  animation-delay: 0.15s;
+}
+.staff-landing-hero[data-team='web-admin'] .staff-landing-motif span:nth-child(3) {
+  left: 22%;
+  width: 26%;
+  top: 36%;
+  height: 2px;
+  animation-delay: 0.3s;
+}
+.staff-landing-hero[data-team='web-admin'] .staff-landing-motif span:nth-child(4) {
+  left: 22%;
+  width: 44%;
+  top: 42%;
+  height: 2px;
+  animation-delay: 0.45s;
+}
+.staff-landing-hero[data-team='web-admin'] .staff-landing-motif span:nth-child(5) {
+  left: 22%;
+  width: 16%;
+  top: 48%;
+  height: 2px;
+  animation-delay: 0.6s;
+}
+
+@keyframes staffLandingHeatSweep {
+  0% {
+    transform: translateX(-35%);
+    opacity: 0.35;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(35%);
+    opacity: 0.35;
+  }
+}
+
+@keyframes staffLandingCornerPulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes staffLandingWordIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes staffLandingLamp {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes staffLandingRailPulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scaleY(0.85);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes staffLandingRingExpand {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes staffLandingChevronIn {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translateX(-6%);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateX(0);
+  }
+}
+
+@keyframes staffLandingBladeFlash {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  40% {
+    opacity: 0.75;
+  }
+  55% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes staffLandingCommandBar {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scaleX(0.92);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes staffLandingCursorBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes staffLandingTerminalTick {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-landing-heat,
+  .staff-landing-frame::before,
+  .staff-landing-frame::after,
+  .staff-landing-lamp,
+  .staff-landing-word,
+  .staff-landing-blurb,
+  .staff-landing-status,
+  .staff-landing-code,
+  .staff-landing-callsign,
+  .staff-landing-motif span {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
+
+[data-gpu='off'] .staff-landing-heat,
+[data-gpu='off'] .staff-landing-frame::before,
+[data-gpu='off'] .staff-landing-frame::after,
+[data-gpu='off'] .staff-landing-lamp,
+[data-gpu='off'] .staff-landing-motif span {
+  animation: none !important;
+}

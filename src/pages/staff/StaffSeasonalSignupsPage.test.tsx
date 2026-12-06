@@ -1,0 +1,299 @@
+/**
+ * Tests for the Seasonal console Sign-ups section: report, removal, groups, payouts,
+ * search and sort.
+ */
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import StaffSeasonalSignupsPage from '@/pages/staff/StaffSeasonalSignupsPage';
+
+const fresh = new Date(Date.now() - 600e3).toISOString();
+const stale = new Date(Date.now() - 5 * 3600e3).toISOString();
+const report = {
+  event: { id: 'e1', name: 'Spring Titan' },
+  cost: 50000,
+  signups: [
+    {
+      rsn: 'Rich One',
+      discord_id: 'd1',
+      rank: 'Gold',
+      joined_date: '2025-01-01',
+      join_date_unknown: false,
+      ingots: 60000,
+      ingots_synced_at: fresh,
+      can_pay: true,
+      roster_problem: null,
+      group_id: 'g1',
+      group_state: 'leader',
+      signed_up_at: fresh,
+    },
+    {
+      rsn: 'Old Sync',
+      discord_id: 'd2',
+      rank: 'Iron',
+      joined_date: '2025-01-01',
+      join_date_unknown: false,
+      ingots: 100,
+      ingots_synced_at: stale,
+      can_pay: false,
+      roster_problem: null,
+      group_id: null,
+      group_state: null,
+      signed_up_at: fresh,
+    },
+    {
+      rsn: 'No Sync',
+      discord_id: 'd3',
+      rank: null,
+      joined_date: null,
+      join_date_unknown: false,
+      ingots: null,
+      ingots_synced_at: null,
+      can_pay: false,
+      roster_problem: 'not_on_roster',
+      group_id: null,
+      group_state: null,
+      signed_up_at: fresh,
+    },
+  ],
+  groups: [
+    {
+      id: 'g1',
+      leader_rsn: 'Rich One',
+      members: [
+        { rsn: 'Rich One', state: 'leader' },
+        { rsn: 'Old Sync', state: 'pending' },
+      ],
+    },
+  ],
+};
+
+const calls = () =>
+  vi.mocked(fetch).mock.calls.map(([u, init]) => ({
+    url: String(u),
+    method: (init as RequestInit | undefined)?.method ?? 'GET',
+    body: (init as RequestInit | undefined)?.body,
+  }));
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async (u: string, init?: RequestInit) =>
+        new Response(
+          JSON.stringify(
+            String(u).endsWith('/report') && !init?.method ? report : { success: true },
+          ),
+          { status: 200 },
+        ),
+    ),
+  );
+});
+afterEach(() => vi.restoreAllMocks());
+
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <StaffSeasonalSignupsPage />
+    </MemoryRouter>,
+  );
+
+describe('StaffSeasonalSignupsPage', () => {
+  it('report shows can-pay and flags stale or missing ingots', async () => {
+    renderPage();
+    expect(
+      await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ }),
+    ).toBeInTheDocument();
+    const row = (rsn: string) => screen.getByRole('row', { name: new RegExp(rsn) });
+    expect(within(row('Rich One')).getByText(/Can pay/)).toBeInTheDocument();
+    expect(within(row('Rich One')).queryByText('Stale')).not.toBeInTheDocument();
+    expect(within(row('Old Sync')).getByText('Stale')).toBeInTheDocument();
+    expect(within(row('No Sync')).getByText('Missing')).toBeInTheDocument();
+    expect(within(row('No Sync')).getByText('not_on_roster')).toBeInTheDocument();
+  });
+
+  it('remove asks first then calls the staff route', async () => {
+    const confirm = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    renderPage();
+    await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+    const btn = () => screen.getAllByRole('button', { name: 'Remove Old Sync' })[0];
+    fireEvent.click(btn());
+    expect(calls().some((c) => c.method === 'DELETE')).toBe(false);
+    fireEvent.click(btn());
+    await waitFor(() =>
+      expect(
+        calls().some((c) => c.method === 'DELETE' && c.url.endsWith('/staff/signups/d2')),
+      ).toBe(true),
+    );
+    expect(confirm).toHaveBeenCalledTimes(2);
+  });
+
+  it('header counts pending invites and unpaid sign-ups as problems; pending members are flagged', async () => {
+    renderPage();
+    expect(
+      await screen.findByText(
+        /3 signed up · 1 can pay \(50,000 ingots\) · 2 problems · 1 pending invites/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('pending').className).toMatch(/amber/);
+    expect(screen.getByText('leader').className).not.toMatch(/amber/);
+  });
+
+  it('group column shows the leader name and state', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+    expect(
+      within(screen.getByRole('row', { name: /Rich One/ })).getByText("Rich One's group · leader"),
+    ).toBeInTheDocument();
+  });
+
+  it('leader row has no Remove member; removing a leader warns about the group', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderPage();
+    await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+    expect(screen.queryByRole('button', { name: 'Remove member Rich One' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove member Old Sync' })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove Rich One' })[0]);
+    expect(confirm).toHaveBeenLastCalledWith(
+      "Remove Rich One's sign-up? Their group passes to the next member who accepted, or disbands if nobody has.",
+    );
+  });
+
+  it('add to group sends the rsn', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+    fireEvent.change(screen.getByLabelText('Add signed-up player to group of Rich One'), {
+      target: { value: 'No Sync' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to group of Rich One' }));
+    await waitFor(() => {
+      const c = calls().find(
+        (x) => x.method === 'POST' && x.url.endsWith('/staff/groups/g1/members'),
+      );
+      expect(c && JSON.parse(String(c.body))).toEqual({ rsn: 'No Sync' });
+    });
+  });
+
+  it('add to group suggests clan members as you type, like the member page', async () => {
+    vi.mocked(fetch).mockImplementation(async (u: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(u);
+      const body = url.includes('/roster?q=')
+        ? { players: [{ rsn: 'No Sync', signed_up: true }] }
+        : url.endsWith('/report') && !init?.method
+          ? report
+          : { success: true };
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    renderPage();
+    await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+    const box = screen.getByLabelText(
+      'Add signed-up player to group of Rich One',
+    ) as HTMLInputElement;
+    fireEvent.change(box, { target: { value: 'no' } });
+    fireEvent.click(await screen.findByRole('option', { name: /No Sync/ }));
+    expect(box.value).toBe('No Sync');
+    expect(calls().some((c) => c.url.includes('/signups/roster?q=no'))).toBe(true);
+  });
+
+  it('Update queues every applicant for the ingot refresh and says how long it takes', async () => {
+    vi.mocked(fetch).mockImplementation(async (u: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(u);
+      const body = url.endsWith('/staff/sync-ingots')
+        ? { queued: 25 }
+        : url.endsWith('/report') && !init?.method
+          ? report
+          : { success: true };
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Update ingots' }));
+    expect(await screen.findByText(/Queued 25 players/)).toBeTruthy();
+    expect(calls().some((c) => c.method === 'POST' && c.url.endsWith('/staff/sync-ingots'))).toBe(
+      true,
+    );
+  });
+
+  it('payout commands deduct the entry cost from players who can pay, 50 per command', async () => {
+    const many = Array.from({ length: 51 }, (_, i) => ({
+      ...report.signups[0],
+      rsn: `P${i + 1}`,
+      discord_id: `x${i}`,
+      group_id: null,
+      group_state: null,
+    }));
+    vi.mocked(fetch).mockImplementation(
+      async (u: RequestInfo | URL, init?: RequestInit) =>
+        new Response(
+          JSON.stringify(
+            String(u).endsWith('/report') && !init?.method
+              ? { ...report, signups: [...many, report.signups[1]] }
+              : { success: true },
+          ),
+          { status: 200 },
+        ),
+    );
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText: write } });
+    renderPage();
+    const first = await screen.findByLabelText('Payout command 1 of 2');
+    expect((first as HTMLTextAreaElement).value).toBe(
+      `/add_remove_ingots players: ${many
+        .slice(0, 50)
+        .map((s) => s.rsn)
+        .join(', ')} ingots:-50,000 reason:Spring Titan entry fee`,
+    );
+    expect((screen.getByLabelText('Payout command 2 of 2') as HTMLTextAreaElement).value).toBe(
+      '/add_remove_ingots players: P51 ingots:-50,000 reason:Spring Titan entry fee',
+    );
+    expect(screen.getByText(/1 can't cover the cost and is left out/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy payout command 2' }));
+    await waitFor(() =>
+      expect(write).toHaveBeenCalledWith(
+        '/add_remove_ingots players: P51 ingots:-50,000 reason:Spring Titan entry fee',
+      ),
+    );
+  });
+  it('search narrows the table by RSN', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search sign-ups' }), {
+      target: { value: 'sync' },
+    });
+    const names = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => r.querySelector('td')?.textContent);
+    expect(names()).toEqual(['Old Sync', 'No Sync']);
+    expect(screen.getByText('2 of 3 shown')).toBeInTheDocument();
+  });
+
+  it('column headers sort both ways with unknowns last', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+    const names = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => r.querySelector('td')?.textContent);
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by ingots' }));
+    expect(names()).toEqual(['Old Sync', 'Rich One', 'No Sync']);
+    expect(screen.getByRole('button', { name: 'Sort by ingots' }).closest('th')).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by ingots' }));
+    expect(names()).toEqual(['Rich One', 'Old Sync', 'No Sync']);
+    expect(screen.getByRole('button', { name: 'Sort by ingots' }).closest('th')).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort sign-ups' }), {
+      target: { value: 'rsn:asc' },
+    });
+    expect(names()).toEqual(['No Sync', 'Old Sync', 'Rich One']);
+  });
+});

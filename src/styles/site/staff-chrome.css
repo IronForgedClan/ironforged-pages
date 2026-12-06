@@ -1,0 +1,236 @@
+/* Page and outlet enter motion, staff tool links, tables and buttons. */
+
+/* --- Motion: intentional, short, forge-warm --- */
+@keyframes forgePageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes staffMenuPop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes forgeFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.forge-page-enter {
+  animation: forgePageEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Nested staff/seasonal tab content — softer than the full-main enter. */
+.forge-outlet-enter {
+  animation: forgeOutletEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes forgeOutletEnter {
+  /* Opacity-only: a lasting transform (even translateY(0) via fill-mode:both)
+     creates a containing block that traps position:fixed descendants. */
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Shown only if a nested lazy chunk is slow; keeps the shell visible. */
+.forge-outlet-pending {
+  min-height: 10rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(
+    90deg,
+    rgba(32, 24, 20, 0.35) 0%,
+    rgba(58, 42, 34, 0.55) 45%,
+    rgba(32, 24, 20, 0.35) 100%
+  );
+  background-size: 200% 100%;
+  animation: forgeOutletShimmer 1.1s ease-in-out infinite;
+}
+
+@keyframes forgeOutletShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.staff-menu-pop {
+  animation: staffMenuPop 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.forge-stagger > * {
+  animation: forgeFadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.forge-stagger > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+.forge-stagger > *:nth-child(2) {
+  animation-delay: 45ms;
+}
+.forge-stagger > *:nth-child(3) {
+  animation-delay: 90ms;
+}
+.forge-stagger > *:nth-child(4) {
+  animation-delay: 135ms;
+}
+.forge-stagger > *:nth-child(5) {
+  animation-delay: 180ms;
+}
+.forge-stagger > *:nth-child(6) {
+  animation-delay: 225ms;
+}
+.forge-stagger > *:nth-child(7) {
+  animation-delay: 270ms;
+}
+.forge-stagger > *:nth-child(8) {
+  animation-delay: 315ms;
+}
+
+.staff-tool-link {
+  position: relative;
+  color: #7d6c60;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.staff-tool-link::after {
+  content: '';
+  position: absolute;
+  left: 0.55rem;
+  right: 0.55rem;
+  bottom: 0.15rem;
+  height: 2px;
+  background: #e24f12;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.staff-tool-link:hover {
+  color: #e8a060;
+  background: rgba(232, 160, 96, 0.08);
+}
+
+.staff-tool-link.is-active {
+  color: #fff4e6;
+  background: rgba(226, 79, 18, 0.2);
+}
+
+.staff-tool-link.is-active::after {
+  transform: scaleX(1);
+}
+
+.staff-tool-link.is-disabled {
+  color: #5c4a40;
+  opacity: 0.7;
+}
+
+.staff-tool-link.is-disabled:hover {
+  color: #5c4a40;
+  background: transparent;
+}
+
+.staff-tool-link.is-disabled::after {
+  display: none;
+}
+
+.staff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: var(--staff-ink);
+  background: var(--staff-panel);
+  border: 1px solid var(--staff-line-strong);
+}
+
+.staff-table thead th {
+  font-family: var(--staff-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--staff-ember);
+  border-bottom: 1px solid var(--staff-line-strong);
+  background: #0e0c0a;
+  padding: 0.7rem 0.75rem;
+  text-align: left;
+}
+
+.staff-table tbody td {
+  border-bottom: 1px solid rgba(92, 64, 55, 0.45);
+  padding: 0.55rem 0.75rem;
+  vertical-align: middle;
+  background: transparent;
+}
+
+.staff-table tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.staff-table tbody tr:hover td {
+  background: rgba(232, 160, 96, 0.08);
+}
+
+.staff-table tbody tr.is-selected td {
+  background: rgba(226, 79, 18, 0.14);
+  box-shadow: inset 3px 0 0 var(--staff-ember-hot);
+}
+
+.staff-table tbody tr.is-focus td {
+  outline: 1px solid var(--staff-ember);
+  outline-offset: -1px;
+}
+
+.staff-btn {
+  border-radius: 0 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-family: var(--staff-mono) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 120ms ease;
+}
+
+.staff-btn:hover {
+  transform: translateY(-1px);
+}
+
+.staff-btn:active {
+  transform: translate(1px, 1px);
+}
+
+.staff-ledger .staff-prose-paper {
+  color: var(--staff-ink-soft);
+  font-weight: 400;
+}

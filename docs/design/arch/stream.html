@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture 4 — One stream</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  @font-face { font-family: "RuneScape Plain"; src: url("../assets/RuneScape-Plain-12.woff") format("woff"); font-display: swap; }
+  :root {
+    --black: #070505; --edge: #241b17; --ink: #efe4d6; --soft: #a08d7c; --faint: #695a4f;
+    --ember: #ff5c1a; --gold: #ffc663;
+    --plain: "RuneScape Plain", monospace; --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "JetBrains Mono", monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--black); }
+  body { color: var(--ink); font: 400 15px/1.7 var(--sans); }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  /* The fire sits at the bottom of the viewport and stays there while the stream runs past it. */
+  .ground { position: fixed; inset: auto 0 0 0; height: 46vh; z-index: -1; overflow: hidden; }
+  .ground::before { content: ""; position: absolute; inset: auto -15% -35% -15%; height: 100%;
+    background: radial-gradient(56% 100% at 50% 100%, rgba(255,92,26,.34), rgba(147,41,10,.13) 44%, transparent 74%);
+    filter: blur(8px); animation: breathe 9s ease-in-out infinite alternate; }
+  @keyframes breathe { from { opacity:.7; transform: scaleY(.98);} to { opacity:1; transform: scaleY(1.05);} }
+  .ground canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .live { position: sticky; top: 0; z-index: 40; display: flex; gap: 1.6rem; align-items: center;
+    padding: .5rem 1rem; background: rgba(7,5,5,.9); backdrop-filter: blur(6px); border-bottom: 1px solid var(--edge);
+    font-family: var(--mono); font-size: .78rem; color: var(--faint); overflow: hidden; white-space: nowrap; }
+  .live .dot { color: var(--ember); } .live b { color: var(--gold); font-weight: 500; }
+  .live .reel { display: flex; gap: 2.2rem; animation: slide 44s linear infinite; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+
+  /* One column. Everything in the clan arrives here in time order; nothing is a "section". */
+  .stream { width: min(46rem, 100%); margin: 0 auto; padding: 1.4rem 1.2rem 60vh; }
+
+  .lenses { position: sticky; top: 2.1rem; z-index: 30; display: flex; gap: .4rem; flex-wrap: wrap;
+    padding: .6rem 0; background: linear-gradient(180deg, var(--black) 70%, transparent); }
+  .lenses button { background: none; border: 1px solid var(--edge); color: var(--soft);
+    font: 400 .8rem/1 var(--sans); padding: .38rem .6rem; cursor: pointer; }
+  .lenses button:hover { color: var(--ink); }
+  .lenses button.on { color: var(--gold); border-color: var(--ember); }
+
+  .day { font-family: var(--mono); font-size: .68rem; letter-spacing: .2em; color: var(--faint);
+    margin: 2rem 0 .6rem; }
+
+  .item { display: grid; grid-template-columns: 2.6rem minmax(0,1fr); gap: .8rem; padding: .5rem 0;
+    border-bottom: 1px solid var(--edge); align-items: baseline; }
+  .item .t { font-family: var(--mono); font-size: .7rem; color: var(--faint); }
+  .item .who { font-family: var(--plain); font-size: 1.15rem; }
+  .item .what { color: var(--soft); }
+  .item.big { padding: 1.1rem 0; }
+  .item.big .what { color: var(--gold); font-size: 1.35rem; line-height: 1.3; }
+  .item.note .what { color: var(--ink); }
+  .item.note .who { color: var(--ember); }
+
+  .quiet { color: var(--faint); font-size: .86rem; margin: 3rem 0 0; }
+</style>
+</head>
+<body>
+  <div class="ground" aria-hidden="true"><canvas></canvas></div>
+
+  <div class="live">
+    <span class="dot">●</span>
+    <div class="reel">
+      <span><b>Faal Kun</b> received Venator shard, 12,410,404 gp</span>
+      <span><b>Frankyy</b> reached Fishing 99</span>
+      <span><b>Wars IM</b> reached Farming 99</span>
+      <span><b>Faal Kun</b> received Venator shard, 12,410,404 gp</span>
+      <span><b>Frankyy</b> reached Fishing 99</span>
+      <span><b>Wars IM</b> reached Farming 99</span>
+    </div>
+  </div>
+
+  <div class="stream">
+    <div class="lenses">
+      <button class="on" type="button">everything</button>
+      <button type="button">drops</button>
+      <button type="button">levels</button>
+      <button type="button">events</button>
+      <button type="button">news</button>
+      <button type="button">staff</button>
+    </div>
+
+    <p class="day">TODAY — 19 SEPTEMBER</p>
+
+    <div class="item big"><span class="t">00:42</span><span><span class="who">Faal Kun</span> <span class="what">received a Venator shard — 12,410,404 gp, one in three thousand</span></span></div>
+    <div class="item"><span class="t">00:31</span><span><span class="who">Frankyy</span> <span class="what">reached Fishing 99</span></span></div>
+    <div class="item"><span class="t">00:04</span><span><span class="who">Wars IM</span> <span class="what">reached Farming 99</span></span></div>
+    <div class="item note"><span class="t">—</span><span><span class="who">Events</span> <span class="what">SOTW Agility starts tonight at 6, sign up in Discord</span></span></div>
+    <div class="item"><span class="t">23:58</span><span><span class="who">Samwiserer</span> <span class="what">unlocked Dragon thrownaxe</span></span></div>
+    <div class="item"><span class="t">23:41</span><span><span class="who">Wizdumb</span> <span class="what">unlocked Yew comp bow</span></span></div>
+
+    <p class="day">YESTERDAY — 18 SEPTEMBER</p>
+
+    <div class="item"><span class="t">21:12</span><span><span class="who">scottini99</span> <span class="what">reached Ranged 95</span></span></div>
+    <div class="item note"><span class="t">—</span><span><span class="who">Staff</span> <span class="what">Sepulchre run posted for Friday</span></span></div>
+    <div class="item"><span class="t">19:03</span><span><span class="who">42moonlk</span> <span class="what">passed 2.4M agility xp this week</span></span></div>
+    <div class="item"><span class="t">18:20</span><span><span class="who">CoTeWithDay</span> <span class="what">passed 1.8M agility xp this week</span></span></div>
+
+    <p class="quiet">489 ironmen. Nothing traded, nothing given. The stream is the site.</p>
+  </div>
+
+<script>
+  const c = document.querySelector('.ground canvas');
+  if (c && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const x = c.getContext('2d'); let w, h, p = [];
+    const size = () => { const d = Math.min(devicePixelRatio||1,2); w = c.clientWidth; h = c.clientHeight; c.width=w*d; c.height=h*d; x.setTransform(d,0,0,d,0,0); };
+    const make = () => ({ x: w*(.1+Math.random()*.8), y: h+20, r:.5+Math.random()*1.5, vy:-(.18+Math.random()*.6), vx:(Math.random()-.5)*.22, l:0, m:200+Math.random()*300 });
+    const loop = () => { x.clearRect(0,0,w,h); if (p.length<65) p.push(make()); x.globalCompositeOperation='lighter';
+      for (const s of p) { s.l++; s.x += s.vx + Math.sin(s.l/46)*.1; s.y += s.vy; const t=s.l/s.m, a = t<.15? t/.15 : 1-(t-.15)/.85;
+        x.fillStyle = `rgba(255, ${125+((1-t)*80|0)}, 45, ${Math.max(0,a)*.7})`; x.beginPath(); x.arc(s.x,s.y,s.r,0,7); x.fill(); }
+      p = p.filter(s => s.l<s.m && s.y>-20); requestAnimationFrame(loop); };
+    size(); addEventListener('resize', size); loop();
+  }
+</script>
+</body>
+</html>

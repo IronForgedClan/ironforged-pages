@@ -1,0 +1,66 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Cache
+.cache/
+*.tsbuildinfo
+
+# CI / Vitest JSON reports
+tmp/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Local data exports
+Iron_Forged_export_*.json
+
+# Design/prototype sandboxes
+temp-style-lab-react/
+temp-style-mocks/
+
+# Local-only archive: specs, data exports, and one-off/local asset-build scripts.
+# Kept on disk for reference but intentionally untracked (see local-archive/README).
+local-archive/
+
+# Scratch / mockup / scratchpad artifacts (not app assets)
+*-mock.html
+*.mock.html
+roster-mock.*
+
+# Temp commit-message files used by local git helpers
+.commitmsg*.txt
+
+# Local-only agent/AI context (architecture, standards, gotchas) — not for the repo
+AGENT_CONTEXT.md
+
+
+# brand pipeline scratch
+tools/brand/.work/
+
+# forge preview output
+tools/brand/forge-views.png
+
+# Generated codebase maps; local-only by workspace convention.
+.planning/

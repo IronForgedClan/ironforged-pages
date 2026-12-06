@@ -1,0 +1,271 @@
+/* Staff desk in the OSRS client chrome. Must load last: it retints the old palette by attribute
+   selector. */
+
+/* =============================================================================
+   STAFF DESK — OSRS client chrome
+   =============================================================================
+   The duty-desk console identity (scanlines, forge art in the side bays,
+   "> section" codes, bracketed mono buttons, uppercase tracking) is replaced
+   wholesale by the chrome the homepage uses: pixel type, stone panels with a
+   hard bevel, and the ember canvas behind everything.
+
+   This block is last on purpose. The staff pages carry the old palette as
+   Tailwind arbitrary values (bg-[#161210], text-[#e8a060]), so they are
+   retinted by attribute selector here rather than by editing nineteen pages —
+   the same approach the .staff-infographic block above already uses.
+   ========================================================================== */
+
+.staff-ledger {
+  /* Pixel type throughout, including the data faces. Sizes are lifted below
+     because the pixel face is not readable at 12px. */
+  --staff-sans: var(--if-font-ui);
+  --staff-mono: var(--if-font-ui);
+}
+
+/* No CRT scanlines: the homepage has no such overlay. */
+.staff-ledger::before {
+  content: none;
+}
+
+/* Panels carry the surface now, so the desk column itself is glass. */
+.staff-ledger .staff-content {
+  background: transparent;
+  border-left: 0;
+  border-right: 0;
+  box-shadow: none;
+}
+
+/* ---- type ---------------------------------------------------------------- */
+
+.staff-ledger :is(.text-xs, .text-\[11px\], .text-\[10px\]) {
+  font-size: 14px;
+}
+
+.staff-ledger .text-sm {
+  font-size: 16px;
+}
+
+.staff-ledger :is(h1, h2, h3, h4) {
+  font-family: var(--if-font-display);
+  font-weight: 400;
+  color: var(--if-osrs-orange);
+  text-shadow: var(--if-shadow-text);
+}
+
+/* Shouty ops labels are not how the game writes things. */
+.staff-ledger :is(.uppercase, .tracking-wide, .tracking-wider, .tracking-widest) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.staff-ledger .staff-mono {
+  font-family: var(--if-font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A section heading, not a shell prompt. */
+.staff-section-code {
+  font-family: var(--if-font-display);
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--if-osrs-orange);
+  text-shadow: var(--if-shadow-text);
+}
+
+.staff-section-code::before {
+  content: none;
+}
+
+.staff-stamp {
+  font-family: var(--if-font-ui);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  background: var(--if-chat);
+  border-width: 2px;
+}
+
+/* ---- old palette, retinted ---------------------------------------------- */
+
+.staff-ledger [class*='border-[#5c4037]'] {
+  border-color: var(--if-edge);
+}
+.staff-ledger [class*='border-[#e8a060]'] {
+  border-color: var(--if-osrs-orange);
+}
+.staff-ledger [class*='bg-[#161210]'],
+.staff-ledger [class*='bg-[#1a1512]'],
+.staff-ledger [class*='bg-[#12100e]'] {
+  background-color: var(--if-stone);
+}
+.staff-ledger [class*='bg-[#0e0c0a]'],
+.staff-ledger [class*='bg-[#0a0908]'] {
+  background-color: var(--if-chat);
+}
+.staff-ledger [class*='text-[#f3e8df]'],
+.staff-ledger [class*='text-[#fff4e6]'] {
+  color: var(--if-text);
+}
+.staff-ledger [class*='text-[#e8a060]'] {
+  color: var(--if-osrs-orange);
+}
+.staff-ledger [class*='text-[#b9a89a]'] {
+  color: var(--if-text-muted);
+}
+.staff-ledger [class*='text-[#7d6c60]'],
+.staff-ledger [class*='text-[#5c4a40]'] {
+  color: var(--if-text-dim);
+}
+.staff-ledger [class*='text-[#e24f12]'] {
+  color: var(--if-smolder);
+}
+
+/* ---- chrome -------------------------------------------------------------- */
+
+/* The switcher row reads as the homepage's header bar. */
+.staff-switcher {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 178, 92, 0.08);
+  border-bottom-width: 1px !important;
+  background: rgba(43, 36, 29, 0.55);
+  box-shadow: none;
+}
+
+/* Tool links become stone buttons; the open one is lit like .if-btn--primary. */
+.staff-tool-link {
+  border: 2px solid var(--if-edge);
+  background: var(--if-button);
+  box-shadow:
+    inset 2px 2px 0 var(--if-button-hi),
+    inset -2px -2px 0 var(--if-button-lo);
+  color: var(--if-osrs-orange);
+  font-family: var(--if-font-ui);
+  font-size: 15px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  text-shadow: var(--if-shadow-text);
+  transition: none;
+}
+
+.staff-tool-link::after {
+  content: none;
+}
+
+.staff-tool-link:hover {
+  background: var(--if-button-hi);
+  color: var(--if-glow);
+}
+
+.staff-tool-link.is-active {
+  background: var(--if-smolder-deep);
+  box-shadow:
+    inset 2px 2px 0 var(--if-smolder-hi),
+    inset -2px -2px 0 var(--if-coal);
+  color: var(--if-osrs-white);
+}
+
+.staff-tool-link.is-disabled,
+.staff-tool-link.is-disabled:hover {
+  background: var(--if-button-lo);
+  box-shadow: none;
+  color: var(--if-text-dim);
+}
+
+/* The workspace and tool-search popovers are Choose Option menus. */
+.staff-menu-pop {
+  border: 3px solid var(--if-menu-frame) !important;
+  background: #000 !important;
+  box-shadow: none !important;
+  font-family: var(--if-font-ui);
+}
+
+.staff-menu-pop button:hover {
+  background: var(--if-button-lo);
+}
+
+/* Table rows match the competitions panel's ruled list. */
+.staff-ledger .staff-table :is(th, td) {
+  border-color: var(--if-stone-lo);
+  font-family: var(--if-font-ui);
+}
+
+.staff-ledger .staff-table th {
+  color: var(--if-osrs-orange);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Tailwind's own mono utility, so a stray font-mono does not reintroduce the
+   console typeface next to pixel text. */
+.staff-ledger .font-mono {
+  font-family: var(--if-font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- staff, narrow --------------------------------------------------------
+   The subnav is icon-only on a phone: the labels are long enough that six of
+   them wrapped into a paragraph of buttons. The name stays as the tooltip and
+   the accessible name, so a long press or a screen reader still reports it. */
+
+@media (max-width: 767px) {
+  .staff-ledger .staff-tool-link {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+  }
+
+  .staff-tool-link__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .staff-ledger .staff-tool-link svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .staff-ledger .staff-switcher {
+    padding: 6px 8px;
+  }
+
+  .staff-ledger .staff-content {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  /* Tool tiles become a compact icon grid; at 190px minimum they were one
+     enormous column down the page. */
+  .if-tools {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+  }
+
+  .if-tool {
+    min-height: 82px;
+    padding: 8px 6px;
+    align-items: center;
+    text-align: center;
+    font-size: 14px;
+    gap: 6px;
+  }
+
+  .if-tool__icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .if-tool__note {
+    display: none;
+  }
+}

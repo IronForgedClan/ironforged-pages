@@ -1,0 +1,194 @@
+/* Delve board slots, the quiet site footer and the changelog markdown. */
+
+/* ---- Delve board: inventory-style slots in a stone frame ---------------- */
+.if-delve-grid {
+  display: grid;
+  gap: 3px;
+  padding: 6px;
+  width: max-content;
+  margin: 0 auto;
+  background: var(--if-void);
+  border: 2px solid var(--if-edge);
+}
+.if-delve-row {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--if-stone);
+  box-shadow:
+    inset 2px 2px 0 var(--if-stone-hi),
+    inset -2px -2px 0 var(--if-stone-lo);
+  color: var(--if-osrs-orange);
+  font-size: 18px;
+}
+.if-delve-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  aspect-ratio: 1;
+  border: 1px solid var(--if-edge);
+  background: var(--if-stone);
+  box-shadow:
+    inset 2px 2px 0 var(--if-stone-hi),
+    inset -2px -2px 0 var(--if-stone-lo);
+}
+@media (min-width: 1280px) {
+  .if-delve-tile {
+    width: 64px;
+  }
+}
+.if-delve-tile img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+@media (min-width: 1280px) {
+  .if-delve-tile img {
+    width: 36px;
+    height: 36px;
+  }
+}
+/* locked: sunk into the rock, bevel inverted */
+.if-delve-tile.is-locked {
+  background: var(--if-stone-lo);
+  box-shadow:
+    inset 2px 2px 0 #000,
+    inset -2px -2px 0 var(--if-stone);
+}
+/* open: a raised button with the game's orange edge */
+.if-delve-tile.is-open {
+  cursor: pointer;
+  background: var(--if-button);
+  border: 2px solid var(--if-osrs-orange);
+  box-shadow:
+    inset 2px 2px 0 var(--if-button-hi),
+    inset -2px -2px 0 var(--if-button-lo);
+}
+.if-delve-tile.is-open:hover {
+  background: var(--if-button-hi);
+  border-color: var(--if-osrs-yellow);
+}
+.if-delve-tile.is-open:active {
+  box-shadow:
+    inset 2px 2px 0 var(--if-button-lo),
+    inset -2px -2px 0 var(--if-button-hi);
+}
+.if-delve-tile.is-open:focus-visible {
+  outline: 2px solid var(--if-osrs-white);
+  outline-offset: 2px;
+}
+.if-delve-tile.is-pending {
+  border: 2px dashed var(--if-osrs-cyan);
+}
+.if-delve-tile.is-pending img {
+  opacity: 0.7;
+}
+.if-delve-tile.is-completed {
+  background: var(--if-stone-lo);
+}
+.if-delve-tile.is-completed img {
+  filter: grayscale(1) brightness(0.7);
+}
+.if-delve-tile.is-selected {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+.if-delve-mark {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(1px 1px 0 #000);
+}
+.if-delve-count {
+  position: absolute;
+  bottom: 1px;
+  right: 3px;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--if-osrs-yellow);
+  text-shadow: 1px 1px 0 #000;
+}
+.if-delve-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  grid-column: 1 / -1;
+  color: var(--if-osrs-orange);
+  font-size: 15px;
+}
+.if-delve-divider::before,
+.if-delve-divider::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: var(--if-smolder-deep);
+}
+
+/* ---- quiet site footer: a thin line and dim text, no stone panel ---------- */
+.if-foot--site {
+  min-height: 32px;
+  padding: 0 4px;
+  border-top: 1px solid rgba(255, 178, 92, 0.12);
+  background: transparent;
+  font-size: 14px;
+  color: var(--if-text-dim);
+}
+.if-foot--site .if-foot__left img {
+  opacity: 0.5;
+}
+.if-foot--site .if-link {
+  color: var(--if-text-dim);
+}
+.if-foot--site .if-link:hover {
+  color: var(--if-osrs-orange);
+}
+
+/* ---- changelog: markdown in the theme ------------------------------------ */
+.if-changelog {
+  font-family: var(--if-font-body);
+}
+.if-changelog h2 {
+  margin: 28px 0 8px;
+  font-family: var(--if-font-ui);
+  font-size: 22px;
+  color: var(--if-osrs-orange);
+}
+.if-changelog h3 {
+  margin: 16px 0 6px;
+  font-family: var(--if-font-ui);
+  font-size: 18px;
+  color: var(--if-osrs-yellow);
+}
+.if-changelog p,
+.if-changelog li {
+  font-size: 16px;
+  line-height: 1.6;
+  text-shadow: none;
+}
+.if-changelog ul {
+  list-style: disc;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.if-changelog code {
+  font-size: 14px;
+  color: var(--if-glow);
+}
+.if-changelog a {
+  color: var(--if-osrs-orange);
+}
+.if-changelog hr {
+  border: 0;
+  border-top: 2px solid var(--if-edge);
+  margin: 24px 0;
+}

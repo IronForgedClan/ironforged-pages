@@ -1,0 +1,473 @@
+/* Profile quick view, clan log, footer, dialogs, the month grid and member search. */
+
+/* ---- profile quick view ------------------------------------------------ */
+
+.if-stats {
+  display: flex;
+  flex-direction: column;
+}
+.if-stats__head {
+  margin: 10px 0 0;
+  font-size: 18px;
+}
+
+.if-stat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  border-bottom: 1px solid var(--if-stone-lo);
+}
+
+.if-stat__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.if-stat__value {
+  color: var(--if-osrs-yellow);
+  flex: none;
+}
+.if-stat__value--good {
+  color: var(--if-osrs-green);
+}
+.if-stat__value--warn {
+  color: var(--if-osrs-orange);
+}
+
+.if-pq__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.if-pq__avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: cover;
+  border: 2px solid var(--if-edge);
+}
+.if-pq__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.if-pq__name {
+  color: var(--if-osrs-yellow);
+  font-size: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.if-pq__rank {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.if-pq__rank img {
+  image-rendering: pixelated;
+  flex: none;
+}
+.if-pq__meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+}
+.if-pq__meterline {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.if-pq__meterline strong {
+  font-weight: 400;
+  color: var(--if-osrs-orange);
+}
+.if-pq__togo {
+  color: var(--if-osrs-yellow);
+  font-size: 15px;
+}
+.if-pq__track {
+  display: block;
+  flex: none;
+}
+.if-pq__note {
+  margin: 0;
+}
+.if-pq__synced {
+  margin: 6px 0 0;
+  color: var(--if-text-dim);
+}
+
+/* A 44px tap target around a small icon button, without moving the layout. */
+.if-hit {
+  position: relative;
+}
+.if-hit::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/* The profile in a dialog: wide on desktop, the whole screen on a phone. */
+.if-dialog--profile {
+  width: 1240px;
+  max-width: 100%;
+}
+.if-dialog--profile .if-dialog__body {
+  gap: 0;
+}
+
+/* ---- clan log ---------------------------------------------------------- */
+
+.if-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.if-log__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 16px;
+  line-height: 1.3;
+  border-bottom: 1px solid var(--if-stone-lo);
+}
+
+.if-log__row .if-ico {
+  margin-top: 1px;
+}
+.if-log__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---- footer ------------------------------------------------------------ */
+
+.if-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--if-gap);
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 15px;
+  color: var(--if-text-muted);
+}
+
+.if-foot__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.if-foot__left img {
+  image-rendering: pixelated;
+  opacity: 0.8;
+  flex: none;
+}
+.if-foot__right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+}
+
+@media (max-width: 767px) {
+  .if-foot {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 6px 12px;
+  }
+}
+
+/* ---- dialogs ----------------------------------------------------------- */
+
+.if-dialog__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 7, 6, 0.78);
+}
+
+.if-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  padding: 12px;
+  gap: 10px;
+}
+
+.if-dialog__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+.if-dialog__title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.if-dialog__close {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  flex: none;
+}
+.if-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.if-dialog--event {
+  width: 460px;
+  max-width: 100%;
+}
+.if-dialog--calendar {
+  width: 940px;
+  max-width: 100%;
+}
+
+.if-eventstate {
+  margin: 0;
+  font-size: 17px;
+}
+.if-eventrow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.if-eventrow__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.if-eventdesc {
+  margin: 0;
+  font-family: var(--if-font-body);
+  font-size: 16px;
+  color: var(--if-text);
+  overflow-wrap: anywhere;
+}
+
+.if-eventrsvp {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+/* ---- the month grid ---------------------------------------------------- */
+
+.if-calbtn {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--if-edge);
+  background: var(--if-button);
+  cursor: pointer;
+}
+.if-calbtn:hover {
+  background: var(--if-button-hi);
+}
+.if-calbtn:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+.if-calbtn img {
+  image-rendering: pixelated;
+}
+
+.if-sidebody__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.if-sidebody__head .if-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.if-cal__nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.if-cal__btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.if-cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.if-cal__dayname {
+  padding: 4px 0;
+  text-align: center;
+  font-size: 15px;
+  color: var(--if-text-muted);
+}
+
+.if-cal__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 92px;
+  padding: 4px;
+  background: var(--if-stone-lo);
+  border: 1px solid var(--if-edge);
+  overflow: hidden;
+}
+
+.if-cal__cell[data-outside] {
+  opacity: 0.45;
+}
+.if-cal__cell[data-today] {
+  box-shadow: inset 0 0 0 2px var(--if-osrs-orange);
+}
+
+.if-cal__num {
+  font-size: 15px;
+  color: var(--if-text-muted);
+  text-align: right;
+  flex: none;
+}
+.if-cal__cell[data-today] .if-cal__num {
+  color: var(--if-osrs-orange);
+}
+
+.if-cal__chip {
+  width: 100%;
+  padding: 1px 4px;
+  border: 0;
+  border-left: 3px solid currentColor;
+  background: var(--if-chat);
+  font-family: var(--if-font-ui);
+  font-size: 14px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.if-cal__chip:hover {
+  background: var(--if-button-lo);
+}
+.if-cal__chip:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: -2px;
+}
+
+.if-cal__more {
+  font-size: 13px;
+  color: var(--if-text-dim);
+  padding-left: 4px;
+}
+
+@media (max-width: 767px) {
+  .if-cal__cell {
+    min-height: 60px;
+    padding: 2px;
+  }
+  .if-cal__num {
+    font-size: 13px;
+  }
+  .if-cal__chip {
+    font-size: 12px;
+  }
+}
+
+/* ---- member search ----------------------------------------------------- */
+
+.if-search {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.if-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 2px solid var(--if-edge);
+  background: var(--if-chat);
+  color: var(--if-text);
+  font-family: var(--if-font-ui);
+  font-size: 16px;
+}
+
+.if-search__input::placeholder {
+  color: var(--if-text-dim);
+}
+.if-search__input:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: -2px;
+}
+
+.if-search__go {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--if-edge);
+  background: var(--if-button);
+  cursor: pointer;
+}
+.if-search__go:hover {
+  background: var(--if-button-hi);
+}
+.if-search__go:focus-visible {
+  outline: 2px solid var(--if-osrs-yellow);
+  outline-offset: 2px;
+}
+.if-search__go img {
+  image-rendering: pixelated;
+}
+
+.if-search__back {
+  align-self: flex-start;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--if-font-ui);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* The link moved into the header icon, so nothing needs pushing to the base. */
+.if-stats {
+  flex: none;
+}

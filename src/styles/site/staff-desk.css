@@ -1,0 +1,273 @@
+/* Staff desk shell: ledger palette, sheets, modals and drawers, buttons, lamps, the shell grid. */
+
+/*
+ * Staff sub-pages: Ember ops — warm duty-desk console on the forge.
+ * Hard edges, amber lamps, mono path labels. No paper / notepad chrome.
+ */
+/* The duty desk runs on the same palette as the rest of the site: every token
+   below points at an --if-* value, so the desk and the homepage cannot drift.
+   Body text deliberately keeps a real text face — the pixel UI font is not
+   readable in a dense table at 12-13px. Titles take the display face and data
+   keeps the mono. */
+.staff-ledger {
+  --staff-ink: var(--if-text);
+  --staff-ink-soft: var(--if-text-muted);
+  --staff-ink-faint: var(--if-text-dim);
+  --staff-line: var(--if-stone-lo);
+  --staff-line-strong: var(--if-stone-hi);
+  --staff-ember: var(--if-osrs-orange);
+  --staff-ember-hot: var(--if-smolder);
+  --staff-panel: var(--if-stone);
+  --staff-panel-raised: var(--if-button);
+  --staff-sans: var(--if-font-body);
+  --staff-mono: 'JetBrains Mono', ui-monospace, monospace;
+  position: relative;
+  color: var(--staff-ink);
+  font-family: var(--staff-sans);
+  /* Transparent so the drifting embers behind the app show here too, the way
+     they do on the homepage, instead of being painted over. */
+  background: transparent;
+}
+
+/* Soft scanlines — CRT desk, not blueprint grid */
+.staff-ledger::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.18;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(232, 160, 96, 0.06) 2px,
+    rgba(232, 160, 96, 0.06) 3px
+  );
+  mask-image: linear-gradient(180deg, #000 0%, transparent 90%);
+}
+
+.staff-ledger::after {
+  content: none;
+}
+
+.staff-ledger > * {
+  position: relative;
+  z-index: 1;
+}
+
+.staff-ledger .staff-serif {
+  /* Same display face and hard shadow the homepage headings use. */
+  font-family: var(--if-font-display);
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--if-osrs-orange);
+  text-shadow: var(--if-shadow-text);
+}
+
+.staff-ledger .staff-mono {
+  font-family: var(--staff-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Console panel — recessed well on the forge.
+   Do NOT set position here: unlayered `position: relative` beats Tailwind
+   `absolute`/`fixed` and breaks viewport-bounded drawers/modals. */
+/* Same soft surface as `.if-panel`: faint warm hairline, translucent fill, no bevel. */
+.staff-sheet {
+  border: 1px solid rgba(255, 178, 92, 0.08);
+  border-radius: 0;
+  background: rgba(43, 36, 29, 0.55);
+  color: var(--staff-ink);
+  box-shadow: none;
+}
+
+/* Modals, drawers and dropdowns sit over content, so they stay opaque. */
+.staff-sheet.ui-modal-panel,
+.staff-sheet.ui-drawer-panel,
+.staff-sheet.absolute,
+.staff-sheet.fixed {
+  background: var(--if-stone);
+  border-color: rgba(255, 178, 92, 0.14);
+}
+
+/* Shared overlay panel constraints (modals + drawers). */
+.ui-modal-panel {
+  display: flex;
+  max-height: min(90dvh, calc(100dvh - 2rem));
+  width: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.ui-modal-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ui-drawer-panel {
+  display: flex;
+  height: 100%;
+  max-height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.staff-sheet::before,
+.staff-sheet::after {
+  content: none;
+}
+
+.staff-sheet--flush {
+  border-left: none;
+  border-right: none;
+  box-shadow: none;
+}
+
+.staff-section-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--staff-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: var(--staff-ember);
+}
+
+.staff-section-code::before {
+  content: '>';
+  color: var(--staff-ember-hot);
+  font-weight: 800;
+}
+
+/* Buttons take the forge bevel, pressed inverting it, the same as .if-btn. */
+.staff-ledger .staff-btn {
+  font-family: var(--if-font-ui);
+  border-width: 2px;
+  border-color: var(--if-edge);
+  border-radius: 0;
+  box-shadow:
+    inset 2px 2px 0 var(--if-button-hi),
+    inset -2px -2px 0 var(--if-button-lo);
+  text-shadow: var(--if-shadow-text);
+}
+
+.staff-ledger .staff-btn:active {
+  box-shadow:
+    inset 2px 2px 0 var(--if-button-lo),
+    inset -2px -2px 0 var(--if-button-hi);
+}
+
+.staff-ledger .staff-btn:disabled {
+  box-shadow: none;
+}
+
+/* Status lamp — square, no rotation, no paper fill */
+.staff-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid currentColor;
+  border-radius: 0;
+  padding: 0.15rem 0.5rem;
+  font-family: var(--staff-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  background: rgba(0, 0, 0, 0.35);
+  transform: none;
+  box-shadow: none;
+}
+
+/* Staff shell: fill the app main pane; only the desk column scrolls */
+.staff-shell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Ultrawide: equal fluid side bays keep the desk centered */
+.staff-shell-grid {
+  display: grid;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  justify-content: center;
+}
+
+@media (min-width: 1280px) {
+  /* Full width. The 80rem cap was left over from the three-bay console, where
+     the gutters held furnace art; with the bays gone it was just dead space
+     down both sides. */
+  .staff-shell-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /*
+   * Right bay: traced OSRS furnace canvas (StaffForgeCanvas).
+   * Oversized host bleeds left under .staff-content (desk stays above via z-index).
+   */
+
+  .staff-bay-furnace {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    /* Extend ~half a bay left so the bigger forge sits behind the desk */
+    left: -70%;
+    z-index: 1;
+    width: 170%;
+    height: 100%;
+  }
+
+  .staff-bay-furnace__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.staff-trend-chart {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(226, 79, 18, 0.08), transparent 60%),
+    var(--if-chat);
+}
+
+.staff-content {
+  /* Center desk column — width owned by .staff-shell-grid */
+  /* Opaque + above the right-bay forge so the furnace reads behind the desk */
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  /* Still opaque on purpose (see above), just in the site's own void tone. */
+  background: linear-gradient(180deg, rgba(226, 79, 18, 0.1), transparent 28%), var(--if-void);
+  border-left: 2px solid var(--if-edge);
+  border-right: 2px solid var(--if-edge);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.45);
+}
+
+.staff-content-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* Keep row chevrons / trailing UI clear of the scrollbar on every team page. */
+  scrollbar-gutter: stable;
+  padding-right: 1rem;
+  padding-left: 0.25rem;
+}

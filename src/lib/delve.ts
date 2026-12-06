@@ -1,0 +1,308 @@
+/**
+ * Delve board client and helpers: types, the /clan/seasonal-event/delve API, the task CSV parser
+ * and board-state checks. Used by the Delve board, the seasonal console and staff Delve setup.
+ */
+
+import { API_URLS } from '@/lib/api-config';
+import { apiFetchWithAuthFallback } from '@/lib/apiClient';
+import { parseCsvRows } from '@/lib/seasonalTeamRoster';
+
+export type DelveTileState = 'locked' | 'open' | 'pending' | 'completed';
+
+export interface DelveTask {
+  id: string;
+  row_index: number;
+  title: string;
+  description: string | null;
+  proof_hint: string | null;
+  /** Screenshots the tile needs; each approved one counts once. */
+  required_count: number;
+  /** OSRS item whose icon the tile shows, or null. */
+  item_id?: number | null;
+}
+
+/** Task as shown on a tile; absent on locked tiles in the member view. */
+export interface DelveTileTask {
+  id: string;
+  title: string;
+  description: string | null;
+  proof_hint: string | null;
+  required_count: number;
+  item_id?: number | null;
+}
+
+export interface DelveTileProgress {
+  approved: number;
+  pending: number;
+  required: number;
+  /** A pet claim on this tile: waiting on review, or approved (which completes it). */
+  pet: 'pending' | 'approved' | null;
+}
+
+export interface DelveTile {
+  row: number;
+  col: number;
+  state: DelveTileState;
+  task?: DelveTileTask;
+  /** Absent on locked tiles in the member view. */
+  progress?: DelveTileProgress;
+}
+
+export interface DelveTeamInfo {
+  slot: number;
+  name: string | null;
+  color: string | null;
+}
+
+export type DelveBoard =
+  | { state: 'ended' }
+  | { state: 'no_team' }
+  | { state: 'not_started'; starts_at?: string }
+  | { state: 'not_ready'; team: DelveTeamInfo }
+  | {
+      state: 'live';
+      team: DelveTeamInfo;
+      /** Board size; older API responses omit it (9 x 15). */
+      rows?: number;
+      cols?: number;
+      completed_count: number;
+      /** Rows where the team's one pet is already pending or approved. */
+      pet_rows_used: number[];
+      tiles: DelveTile[];
+      /** The viewer is seasonal event staff: the staff override complete route is open to them. */
+      staff_override?: boolean;
+    };
+
+export interface DelveLiveTeam extends DelveTeamInfo {
+  completed_count: number;
+  deepest_row: number;
+  pending_count: number;
+  tiles: DelveTile[];
+}
+
+interface DelveTaskInput {
+  id?: string;
+  row_index: number;
+  title: string;
+  description?: string | null;
+  proof_hint?: string | null;
+  required_count?: number;
+  item_id?: number | null;
+}
+
+/** Thrown for any non-2xx response; `message` is the API's `error` string. */
+export class DelveApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'DelveApiError';
+    this.status = status;
+  }
+}
+
+const BASE = '/clan/seasonal-event/delve';
+
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await apiFetchWithAuthFallback(path, init);
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new DelveApiError(body?.error || `Request failed (${res.status})`, res.status);
+  return body as T;
+}
+
+export const jsonInit = (method: string, body?: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+});
+
+export const fetchDelveBoard = (): Promise<DelveBoard> => request(`${BASE}/board`);
+
+/** `usePet` sends the claim as the row's pet, which completes the tile on approval. */
+export function submitDelveClaim(
+  taskId: string,
+  file: File,
+  note = '',
+  usePet = false,
+): Promise<{ id: string }> {
+  const form = new FormData();
+  form.append('task_id', taskId);
+  form.append('screenshot', file);
+  form.append('note', note);
+  if (usePet) form.append('use_pet', '1');
+  return request(`${BASE}/claims`, { method: 'POST', body: form });
+}
+
+/** Staging only: marks an open tile complete for the caller's team without a screenshot. */
+export const staffOverrideCompleteDelveTile = (
+  taskId: string,
+): Promise<{ ok: true; approved: number }> =>
+  request(`${BASE}/staff-override/complete`, jsonInit('POST', { task_id: taskId }));
+
+/** Task pools, the rows whose shuffle is off, and whether the event has started (the API's own lock). */
+export const fetchDelveTasks = (): Promise<{
+  tasks: DelveTask[];
+  fixed_rows: number[];
+  rows?: number;
+  cols?: number;
+  starts_at?: string;
+  locked?: boolean;
+  /** Staging only: the debug actions (Clear board history) are available. */
+  debug?: boolean;
+}> => request(`${BASE}/tasks`);
+
+/** Staging only: drops every board, every tile claim, and tasks in rows past the board size. */
+export const resetDelveEvent = (): Promise<{
+  ok: true;
+  boards: number;
+  claims: number;
+  tasks: number;
+}> => request(`${BASE}/debug/reset`, jsonInit('POST'));
+
+/** Turns a row's shuffle on or off; boards pick it up at the next Generate. */
+export const setDelveRowShuffle = (
+  row: number,
+  shuffle: boolean,
+): Promise<{ row_index: number; shuffle: boolean }> =>
+  request(`${BASE}/rows/${row}`, jsonInit('PUT', { shuffle }));
+
+/** Creates a task, or updates it when `input.id` is set. */
+export const saveDelveTask = (input: DelveTaskInput): Promise<DelveTask> =>
+  input.id
+    ? request(`${BASE}/tasks/${encodeURIComponent(input.id)}`, jsonInit('PUT', input))
+    : request(`${BASE}/tasks`, jsonInit('POST', input));
+
+export const deleteDelveTask = (id: string): Promise<{ success: true }> =>
+  request(`${BASE}/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+export const generateDelveBoards = (): Promise<{ generated: number[] }> =>
+  request(`${BASE}/boards/generate`, jsonInit('POST'));
+
+export const fetchDelveLive = async (): Promise<DelveLiveTeam[]> =>
+  (await request<{ teams: DelveLiveTeam[] }>(`${BASE}/live`)).teams;
+
+/** Adds many tasks at once; `replace` swaps every task (and drops boards). Refused after the start. */
+export const bulkSaveDelveTasks = (
+  tasks: DelveTaskInput[],
+  replace = false,
+): Promise<{ tasks: DelveTask[] }> =>
+  request(`${BASE}/tasks/bulk`, jsonInit('POST', { tasks, replace }));
+
+/** A starter CSV for "Import tasks for all rows": the header plus example lines that import cleanly. */
+export const DELVE_TASK_CSV_TEMPLATE =
+  [
+    'row,title,description,proof_hint,count,item_id',
+    '# Lines starting with # are ignored. Only row and title are required; count defaults to 1.',
+    '1,Shear a sheep,Shear any sheep for wool.,Screenshot with the wool in your inventory,1,1737',
+    '1,Pick cabbages,Pick cabbages from any field.,One screenshot per cabbage picked,3,1965',
+    '2,"Bury bones, any kind",,Screenshot of the Prayer XP drop,,526',
+  ].join('\n') + '\n';
+
+/**
+ * Parses `row,title,description,proof_hint,count,item_id` CSV (header optional; blank and `#` lines skipped;
+ * count defaults to 1; item_id is optional). Bad rows, missing titles and counts outside 1-50 come back in `errors` by line.
+ */
+export function parseDelveTaskCsv(
+  text: string,
+  opts: { row?: number; maxRow?: number } = {},
+): { tasks: DelveTaskInput[]; errors: string[] } {
+  const tasks: DelveTaskInput[] = [];
+  const errors: string[] = [];
+  const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  // A paste from Google Sheets is tab-separated; anything else is read as CSV.
+  const lines = body.includes('\t')
+    ? body.split('\n').map((l) => l.replace(/\r$/, '').split('\t'))
+    : parseCsvRows(body);
+  lines.forEach((raw, i) => {
+    const cells = raw.map((c) => c.trim());
+    // `#` comments only in all-rows mode: in row mode the first cell is a title, which may start with '#'.
+    if (!cells.some(Boolean) || (!opts.row && cells[0].startsWith('#'))) return;
+    // With opts.row the row column is absent: title, description, proof hint, count.
+    const [row = '', title = '', description = '', proof_hint = '', count = '', item = ''] =
+      opts.row ? [String(opts.row), ...cells] : cells;
+    if (i === 0 && (opts.row ? title.toLowerCase() === 'title' : row.toLowerCase() === 'row'))
+      return;
+    const n = Number(row);
+    const maxRow = opts.maxRow ?? 9;
+    if (!Number.isInteger(n) || n < 1 || n > maxRow)
+      return void errors.push(`line ${i + 1}: row must be 1-${maxRow}`);
+    if (!title) return void errors.push(`line ${i + 1}: title is required`);
+    const need = count ? Number(count) : 1;
+    if (!Number.isInteger(need) || need < 1 || need > 50)
+      return void errors.push(`line ${i + 1}: count must be 1-50`);
+    const itemId = item ? Number(item) : null;
+    if (itemId !== null && (!Number.isInteger(itemId) || itemId < 0))
+      return void errors.push(`line ${i + 1}: item_id must be a number`);
+    tasks.push({
+      row_index: n,
+      title,
+      description: description || null,
+      proof_hint: proof_hint || null,
+      required_count: need,
+      item_id: itemId,
+    });
+  });
+  return { tasks, errors };
+}
+
+/** Saves a row's task order (only matters when its shuffle is off). Refused after the start. */
+export const reorderDelveRow = (
+  row: number,
+  taskIds: string[],
+): Promise<{ row_index: number; task_ids: string[] }> =>
+  request(`${BASE}/rows/${row}/order`, jsonInit('PUT', { task_ids: taskIds }));
+
+/** Same rule as the API: a missing or unparseable start counts as started, so nothing reshuffles by accident. */
+export function isStarted(startsAt: string | null | undefined, now = Date.now()): boolean {
+  const t = Date.parse(String(startsAt ?? ''));
+  return !Number.isFinite(t) || t <= now;
+}
+
+export type DelveBoardStateKind = 'none' | 'current' | 'stale';
+
+/**
+ * Whether generated boards match the current tasks. Boards point at task ids, so only adding, deleting or
+ * moving a task between rows makes them stale; text and count edits don't. A team with no board is stale,
+ * and so is a fixed-order row whose board order no longer matches the task order.
+ */
+export function delveBoardState(
+  tasks: DelveTask[],
+  teams: DelveLiveTeam[],
+  fixedRows: number[] = [],
+): { kind: DelveBoardStateKind; teams: number; missing: number } {
+  const withBoard = teams.filter((t) => t.tiles.length > 0);
+  const missing = teams.length - withBoard.length;
+  if (!withBoard.length) return { kind: 'none', teams: teams.length, missing };
+  const want = new Set(tasks.map((t) => `${t.row_index}:${t.id}`));
+  // Fixed rows are laid out in task order, so a reorder (or turning shuffle off) also needs a Generate.
+  const orderOf = (row: number) =>
+    tasks
+      .filter((t) => t.row_index === row)
+      .map((t) => t.id)
+      .join(',');
+  const matches = (team: DelveLiveTeam) => {
+    const have = new Set(team.tiles.map((x) => `${x.row}:${x.task?.id ?? ''}`));
+    if (have.size !== want.size || ![...have].every((k) => want.has(k))) return false;
+    return fixedRows.every(
+      (row) =>
+        team.tiles
+          .filter((x) => x.row === row)
+          .sort((a, b) => a.col - b.col)
+          .map((x) => x.task?.id ?? '')
+          .join(',') === orderOf(row),
+    );
+  };
+  const stale = missing > 0 || !withBoard.every(matches);
+  return { kind: stale ? 'stale' : 'current', teams: teams.length, missing };
+}
+
+/** Our cached copy of an OSRS item icon (the API fetches it from the Wiki once, then serves it from R2). */
+export const delveIconUrl = (itemId: number): string => `${API_URLS.API}${BASE}/icon/${itemId}`;
+
+/** Item name search for the icon picker (staff only). */
+export const searchDelveItems = async (q: string): Promise<Array<{ id: number; name: string }>> =>
+  (
+    await request<{ items: Array<{ id: number; name: string }> }>(
+      `${BASE}/items?q=${encodeURIComponent(q)}`,
+    )
+  ).items;
