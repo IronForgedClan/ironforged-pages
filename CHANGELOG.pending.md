@@ -15,3 +15,4 @@
 - Seasonal sign-ups: withdrawing as a group leader now hands the group to the next member instead of disbanding it
 - Staff: the seasonal sign-ups table can be searched by RSN and sorted by any column
 - Staff: Leadership, PvM Mentor and Recruitment workspaces are greyed out while they aren't in use
+- Seasonal: the off-season page no longer mentions War of the Titans
