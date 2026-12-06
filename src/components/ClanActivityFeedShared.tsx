@@ -1,5 +1,5 @@
 /**
- * Shared RuneProfile clan-activity UI used by the homepage side tabs, HomePage, OneSurfacePage and the profile.
+ * Shared RuneProfile clan-activity UI used by the homepage side tabs, HomePage and the profile.
  */
 
 import { useState } from 'react';

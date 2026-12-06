@@ -1,7 +1,6 @@
 # Brand mark pipeline
 
-Regenerates everything in `public/brand/` and the canvas geometry in
-`src/components/brand/ironForgedMarkArt.ts` from the original artwork,
+Regenerates everything in `public/brand/` from the original artwork,
 `public/ironforged-icon.gif`.
 
 The GIF is 223 frames at 218x218 and 4.2 MB. The hammer inside it rocks
@@ -11,7 +10,7 @@ the whole mark — but a single frame is the right source for a logo.
 ## Setup
 
 ```sh
-python -m pip install pillow numpy scikit-image scipy vtracer
+python -m pip install pillow vtracer
 ```
 
 No ffmpeg needed; Pillow writes the animated WebP.
@@ -30,7 +29,6 @@ Writes:
 | `public/brand/mark-128.webp`, `mark-64.webp` | smaller cuts for constrained surfaces                                           |
 | `public/brand/ironforged-mark-web.svg`       | VTracer spline trace of frame 0 at 3x — the vector for print, merch and editing |
 | `public/brand/mark-{16..512}.png`            | still exports; 64 is the favicon, 512 is the link-preview image                 |
-| `src/components/brand/ironForgedMarkArt.ts`  | 170 polygons for the live canvas mark, flame shapes flagged                     |
 
 ## Knobs
 
@@ -39,8 +37,6 @@ Writes:
 - **Vector fidelity** — `color_precision` and `layer_difference`. Lower precision
   and higher difference make a smaller file; below about `color_precision=6`
   the flames break into blotches.
-- **Canvas weight** — `TOLERANCE` in the Douglas-Peucker pass. 0.75 gives 3,145
-  vertices at 8.6 KB gzipped; 1.5 roughly halves it and starts faceting the ring.
 
 ## Doing it without this repo
 
