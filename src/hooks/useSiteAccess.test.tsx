@@ -204,46 +204,6 @@ describe('useSiteAccess', () => {
     };
     expect(result.current.canAccessRule(rule)).toBe(false);
   });
-
-  it('allows clan-skills Configuration for admiral+ rank', async () => {
-    mockUseAuth.mockReturnValue({
-      user: { id: '1' },
-      clanMember: null,
-      loading: false,
-      isAdmin: false,
-      isSuperAdmin: false,
-      effectiveAccessViewMode: 'actual',
-      hasPermission: () => false,
-      hasAnyPermission: () => false,
-      hasRoleName: () => false,
-      hasStaffRankAtLeast: (rank: string) => rank === 'admiral' || rank === 'staff',
-      canAccessTeamSection: () => false,
-    });
-
-    const { result } = renderHook(() => useSiteAccess());
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.canAccessRoute('staff.clan-skills.config')).toBe(true);
-  });
-
-  it('denies clan-skills Configuration when user only has manage_osrs (no admiral rank)', async () => {
-    mockUseAuth.mockReturnValue({
-      user: { id: '1' },
-      clanMember: null,
-      loading: false,
-      isAdmin: false,
-      isSuperAdmin: false,
-      effectiveAccessViewMode: 'actual',
-      hasPermission: (p: string) => p === 'manage_osrs',
-      hasAnyPermission: (perms: string[]) => perms.includes('manage_osrs'),
-      hasRoleName: () => false,
-      hasStaffRankAtLeast: () => false,
-      canAccessTeamSection: () => false,
-    });
-
-    const { result } = renderHook(() => useSiteAccess());
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.canAccessRoute('staff.clan-skills.config')).toBe(false);
-  });
 });
 
 describe('useSiteAccess: team required at every rank (Event Photos)', () => {

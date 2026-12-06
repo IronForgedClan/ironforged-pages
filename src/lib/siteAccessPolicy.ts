@@ -46,24 +46,6 @@ export const SITE_ACCESS_POLICY = {
     description: 'Home page is public.',
     allowUnauthenticated: true,
   },
-  // Clan skills is archived — the routes are off the router but the keys and
-  // their rules stay so restoring it is a one-block change.
-  'site.clan-skills': {
-    // Shell (How to Participate). Skills tab uses site.clan-skills.skills + visibility scope.
-    description: 'Clan-skills shell is available to authenticated users.',
-    requireAuthenticated: true,
-  },
-  'site.clan-skills.skills': {
-    description:
-      'Clan-skills Skills tab follows visibility scope (default admiral+; member scope unlocks all signed-in users).',
-    requireAuthenticated: true,
-    minStaffRank: 'admiral',
-  },
-  'staff.clan-skills.config': {
-    description: 'Clan-skills configuration requires admiral+ rank.',
-    requireAuthenticated: true,
-    minStaffRank: 'admiral',
-  },
   'site.seasonal-event': {
     description: 'Seasonal event page visibility is controlled by seasonal scope.',
     requireAuthenticated: true,

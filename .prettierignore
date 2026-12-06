@@ -8,6 +8,9 @@ tmp
 playwright-report
 test-results
 
+# Archived features: kept byte-for-byte as moved, never formatted
+archive
+
 # Lockfile is written by npm
 package-lock.json
 
