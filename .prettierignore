@@ -25,6 +25,3 @@ src/data/**/*.json
 .claude
 .superpowers
 .impeccable
-
-# Static HTML design mockups, kept byte-for-byte as reviewed
-docs/design/**/*.html
