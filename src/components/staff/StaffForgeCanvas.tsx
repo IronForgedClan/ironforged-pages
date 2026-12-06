@@ -1,4 +1,4 @@
-/** Animated OSRS furnace canvas. Used by the Delve board, seasonal sign-up, OneSurfacePage and the /forge prototype. */
+/** Animated OSRS furnace canvas. Used by the Delve board, seasonal sign-up and the /forge prototype. */
 import { useEffect, useRef } from 'react';
 import { FORGE_ART } from './staffForgeArt';
 

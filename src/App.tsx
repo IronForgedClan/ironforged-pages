@@ -32,11 +32,8 @@ import { Loader2, ShieldX } from 'lucide-react';
 // deploy-transition recovery: a stale chunk (404'd after a new build shipped) reloads the tab
 // once instead of crashing to a blank/error screen. See lib/chunkReload.
 const HomePage = lazyRoute(() => import('@/pages/HomePage'), 'HomePage');
-// Single-surface public page, preview only on dev until it replaces the front page.
-const OneSurfacePage = lazyRoute(() => import('@/pages/OneSurfacePage'), 'default');
 const ForgePrototypePage = lazyRoute(() => import('@/pages/ForgePrototypePage'), 'default');
 const ViewportDebugPage = lazyRoute(() => import('@/pages/ViewportDebugPage'), 'default');
-const ClanHallPage = lazyRoute(() => import('@/pages/ClanHallPage'), 'default');
 // Homepage theme prototype. Renders bare — it brings its own header.
 const HomeThemePage = lazyRoute(() => import('@/pages/HomeThemePage'), 'default');
 const ProfilePage = lazyRoute(() => import('@/pages/ProfilePage'), 'ProfilePage');
@@ -394,30 +391,6 @@ function AppRoutes() {
               {/* The calendar lives on the homepage now. Kept as a redirect so
                   the links already posted in Discord still land somewhere. */}
               <Route path="/events" element={<Navigate to="/" replace />} />
-              <Route
-                path="/one"
-                element={
-                  <ProtectedRoute routeKey="site.home" fallbackPath="/">
-                    <OneSurfacePage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/hall"
-                element={
-                  <ProtectedRoute routeKey="site.home" fallbackPath="/">
-                    <ClanHallPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/hall/:room"
-                element={
-                  <ProtectedRoute routeKey="site.home" fallbackPath="/">
-                    <ClanHallPage />
-                  </ProtectedRoute>
-                }
-              />
               {/* Foldable measuring tool: staging hosts only, so ironforged.gg never has the route. */}
               {isNonProductionSiteHost() ? (
                 <Route
