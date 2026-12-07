@@ -16,3 +16,4 @@
 - Staff: the seasonal sign-ups table can be searched by RSN and sorted by any column
 - Staff: Leadership, PvM Mentor and Recruitment workspaces are greyed out while they aren't in use
 - Seasonal: the off-season page no longer mentions War of the Titans
+- Seasonal: the How to play tab is hidden for now while the guide is updated

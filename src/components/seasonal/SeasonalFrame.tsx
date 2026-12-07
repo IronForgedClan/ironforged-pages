@@ -1,6 +1,7 @@
 /** Shared frame with Board / Sign-ups folder tabs for the seasonal pages (Delve board, sign-up, how to play). */
 import { NavLink } from 'react-router-dom';
 import { useSiteAccess } from '@/hooks/useSiteAccess';
+import { HOW_TO_PLAY_ENABLED } from '@/lib/features';
 
 const EDGE = 'rgba(255, 178, 92, 0.22)';
 const FILL = 'rgba(20, 16, 12, 0.72)';
@@ -14,7 +15,7 @@ export function SeasonalFrame({ children }: { children: React.ReactNode }) {
   const tabs = [
     ...(canAccessRoute('site.seasonal-event') ? [{ to: '/seasonal-event', label: 'Board' }] : []),
     { to: '/seasonal-signup', label: 'Sign-ups' },
-    { to: '/seasonal-how-to-play', label: 'How to play' },
+    ...(HOW_TO_PLAY_ENABLED ? [{ to: '/seasonal-how-to-play', label: 'How to play' }] : []),
   ];
   return (
     <div className="flex min-w-0 flex-col">

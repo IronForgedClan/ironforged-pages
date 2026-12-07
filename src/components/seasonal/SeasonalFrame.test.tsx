@@ -1,8 +1,9 @@
-/** Tests SeasonalFrame's Board / Sign-ups tabs and when Board shows. */
+/** Tests SeasonalFrame's Board / Sign-ups / How to play tabs and when Board and How to play show. */
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
+import { HOW_TO_PLAY_ENABLED } from '@/lib/features';
 
 let boardAllowed = true;
 vi.mock('@/hooks/useSiteAccess', () => ({
@@ -28,9 +29,14 @@ describe('SeasonalFrame', () => {
     expect(screen.getByRole('link', { name: 'Sign-ups' }).getAttribute('aria-current')).toBe(
       'page',
     );
-    expect(screen.getByRole('link', { name: 'How to play' }).getAttribute('href')).toBe(
-      '/seasonal-how-to-play',
-    );
+  });
+
+  it('shows How to play only while the feature flag is on', () => {
+    boardAllowed = true;
+    at('/seasonal-signup');
+    const link = screen.queryByRole('link', { name: 'How to play' });
+    if (HOW_TO_PLAY_ENABLED) expect(link?.getAttribute('href')).toBe('/seasonal-how-to-play');
+    else expect(link).toBeNull();
   });
 
   it('wraps the page in the container under the tabs', () => {
