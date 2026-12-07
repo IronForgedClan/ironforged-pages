@@ -6,6 +6,20 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.2.2
+
+- The site now runs on Iron Forged's own GitHub and Cloudflare. Everyone needs to log in with Discord once
+- Profile: XP this month shows "—" when Wise Old Man doesn't answer, instead of a wrong "500K to go"
+- Foldable phones get their own homepage layout on the unfolded screen
+  - Landscape: two panes that scroll separately
+  - Portrait: a two-by-two grid
+  - Folding or unfolding keeps your place
+  - Fold layout Auto / On / Off switch in the side panel's profile tab
+- Seasonal sign-ups: withdrawing as a group leader now hands the group to the next member instead of disbanding it
+- Seasonal: the off-season page no longer mentions War of the Titans
+- Staff: the seasonal sign-ups table can be searched by RSN and sorted by any column
+- Staff: Leadership, PvM Mentor and Recruitment workspaces are greyed out while they aren't in use
+
 ## 1.77.2 — 2026-11-28
 
 - The navbar Seasonal button updates as soon as the site learns sign-ups opened or closed, instead of waiting for the next page change.
