@@ -23,7 +23,7 @@ import { ChunkErrorBoundary } from '@/components/ChunkErrorBoundary';
 import { lazyRoute, preloadRouteChunks } from '@/lib/chunkReload';
 import type { BackgroundState } from '@/components/ProfileLink';
 import { isNonProductionSiteHost } from '@/lib/api-config';
-import { INFOGRAPHIC_MAKER_ENABLED } from '@/lib/features';
+import { HOW_TO_PLAY_ENABLED, INFOGRAPHIC_MAKER_ENABLED } from '@/lib/features';
 import { SITE_ACCESS_POLICY, SiteAccessKey } from '@/lib/siteAccessPolicy';
 import { Loader2, ShieldX } from 'lucide-react';
 
@@ -426,14 +426,16 @@ function AppRoutes() {
                   </ProtectedRoute>
                 }
               />
-              <Route
-                path="/seasonal-how-to-play"
-                element={
-                  <ProtectedRoute routeKey="site.home" fallbackPath="/">
-                    <SeasonalHowToPlayPage />
-                  </ProtectedRoute>
-                }
-              />
+              {HOW_TO_PLAY_ENABLED ? (
+                <Route
+                  path="/seasonal-how-to-play"
+                  element={
+                    <ProtectedRoute routeKey="site.home" fallbackPath="/">
+                      <SeasonalHowToPlayPage />
+                    </ProtectedRoute>
+                  }
+                />
+              ) : null}
               <Route
                 path="/profile"
                 element={
