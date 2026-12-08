@@ -4,7 +4,7 @@
  * StaffPermissionRoute by staff route key.
  */
 
-import { Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
@@ -263,6 +263,12 @@ function StaffAttendanceRedirect() {
 
   return <Navigate to="/staff" replace />;
 }
+
+// Staging-only; the flag is a build-time constant so main builds drop these chunks.
+const PreviewPanel = __PREVIEW_PANEL__ ? lazy(() => import('@/components/dev/PreviewPanel')) : null;
+const PreviewBanner = __PREVIEW_PANEL__
+  ? lazy(() => import('@/components/dev/PreviewBanner'))
+  : null;
 
 function StagingBanner() {
   const hostname = window.location.hostname;
@@ -745,6 +751,12 @@ function App() {
           }}
         >
           <AppRoutes />
+          {PreviewBanner && PreviewPanel && (
+            <Suspense fallback={null}>
+              <PreviewBanner />
+              <PreviewPanel />
+            </Suspense>
+          )}
           <Toaster
             position="bottom-right"
             theme="dark"
