@@ -4,7 +4,7 @@
  * StaffPermissionRoute by staff route key.
  */
 
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
@@ -264,12 +264,6 @@ function StaffAttendanceRedirect() {
   return <Navigate to="/staff" replace />;
 }
 
-// Staging-only; the flag is a build-time constant so main builds drop these chunks.
-const PreviewPanel = __PREVIEW_PANEL__ ? lazy(() => import('@/components/dev/PreviewPanel')) : null;
-const PreviewBanner = __PREVIEW_PANEL__
-  ? lazy(() => import('@/components/dev/PreviewBanner'))
-  : null;
-
 function StagingBanner() {
   const hostname = window.location.hostname;
   const isStaging = isStagingHost(hostname);
@@ -284,8 +278,7 @@ function StagingBanner() {
 }
 
 function AppLayout({ children }: { children: React.ReactNode }) {
-  // On staging the outer wrapper adds 1.5rem to clear the fixed banner, plus --preview-top/-bottom
-  // (set by the staging preview banner/button) so those fixed elements never cover page chrome.
+  // On staging the outer wrapper adds pt-6 (1.5rem) to clear the fixed banner.
   // Shrink the full-height floor by that offset so a full-viewport page (e.g.
   // the seasonal overview) doesn't overflow the viewport by the banner height.
   const isStaging = isStagingHost(window.location.hostname);
@@ -328,9 +321,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
         // (square corners, pixel type, hard text shadow) so every routed page
         // is the same theme as the homepage rather than only "/".
         className={`if-theme relative isolate flex flex-col overflow-hidden ${
-          isStaging
-            ? 'h-[calc(100dvh-1.5rem-var(--preview-top,0px)-var(--preview-bottom,0px))]'
-            : 'h-dvh'
+          isStaging ? 'h-[calc(100dvh-1.5rem)]' : 'h-dvh'
         }`}
       >
         <AnimatedForgeBackground />
@@ -371,9 +362,7 @@ function AppRoutes() {
   const background = (location.state as BackgroundState | null)?.background;
 
   return (
-    <div
-      className={`h-full overflow-hidden ${isStaging ? 'pt-[calc(1.5rem+var(--preview-top,0px))]' : ''}`}
-    >
+    <div className={`h-full overflow-hidden ${isStaging ? 'pt-6' : ''}`}>
       <StagingBanner />
       <AppLayout>
         {/* A rejected lazy import (stale chunk after a deploy) throws past Suspense; the
@@ -756,12 +745,6 @@ function App() {
           }}
         >
           <AppRoutes />
-          {PreviewBanner && PreviewPanel && (
-            <Suspense fallback={null}>
-              <PreviewBanner />
-              <PreviewPanel />
-            </Suspense>
-          )}
           <Toaster
             position="bottom-right"
             theme="dark"

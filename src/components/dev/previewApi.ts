@@ -31,9 +31,3 @@ export function describeRankValue(value: string, options: PreviewOptions | null)
   }
   return parts.join(' · ');
 }
-
-/** Reserves page space (CSS var read by App.tsx's layout) for a fixed preview element while mounted. */
-export function reserveSpace(variable: '--preview-top' | '--preview-bottom', size: string) {
-  document.documentElement.style.setProperty(variable, size);
-  return () => void document.documentElement.style.removeProperty(variable);
-}
