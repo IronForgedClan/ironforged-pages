@@ -2,7 +2,7 @@
  * API endpoint configuration for the Ironforged Pages frontend.
  *
  * The API host follows the site host: `<domain>` and `www.<domain>` call `api.<domain>`,
- * `dev.<domain>` calls `dev-api.<domain>`, and local or Pages preview hosts call the staging API.
+ * and local or Pages preview hosts call the staging API.
  * Staging is `ironforged.dev` (API `api.ironforged.dev`); production is `ironforged.gg`.
  * Local dev routes through the Vite proxy instead (avoiding CORS/session issues). Each base can be
  * overridden with a `VITE_*` env var.
@@ -24,7 +24,6 @@ export function apiBaseFor(hostname: string): string {
   if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.pages.dev')) {
     return STAGING_API;
   }
-  if (host.startsWith('dev.')) return `https://dev-api.${host.slice(4)}`;
   return `https://api.${host.replace(/^www\./, '')}`;
 }
 
@@ -42,8 +41,7 @@ export function isNonProductionSiteHost(): boolean {
     host === '127.0.0.1' ||
     host.includes('pages.dev') ||
     host.replace(/^www\./, '') === 'ironforged.dev' ||
-    host.includes('staging.') ||
-    host.startsWith('dev.')
+    host.includes('staging.')
   );
 }
 
