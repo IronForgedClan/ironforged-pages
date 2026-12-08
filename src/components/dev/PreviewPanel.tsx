@@ -5,7 +5,12 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { writePreviewAs } from '@/lib/previewAs';
-import { fetchPreviewMembers, fetchPreviewOptions, type PreviewOptions } from './previewApi';
+import {
+  fetchPreviewMembers,
+  fetchPreviewOptions,
+  reserveSpace,
+  type PreviewOptions,
+} from './previewApi';
 
 const field =
   'min-h-[44px] w-full border border-[#5c4037] bg-[#0e0c0a] px-3 text-sm text-[#f3e8df] placeholder:text-[#7d6c60]';
@@ -132,7 +137,11 @@ export default function PreviewPanel() {
     if (open && !options) fetchPreviewOptions().then(setOptions, () => {});
   }, [open, options]);
 
-  if (!isSuperAdmin && !preview) return null;
+  const visible = isSuperAdmin || Boolean(preview);
+  // 3.75rem = the button's h-12 plus its bottom-3 offset, so it floats in empty space below the footer.
+  useEffect(() => (visible ? reserveSpace('--preview-bottom', '3.75rem') : undefined), [visible]);
+
+  if (!visible) return null;
 
   return (
     <>

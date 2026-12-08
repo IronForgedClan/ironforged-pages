@@ -46,6 +46,14 @@ describe('PreviewPanel', () => {
     expect(screen.queryByRole('button', { name: /preview as/i })).toBeNull();
   });
 
+  it('reserves space below the page for its floating button', () => {
+    mockUseAuth.mockReturnValue({ isSuperAdmin: true, preview: null, user: null });
+    const { unmount } = render(<PreviewPanel />);
+    expect(document.documentElement.style.getPropertyValue('--preview-bottom')).toBe('3.75rem');
+    unmount();
+    expect(document.documentElement.style.getPropertyValue('--preview-bottom')).toBe('');
+  });
+
   it('writes a rank value with team and events on Apply', async () => {
     mockUseAuth.mockReturnValue({ isSuperAdmin: true, preview: null, user: null });
     render(<PreviewPanel />);
@@ -84,6 +92,18 @@ describe('PreviewBanner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to me' }));
     expect(readPreviewAs()).toBeNull();
     expect(reload).toHaveBeenCalled();
+  });
+
+  it('reserves page space while mounted and releases it on unmount', () => {
+    mockUseAuth.mockReturnValue({
+      isSuperAdmin: true,
+      preview: { as: 'logged-out', realDiscordId: '1' },
+      user: null,
+    });
+    const { unmount } = render(<PreviewBanner />);
+    expect(document.documentElement.style.getPropertyValue('--preview-top')).toBe('2.75rem');
+    unmount();
+    expect(document.documentElement.style.getPropertyValue('--preview-top')).toBe('');
   });
 
   it('shows the previewed member rsn', () => {
