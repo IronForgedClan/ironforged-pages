@@ -63,7 +63,7 @@ npm install
 npm run dev
 ```
 
-The dev server proxies API calls to the staging API (`dev-api.ironforged.dev`), so no local
+The dev server proxies API calls to the staging API (`api.ironforged.dev`), so no local
 backend is required for most UI work.
 
 ## Scripts
@@ -92,13 +92,13 @@ Build-time `VITE_*` environment variables. No secrets: credentials live in the A
 `VITE_SESH_URL` is the base URL of the clan's Sesh calendar worker (`/events` is appended):
 `VITE_SESH_URL=https://sesh.ironforged.dev`. The API
 URLs only need setting to point a build at a different API; the host-based default covers
-`ironforged.dev`, `dev.ironforged.dev`, Pages previews and local dev.
+`ironforged.dev`, Pages previews and local dev.
 
 ## Deployment
 
 Cloudflare Pages builds the repo on every push (Git integration): `main` publishes production
-([ironforged.dev](https://ironforged.dev)) and `dev` publishes staging
-([dev.ironforged.dev](https://dev.ironforged.dev)). The app self-heals from stale code-split chunks
+([ironforged.gg](https://ironforged.gg)) and `dev` publishes staging
+([ironforged.dev](https://ironforged.dev)). The app self-heals from stale code-split chunks
 after a deploy by detecting failed dynamic imports and reloading once.
 
 Pages project settings (Workers & Pages → Create → Pages → Connect to Git):
@@ -114,8 +114,7 @@ Pages project settings (Workers & Pages → Create → Pages → Connect to Git)
 | Root directory         | `/` (repo root)                                                |
 | Environment variables  | `NODE_VERSION=22`, `VITE_SESH_URL=https://sesh.ironforged.dev` |
 
-Custom domains: `ironforged.dev` on the project (production), and `dev.ironforged.dev` as a
-custom domain plus a DNS `CNAME dev → dev.<project>.pages.dev`, which serves the `dev` branch.
+Custom domains: `ironforged.dev` and `ironforged.gg` on the project.
 
 ## License
 

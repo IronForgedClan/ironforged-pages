@@ -12,11 +12,6 @@ describe('apiBaseFor', () => {
     expect(apiBaseFor('www.ironforged.dev')).toBe('https://api.ironforged.dev');
   });
 
-  it('sends a dev.<domain> site host to dev-api.<domain>', () => {
-    expect(apiBaseFor('dev.ironforged.gg')).toBe('https://dev-api.ironforged.gg');
-    expect(apiBaseFor('dev.ironforged.dev')).toBe('https://dev-api.ironforged.dev');
-  });
-
   it('sends local and Pages preview hosts to the staging API', () => {
     expect(apiBaseFor('dev.ironforged-pages.pages.dev')).toBe('https://api.ironforged.dev');
     expect(apiBaseFor('ironforged-pages.pages.dev')).toBe('https://api.ironforged.dev');
