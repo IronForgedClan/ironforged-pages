@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import PreviewPanel from './PreviewPanel';
-import PreviewBanner from './PreviewBanner';
 import { readPreviewAs, writePreviewAs } from '@/lib/previewAs';
 
 const mockUseAuth = vi.fn();
@@ -46,14 +45,6 @@ describe('PreviewPanel', () => {
     expect(screen.queryByRole('button', { name: /preview as/i })).toBeNull();
   });
 
-  it('reserves space below the page for its floating button', () => {
-    mockUseAuth.mockReturnValue({ isSuperAdmin: true, preview: null, user: null });
-    const { unmount } = render(<PreviewPanel />);
-    expect(document.documentElement.style.getPropertyValue('--preview-bottom')).toBe('3.75rem');
-    unmount();
-    expect(document.documentElement.style.getPropertyValue('--preview-bottom')).toBe('');
-  });
-
   it('writes a rank value with team and events on Apply', async () => {
     mockUseAuth.mockReturnValue({ isSuperAdmin: true, preview: null, user: null });
     render(<PreviewPanel />);
@@ -79,7 +70,7 @@ describe('PreviewPanel', () => {
   });
 });
 
-describe('PreviewBanner', () => {
+describe('previewing status row', () => {
   it('shows the label and Back to me clears storage', async () => {
     writePreviewAs('rank:admiral;team=2;events');
     mockUseAuth.mockReturnValue({
@@ -87,23 +78,11 @@ describe('PreviewBanner', () => {
       preview: { as: 'rank:admiral;team=2;events', realDiscordId: '1' },
       user: null,
     });
-    render(<PreviewBanner />);
+    render(<PreviewPanel />);
     expect(await screen.findByText(/Admiral · Team Embers · Events team/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back to me' }));
     expect(readPreviewAs()).toBeNull();
     expect(reload).toHaveBeenCalled();
-  });
-
-  it('reserves page space while mounted and releases it on unmount', () => {
-    mockUseAuth.mockReturnValue({
-      isSuperAdmin: true,
-      preview: { as: 'logged-out', realDiscordId: '1' },
-      user: null,
-    });
-    const { unmount } = render(<PreviewBanner />);
-    expect(document.documentElement.style.getPropertyValue('--preview-top')).toBe('2.75rem');
-    unmount();
-    expect(document.documentElement.style.getPropertyValue('--preview-top')).toBe('');
   });
 
   it('shows the previewed member rsn', () => {
@@ -112,7 +91,13 @@ describe('PreviewBanner', () => {
       preview: { as: 'member:123', realDiscordId: '1' },
       user: { rsn: 'Zezima', username: 'zz' },
     });
-    render(<PreviewBanner />);
+    render(<PreviewPanel />);
     expect(screen.getByText(/Zezima/)).toBeInTheDocument();
+  });
+
+  it('has no Back to me when not previewing', () => {
+    mockUseAuth.mockReturnValue({ isSuperAdmin: true, preview: null, user: null });
+    render(<PreviewPanel />);
+    expect(screen.queryByRole('button', { name: 'Back to me' })).toBeNull();
   });
 });

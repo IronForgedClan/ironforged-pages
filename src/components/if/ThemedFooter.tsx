@@ -1,5 +1,9 @@
 /** Site footer, rendered by App.tsx under every public page. */
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
+
+// Staging-only; the flag is a build-time constant so main builds drop the chunk.
+const PreviewPanel = __PREVIEW_PANEL__ ? lazy(() => import('@/components/dev/PreviewPanel')) : null;
 
 /**
  * The site footer: a quiet strip under the page, not a stone panel, so it doesn't compete with the
@@ -7,35 +11,42 @@ import { Link } from 'react-router-dom';
  */
 export function ThemedFooter() {
   return (
-    <footer className="if-foot if-foot--site">
-      <span className="if-foot__left">
-        <img src="/brand/mark.webp" alt="" width={14} height={14} />© 2026 Iron Forged
-        <span>v{__APP_VERSION__}</span>
-      </span>
-      <nav aria-label="Footer" className="if-foot__right">
-        <Link className="if-link" to="/about">
-          About
-        </Link>
-        <Link className="if-link" to="/changelog">
-          Changelog
-        </Link>
-        <a
-          className="if-link"
-          href="https://discord.gg/ironforged"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Discord
-        </a>
-        <a
-          className="if-link"
-          href="https://wiseoldman.net/groups/4446"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          WOM
-        </a>
-      </nav>
-    </footer>
+    <>
+      <footer className="if-foot if-foot--site">
+        <span className="if-foot__left">
+          <img src="/brand/mark.webp" alt="" width={14} height={14} />© 2026 Iron Forged
+          <span>v{__APP_VERSION__}</span>
+        </span>
+        <nav aria-label="Footer" className="if-foot__right">
+          <Link className="if-link" to="/about">
+            About
+          </Link>
+          <Link className="if-link" to="/changelog">
+            Changelog
+          </Link>
+          <a
+            className="if-link"
+            href="https://discord.gg/ironforged"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Discord
+          </a>
+          <a
+            className="if-link"
+            href="https://wiseoldman.net/groups/4446"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            WOM
+          </a>
+        </nav>
+      </footer>
+      {PreviewPanel && (
+        <Suspense fallback={null}>
+          <PreviewPanel />
+        </Suspense>
+      )}
+    </>
   );
 }
