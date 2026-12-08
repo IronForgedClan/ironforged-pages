@@ -6,6 +6,9 @@ import { Link } from 'react-router-dom';
 const PreviewStatus = __PREVIEW_PANEL__
   ? lazy(() => import('@/components/dev/PreviewPanel').then((m) => ({ default: m.PreviewStatus })))
   : null;
+const StagingSignOut = __PREVIEW_PANEL__
+  ? lazy(() => import('@/components/dev/PreviewPanel').then((m) => ({ default: m.StagingSignOut })))
+  : null;
 const PreviewLink = __PREVIEW_PANEL__
   ? lazy(() => import('@/components/dev/PreviewPanel').then((m) => ({ default: m.PreviewLink })))
   : null;
@@ -20,6 +23,11 @@ export function ThemedFooter() {
       <span className="if-foot__left whitespace-nowrap">
         <img src="/brand/mark.webp" alt="" width={14} height={14} />© 2026 Iron Forged
         <span>v{__APP_VERSION__}</span>
+        {StagingSignOut && (
+          <Suspense fallback={null}>
+            <StagingSignOut />
+          </Suspense>
+        )}
         {PreviewStatus && (
           <Suspense fallback={null}>
             <PreviewStatus />
