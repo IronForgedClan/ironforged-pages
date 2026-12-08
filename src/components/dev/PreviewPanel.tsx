@@ -163,6 +163,24 @@ function usePreviewOptions(enabled: boolean) {
 const footerItem =
   'relative inline-flex min-h-[34px] items-center px-[5px] after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[""]';
 
+/**
+ * Ends the Cloudflare Access (staging gate) session; the next visit shows the gate's login. Hidden
+ * while previewing so "Previewing as" keeps the room on a phone: Back to me first, then sign out.
+ * Same 34px target as the footer's other links; the negative margin keeps the row's height.
+ */
+export function StagingSignOut() {
+  const { preview } = useAuth();
+  if (preview) return null;
+  return (
+    <a
+      className="if-link -my-[7px] inline-flex min-h-[34px] shrink-0 items-center px-[5px] text-[#e8a060]"
+      href="/cdn-cgi/access/logout"
+    >
+      Staging sign-out
+    </a>
+  );
+}
+
 /** "Previewing as <label>" and Back to me for the footer's first row; ellipsis keeps the row's height. */
 export function PreviewStatus() {
   const { preview, user } = useAuth();

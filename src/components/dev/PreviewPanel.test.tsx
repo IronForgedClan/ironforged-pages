@@ -1,7 +1,7 @@
 /** Tests for the staging "preview as" panel and banner. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { PreviewLink, PreviewStatus } from './PreviewPanel';
+import { PreviewLink, PreviewStatus, StagingSignOut } from './PreviewPanel';
 
 const PreviewPanel = () => (
   <footer>
@@ -143,5 +143,25 @@ describe('previewing status row', () => {
     mockUseAuth.mockReturnValue({ isSuperAdmin: true, preview: null, user: null });
     render(<PreviewPanel />);
     expect(screen.queryByRole('button', { name: 'Back to me' })).toBeNull();
+  });
+});
+
+describe('StagingSignOut', () => {
+  it('links to the Cloudflare Access logout for any staging visitor', () => {
+    mockUseAuth.mockReturnValue({ isSuperAdmin: false, preview: null, user: null });
+    render(<StagingSignOut />);
+    expect(screen.getByRole('link', { name: 'Staging sign-out' }).getAttribute('href')).toBe(
+      '/cdn-cgi/access/logout',
+    );
+  });
+
+  it('steps aside while previewing so the status keeps its room', () => {
+    mockUseAuth.mockReturnValue({
+      isSuperAdmin: true,
+      preview: { as: 'rank:member', real_discord_id: '1' },
+      user: null,
+    });
+    render(<StagingSignOut />);
+    expect(screen.queryByRole('link', { name: 'Staging sign-out' })).toBeNull();
   });
 });
