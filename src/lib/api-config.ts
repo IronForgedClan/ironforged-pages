@@ -3,6 +3,7 @@
  *
  * The API host follows the site host: `<domain>` and `www.<domain>` call `api.<domain>`,
  * `dev.<domain>` calls `dev-api.<domain>`, and local or Pages preview hosts call the staging API.
+ * Staging is `ironforged.dev` (API `api.ironforged.dev`); production is `ironforged.gg`.
  * Local dev routes through the Vite proxy instead (avoiding CORS/session issues). Each base can be
  * overridden with a `VITE_*` env var.
  */
@@ -10,7 +11,7 @@
 const isDev = import.meta.env.DEV;
 
 /** Staging API, used by local and Pages preview hosts (separate D1 from production). */
-const STAGING_API = 'https://dev-api.ironforged.dev';
+const STAGING_API = 'https://api.ironforged.dev';
 
 /**
  * The API origin a site host talks to.
@@ -29,7 +30,7 @@ export function apiBaseFor(hostname: string): string {
 
 /**
  * True when this page build is running on a non-production site host
- * (local, Cloudflare Pages preview, or staging subdomain).
+ * (local, Cloudflare Pages preview, the `ironforged.dev` staging domain, or a staging subdomain).
  *
  * @returns Whether the browser host should use the development API.
  */
@@ -40,6 +41,7 @@ export function isNonProductionSiteHost(): boolean {
     host === 'localhost' ||
     host === '127.0.0.1' ||
     host.includes('pages.dev') ||
+    host.replace(/^www\./, '') === 'ironforged.dev' ||
     host.includes('staging.') ||
     host.startsWith('dev.')
   );

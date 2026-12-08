@@ -115,19 +115,19 @@ export default defineConfig({
       // Every API base goes to the staging API (ironforged-services).
       // Local/dev always talks to the isolated development API (not production).
       '/auth-proxy': {
-        target: 'https://dev-api.ironforged.dev',
+        target: 'https://api.ironforged.dev',
         changeOrigin: true,
         secure: true,
         rewrite: (requestPath) => requestPath.replace(/^\/auth-proxy/, ''),
       },
       '/api-proxy': {
-        target: 'https://dev-api.ironforged.dev',
+        target: 'https://api.ironforged.dev',
         changeOrigin: true,
         secure: true,
         rewrite: (requestPath) => requestPath.replace(/^\/api-proxy/, ''),
       },
       '/attendance-proxy': {
-        target: 'https://dev-api.ironforged.dev',
+        target: 'https://api.ironforged.dev',
         changeOrigin: true,
         secure: true,
         rewrite: (requestPath) => requestPath.replace(/^\/attendance-proxy/, ''),
