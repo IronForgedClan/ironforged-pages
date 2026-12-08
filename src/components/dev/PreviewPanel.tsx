@@ -11,6 +11,7 @@ import {
   fetchPreviewMembers,
   fetchPreviewOptions,
   describeRankValue,
+  PREVIEW_TEAMS,
   type PreviewOptions,
 } from './previewApi';
 
@@ -25,14 +26,18 @@ function apply(value: string) {
 function BuildTab({ options }: { options: PreviewOptions | null }) {
   const [rank, setRank] = useState('logged-out');
   const [team, setTeam] = useState('');
-  const [events, setEvents] = useState(false);
+  const [teams, setTeams] = useState<string[]>([]);
   const loggedOut = rank === 'logged-out';
 
   const submit = () =>
     apply(
       loggedOut
         ? 'logged-out'
-        : `rank:${rank}${team ? `;team=${team}` : ''}${events ? ';events' : ''}`,
+        : `rank:${rank}${team ? `;team=${team}` : ''}${PREVIEW_TEAMS.filter((t) =>
+            teams.includes(t.flag),
+          )
+            .map((t) => `;${t.flag}`)
+            .join('')}`,
     );
 
   return (
@@ -70,17 +75,28 @@ function BuildTab({ options }: { options: PreviewOptions | null }) {
           ))}
         </select>
       </label>
-      <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#f3e8df]">
-        <input
-          type="checkbox"
-          aria-label="Events team"
-          disabled={loggedOut}
-          checked={events}
-          onChange={(e) => setEvents(e.target.checked)}
-          className="h-5 w-5"
-        />
-        Events team
-      </label>
+      <div className="grid grid-cols-2 gap-x-3">
+        {PREVIEW_TEAMS.map((t) => (
+          <label
+            key={t.flag}
+            className="flex min-h-[44px] min-w-0 items-center gap-2 text-sm text-[#f3e8df]"
+          >
+            <input
+              type="checkbox"
+              aria-label={t.label}
+              disabled={loggedOut}
+              checked={teams.includes(t.flag)}
+              onChange={(e) =>
+                setTeams((cur) =>
+                  e.target.checked ? [...cur, t.flag] : cur.filter((f) => f !== t.flag),
+                )
+              }
+              className="h-5 w-5 shrink-0"
+            />
+            <span className="min-w-0">{t.label}</span>
+          </label>
+        ))}
+      </div>
       <button
         type="button"
         onClick={submit}
