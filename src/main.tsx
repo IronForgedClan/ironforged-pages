@@ -9,6 +9,7 @@ import App from './App';
 import './index.css';
 import { installChunkReloadGuard } from '@/lib/chunkReload';
 import { startFoldStore } from '@/hooks/useFoldable';
+import { installPreviewFetch } from '@/lib/previewAs';
 
 // Recover from stale code-split chunks after a deploy: if a dynamic import fails because its
 // hashed file no longer exists, reload once to fetch the current build instead of crashing.
@@ -63,6 +64,8 @@ function hasHardwareAcceleration(): boolean {
 if (!hasHardwareAcceleration()) {
   document.documentElement.dataset.gpu = 'off';
 }
+
+if (__PREVIEW_PANEL__) installPreviewFetch();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

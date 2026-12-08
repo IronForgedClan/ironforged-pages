@@ -58,6 +58,8 @@ export default defineConfig({
   // Compile-time constant replaced by Rollup; shown in the footer so the deployed version is visible.
   define: {
     __APP_VERSION__: JSON.stringify(versionInfo.version),
+    // Staging-only preview panel: compiled out of production (`main`) Cloudflare builds.
+    __PREVIEW_PANEL__: JSON.stringify(process.env.CF_PAGES_BRANCH !== 'main'),
   },
   resolve: {
     alias: {
