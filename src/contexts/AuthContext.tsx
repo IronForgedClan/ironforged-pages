@@ -76,6 +76,8 @@ interface AuthContextType {
   canAccessTeamSection: (team: TeamKey) => boolean;
   /** Real team membership (role alias or team permission), with no admiral+ shortcut. */
   isTeamMember: (team: TeamKey) => boolean;
+  /** Set by the server (staging only) while a super-admin previews another identity. */
+  preview: { as: string; realDiscordId: string } | null;
   login: () => void;
   logout: () => void;
   refresh: () => Promise<void>;
@@ -336,6 +338,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [roles, setRoles] = useState<AuthRole[]>(cached?.roles ?? []);
   const [permissions, setPermissions] = useState<string[]>(cached?.permissions ?? []);
   const [isSuperAdmin, setIsSuperAdmin] = useState(Boolean(cached?.isSuperAdmin));
+  const [preview, setPreview] = useState<AuthContextType['preview']>(null);
   const [accessViewRank, setAccessViewRankState] = useState<AccessViewRank>('actual');
   const [accessViewTeam, setAccessViewTeamState] = useState<AccessViewTeam>('none');
   const [accessViewEnabled, setAccessViewEnabledState] = useState<boolean>(false);
@@ -357,6 +360,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRoles([]);
     setPermissions([]);
     setIsSuperAdmin(false);
+    setPreview(null);
     clearAuthSnapshot();
     const stagingToken = localStorage.getItem('staging_auth_token');
     if (stagingToken) {
@@ -384,7 +388,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (response.ok) {
         const data = await response.json();
+        // Not cached in the auth snapshot: it must always mirror the live server answer.
+        const nextPreview = data.preview
+          ? { as: data.preview.as, realDiscordId: data.preview.real_discord_id }
+          : null;
         if (data.authenticated && data.user) {
+          setPreview(nextPreview);
           const nextRoles = Array.isArray(data.roles) ? data.roles : [];
           const nextPermissions = data.permissions || [];
           const nextIsSuperAdmin = data.is_super_admin || false;
@@ -437,6 +446,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         clearAuth();
+        setPreview(nextPreview); // a logged-out preview is still a preview
       } else {
         clearAuth();
       }
@@ -665,6 +675,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         logout,
         refresh,
+        preview,
       }}
     >
       {children}
