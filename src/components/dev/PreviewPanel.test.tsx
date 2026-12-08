@@ -65,6 +65,25 @@ describe('PreviewPanel', () => {
     expect(reload).toHaveBeenCalled();
   });
 
+  it('writes every team flag in table order when all are ticked', async () => {
+    mockUseAuth.mockReturnValue({ isSuperAdmin: true, preview: null, user: null });
+    render(<PreviewPanel />);
+    fireEvent.click(screen.getByRole('button', { name: /preview as/i }));
+    await screen.findByRole('option', { name: 'Admiral' });
+    fireEvent.change(screen.getByLabelText('Rank'), { target: { value: 'admiral' } });
+    for (const label of [
+      'Web admin team',
+      'Recruitment team',
+      'Discord team',
+      'Seasonal team',
+      'PvM mentor team',
+    ]) {
+      fireEvent.click(screen.getByLabelText(label));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(readPreviewAs()).toBe('rank:admiral;pvm_mentor;seasonal;discord;recruitment;web_admin');
+  });
+
   it('writes member:<id> when a member is picked', async () => {
     mockUseAuth.mockReturnValue({ isSuperAdmin: true, preview: null, user: null });
     render(<PreviewPanel />);
@@ -90,6 +109,18 @@ describe('previewing status row', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to me' }));
     expect(readPreviewAs()).toBeNull();
     expect(reload).toHaveBeenCalled();
+  });
+
+  it('lists every chosen team in the label', async () => {
+    mockUseAuth.mockReturnValue({
+      isSuperAdmin: true,
+      preview: { as: 'rank:admiral;pvm_mentor;web_admin', realDiscordId: '1' },
+      user: null,
+    });
+    render(<PreviewPanel />);
+    expect(
+      await screen.findByText(/Admiral · PvM mentor team · Web admin team/),
+    ).toBeInTheDocument();
   });
 
   it('shows the previewed member rsn', () => {
