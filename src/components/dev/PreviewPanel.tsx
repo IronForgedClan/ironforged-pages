@@ -1,8 +1,8 @@
 /**
- * Staging-only "preview as" controls for super admins, rendered as a row under the site footer:
- * a Preview button opens an overlay to pick a rank/team build or a real member (writes
- * X-Preview-As via previewAs.ts and reloads), and while previewing the row shows who and a
- * Back to me button.
+ * Staging-only "preview as" controls for super admins, placed inside the existing site footer
+ * (ThemedFooter): PreviewLink is the Preview item in its links row and owns the overlay to pick
+ * a rank/team build or a real member (writes X-Preview-As via previewAs.ts and reloads);
+ * PreviewStatus is the "Previewing as <label> / Back to me" item in its first row.
  */
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -129,56 +129,76 @@ function MemberTab() {
   );
 }
 
-export default function PreviewPanel() {
-  const { isSuperAdmin, preview, user } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<'Build' | 'Member'>('Build');
+/** Options are only needed for labels and the Build tab; one fetch is shared by both footer items. */
+let optionsRequest: Promise<PreviewOptions> | null = null;
+function usePreviewOptions(enabled: boolean) {
   const [options, setOptions] = useState<PreviewOptions | null>(null);
-  const isRank = preview?.as.startsWith('rank:') ?? false;
-
   useEffect(() => {
-    if ((open || isRank) && !options) fetchPreviewOptions().then(setOptions, () => {});
-  }, [open, isRank, options]);
+    if (!enabled) return;
+    optionsRequest ??= fetchPreviewOptions();
+    optionsRequest.then(setOptions, () => {
+      optionsRequest = null;
+    });
+  }, [enabled]);
+  return options;
+}
 
-  if (!isSuperAdmin && !preview) return null;
+/** Same size as the footer's other links (34px line, 5px side padding); the pseudo-element widens the tap area to 44px. */
+const footerItem =
+  'relative inline-flex min-h-[34px] items-center px-[5px] after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[""]';
 
-  const label = !preview
-    ? ''
-    : isRank
-      ? describeRankValue(preview.as, options)
-      : preview.as === 'logged-out'
-        ? 'Logged out'
-        : (user?.rsn ?? user?.username ?? 'a member');
+/** "Previewing as <label>" and Back to me for the footer's first row; ellipsis keeps the row's height. */
+export function PreviewStatus() {
+  const { preview, user } = useAuth();
+  const isRank = preview?.as.startsWith('rank:') ?? false;
+  const options = usePreviewOptions(isRank);
+  if (!preview) return null;
+
+  const label = isRank
+    ? describeRankValue(preview.as, options)
+    : preview.as === 'logged-out'
+      ? 'Logged out'
+      : (user?.rsn ?? user?.username ?? 'a member');
 
   return (
     <>
-      <div className="if-foot if-foot--site mx-[var(--if-page-pad)] mb-[var(--if-page-pad)] flex-wrap gap-x-3">
-        <button
-          type="button"
-          aria-label="Preview as"
-          onClick={() => setOpen(true)}
-          className="min-h-[44px] px-3 text-[#e8a060] underline"
-        >
-          Preview
-        </button>
-        {preview && (
-          <>
-            <span className="min-w-0 flex-1 basis-40 leading-tight">
-              Previewing as: <strong>{label}</strong>
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                clearPreviewAs();
-                window.location.reload();
-              }}
-              className="min-h-[44px] shrink-0 px-3 font-semibold text-[#e8a060] underline"
-            >
-              Back to me
-            </button>
-          </>
-        )}
-      </div>
+      <span className="min-w-0 flex-1 truncate text-[#e8a060]" title={label}>
+        Previewing as {label}
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          clearPreviewAs();
+          window.location.reload();
+        }}
+        // No min-height here: the first footer row is shorter than a link, so a 44px hit area comes from the pseudo-element.
+        className="relative inline-flex shrink-0 items-center px-[5px] text-[#e8a060] underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+      >
+        Back to me
+      </button>
+    </>
+  );
+}
+
+/** The Preview link for the footer's links row; opens the overlay. */
+export function PreviewLink() {
+  const { isSuperAdmin, preview } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<'Build' | 'Member'>('Build');
+  const options = usePreviewOptions(open);
+
+  if (!isSuperAdmin && !preview) return null;
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Preview as"
+        onClick={() => setOpen(true)}
+        className={`${footerItem} text-[#e8a060]`}
+      >
+        Preview
+      </button>
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-start bg-black/60 p-3 sm:items-center sm:justify-center"

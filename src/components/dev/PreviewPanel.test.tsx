@@ -1,7 +1,14 @@
 /** Tests for the staging "preview as" panel and banner. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import PreviewPanel from './PreviewPanel';
+import { PreviewLink, PreviewStatus } from './PreviewPanel';
+
+const PreviewPanel = () => (
+  <footer>
+    <PreviewStatus />
+    <PreviewLink />
+  </footer>
+);
 import { readPreviewAs, writePreviewAs } from '@/lib/previewAs';
 
 const mockUseAuth = vi.fn();
@@ -93,6 +100,12 @@ describe('previewing status row', () => {
     });
     render(<PreviewPanel />);
     expect(screen.getByText(/Zezima/)).toBeInTheDocument();
+  });
+
+  it('renders nothing for a non-admin without a preview', () => {
+    mockUseAuth.mockReturnValue({ isSuperAdmin: false, preview: null, user: null });
+    const { container } = render(<PreviewPanel />);
+    expect(container.querySelector('footer')?.childElementCount).toBe(0);
   });
 
   it('has no Back to me when not previewing', () => {
