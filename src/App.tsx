@@ -284,7 +284,8 @@ function StagingBanner() {
 }
 
 function AppLayout({ children }: { children: React.ReactNode }) {
-  // On staging the outer wrapper adds pt-6 (1.5rem) to clear the fixed banner.
+  // On staging the outer wrapper adds 1.5rem to clear the fixed banner, plus --preview-top/-bottom
+  // (set by the staging preview banner/button) so those fixed elements never cover page chrome.
   // Shrink the full-height floor by that offset so a full-viewport page (e.g.
   // the seasonal overview) doesn't overflow the viewport by the banner height.
   const isStaging = isStagingHost(window.location.hostname);
@@ -327,7 +328,9 @@ function AppLayout({ children }: { children: React.ReactNode }) {
         // (square corners, pixel type, hard text shadow) so every routed page
         // is the same theme as the homepage rather than only "/".
         className={`if-theme relative isolate flex flex-col overflow-hidden ${
-          isStaging ? 'h-[calc(100dvh-1.5rem)]' : 'h-dvh'
+          isStaging
+            ? 'h-[calc(100dvh-1.5rem-var(--preview-top,0px)-var(--preview-bottom,0px))]'
+            : 'h-dvh'
         }`}
       >
         <AnimatedForgeBackground />
@@ -368,7 +371,9 @@ function AppRoutes() {
   const background = (location.state as BackgroundState | null)?.background;
 
   return (
-    <div className={`h-full overflow-hidden ${isStaging ? 'pt-6' : ''}`}>
+    <div
+      className={`h-full overflow-hidden ${isStaging ? 'pt-[calc(1.5rem+var(--preview-top,0px))]' : ''}`}
+    >
       <StagingBanner />
       <AppLayout>
         {/* A rejected lazy import (stale chunk after a deploy) throws past Suspense; the
