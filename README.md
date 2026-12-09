@@ -116,6 +116,8 @@ Pages project settings (Workers & Pages → Create → Pages → Connect to Git)
 
 Custom domains: `ironforged.dev` and `ironforged.gg` on the project.
 
+Built with AI assistance (Claude Code).
+
 ## License
 
 Copyright Iron Forged. All rights reserved. The source is public so the clan can see how the site works; reusing it needs the clan's permission.
