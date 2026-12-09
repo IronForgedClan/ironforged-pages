@@ -64,3 +64,10 @@ tools/brand/forge-views.png
 
 # Generated codebase maps; local-only by workspace convention.
 .planning/
+
+# AI tool files (agent context lives in the private workspace repo)
+CLAUDE.md
+AGENTS.md
+.claude/
+.cursor/
+.github/copilot-instructions.md
