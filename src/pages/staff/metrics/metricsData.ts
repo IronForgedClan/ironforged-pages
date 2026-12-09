@@ -95,7 +95,7 @@ export const compact = new Intl.NumberFormat(undefined, {
 export const whole = new Intl.NumberFormat();
 
 /** Colours per outbound service, stable across charts. */
-const SERVICE_COLORS: Record<string, string> = {
+export const SERVICE_COLORS: Record<string, string> = {
   WOM: '#e8a060',
   'Iron Forged': '#e24f12',
   Google: '#3dba7a',
