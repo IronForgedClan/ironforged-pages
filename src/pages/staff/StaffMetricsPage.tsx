@@ -1,36 +1,44 @@
 /**
  * /staff/web-admin/metrics. Developer or super_admin role (staff.web-admin).
  *
- * Budget: outbound calls per service against a daily budget (what the WOM admins
- * care about), the features behind them, and cron health.
- * Traffic: site visitors, API requests, errors, latency, routes and D1.
+ * One interactive ECharts board: KPIs, status (click a bar for its routes), latency, routes,
+ * outside-API budget and Sankey, cron heatmap, D1 and site traffic. Clicking a route or a Sankey
+ * service filters the charts.
  *
  * Data: GET /admin/devops/metrics (ironforged-services lib/siteMetrics.js), cached 10 min there.
  */
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { ChartConfiguration } from 'chart.js/auto';
-import { Activity, AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
+import type { ECElementEvent } from 'echarts/core';
+import { Activity, AlertTriangle, Loader2, RefreshCw, X } from 'lucide-react';
 import { StaffPageHeader } from '@/components/staff/StaffPageHeader';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { API_URLS } from '@/lib/api-config';
 import { authHeaders } from '@/lib/apiClient';
-import { MetricChart } from './metrics/MetricChart';
+import { EChart } from './charts/EChart';
+import {
+  budgetOption,
+  cronHeatmapOption,
+  d1Option,
+  drilldown,
+  kpis,
+  latencyOption,
+  routesOption,
+  sankeyOption,
+  statusOption,
+  trafficOption,
+  type Kpi,
+  type MetricsFilter,
+} from './metrics/options';
 import {
   bucketKeys,
   bucketLabel,
-  compact,
-  dailyCalls,
-  fadeFill,
   seriesBy,
-  serviceColor,
   whole,
   type MetricsRange,
   type MetricsTarget,
   type SiteMetrics,
 } from './metrics/metricsData';
-
-type View = 'budget' | 'traffic';
 
 function Segmented<T extends string>({
   value,
@@ -97,253 +105,125 @@ function Panel({
   );
 }
 
-function Kpi({ label, value, note }: { label: string; value: string; note?: string }) {
+/** Chart group: linked crosshair and zoom across every chart that shares the time axis. */
+const GROUP = 'metrics';
+
+function Spark({ values }: { values: number[] }) {
+  const max = Math.max(1, ...values);
+  const step = values.length > 1 ? 100 / (values.length - 1) : 0;
+  const points = values.map(
+    (v, i) => `${(i * step).toFixed(1)},${(18 - (v / max) * 16).toFixed(1)}`,
+  );
+  return (
+    <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="h-5 w-full" aria-hidden>
+      <polyline points={points.join(' ')} fill="none" stroke="#e8a060" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+function KpiTile({ kpi }: { kpi: Kpi }) {
+  const up = kpi.change.startsWith('+');
   return (
     <div className="min-w-0 border border-[#5c4037] bg-[#0e0c0a]/60 px-3 py-3">
       <p className="staff-mono text-[10px] font-bold uppercase tracking-wide text-[#7d6c60]">
-        {label}
+        {kpi.label}
       </p>
-      <p className="staff-serif mt-1 truncate text-2xl text-[#f3e8df]">{value}</p>
-      {note ? (
-        <p className="staff-mono mt-0.5 truncate text-[11px] text-[#b9a89a]">{note}</p>
-      ) : null}
+      <p className="staff-serif mt-1 truncate text-2xl text-[#f3e8df]">{kpi.value}</p>
+      <p className="staff-mono mb-1 mt-0.5 text-[11px] text-[#b9a89a]">
+        <span className={up ? 'text-[#e8a060]' : undefined}>{kpi.change}</span> vs previous
+      </p>
+      <Spark values={kpi.spark} />
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Budget
-// ---------------------------------------------------------------------------
+function Chip({ text, onRemove }: { text: string; onRemove: () => void }) {
+  return (
+    <span className="staff-mono inline-flex items-center gap-1 border border-[#e24f12] bg-[#e24f12]/15 pl-2 text-xs text-[#f3e8df]">
+      {text}
+      <button
+        type="button"
+        aria-label={`Remove filter ${text}`}
+        onClick={onRemove}
+        className={`inline-flex min-h-[30px] min-w-[30px] items-center justify-center hover:text-[#e8a060] ${staffSurface.focusRing}`}
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </span>
+  );
+}
 
-function ServiceCard({
+type SortKey = 'route' | 'n' | 'avgMs';
+
+/** Sortable route table; a row click sets the route filter, the sparkline is that route's requests. */
+function RoutesTable({
   data,
-  keys,
-  service,
+  active,
+  onPick,
 }: {
   data: SiteMetrics;
-  keys: string[];
-  service: string;
+  active?: string;
+  onPick: (route: string) => void;
 }) {
-  const rows = useMemo(
-    () => data.external.filter((r) => r.service === service),
-    [data.external, service],
+  const [sort, setSort] = useState<SortKey>('n');
+  const keys = useMemo(() => bucketKeys(data.range), [data.range]);
+  const rows = useMemo(() => {
+    const sorted = [...data.routes].sort((a, b) =>
+      sort === 'route' ? a.route.localeCompare(b.route) : b[sort] - a[sort],
+    );
+    return sorted.map((r) => ({
+      ...r,
+      spark: seriesBy(
+        keys,
+        data.routeStatus.filter((s) => s.route === r.route),
+        (s) => s.n,
+      ),
+    }));
+  }, [data.routes, data.routeStatus, keys, sort]);
+  if (!rows.length) return <p className={staffSurface.prose}>Nothing recorded yet.</p>;
+  const th = (key: SortKey, label: string, right = false) => (
+    <th scope="col" className={`py-1 pr-3 font-bold ${right ? 'text-right' : ''}`}>
+      <button
+        type="button"
+        aria-pressed={sort === key}
+        onClick={() => setSort(key)}
+        className={`min-h-[30px] uppercase ${sort === key ? 'text-[#e8a060]' : ''} ${staffSurface.focusRing}`}
+      >
+        {label}
+      </button>
+    </th>
   );
-  const budget = data.budgets[service] ?? 0;
-  const perDay = dailyCalls(data, service);
-  const pct = budget ? perDay / budget : 0;
-  const limited = rows.filter((r) => r.bucket === '429').reduce((s, r) => s + r.n, 0);
-  const failed = rows
-    .filter((r) => r.bucket === '5xx' || r.bucket === 'error')
-    .reduce((s, r) => s + r.n, 0);
-  const tone = pct >= 1 ? '#f07178' : pct >= 0.75 ? '#e8a060' : '#3dba7a';
-  const color = serviceColor(service);
-  const bucketBudget = budget ? (data.bucket === 'hour' ? budget / 24 : budget) : null;
-
-  const config = useMemo<ChartConfiguration>(
-    () => ({
-      type: 'bar',
-      data: {
-        labels: keys.map(bucketLabel),
-        datasets: [
-          {
-            type: 'bar',
-            label: 'Calls',
-            data: seriesBy(
-              keys,
-              rows.filter((r) => r.bucket !== '429'),
-              (r) => r.n,
-            ),
-            backgroundColor: color,
-            stack: 'calls',
-          },
-          {
-            type: 'bar',
-            label: '429',
-            data: seriesBy(
-              keys,
-              rows.filter((r) => r.bucket === '429'),
-              (r) => r.n,
-            ),
-            backgroundColor: '#f07178',
-            stack: 'calls',
-          },
-          ...(bucketBudget
-            ? [
-                {
-                  type: 'line' as const,
-                  label: 'Budget',
-                  data: keys.map(() => bucketBudget),
-                  borderColor: 'rgba(243, 232, 223, 0.45)',
-                  borderDash: [4, 4],
-                  borderWidth: 1.5,
-                  pointRadius: 0,
-                },
-              ]
-            : []),
-        ],
-      },
-      options: {
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { stacked: true, ticks: { maxTicksLimit: 6 } },
-          y: { stacked: true, beginAtZero: true },
-        },
-      },
-    }),
-    [keys, rows, color, bucketBudget],
-  );
-
-  return (
-    <article className="min-w-0 border border-[#5c4037] bg-[#0e0c0a]/60 p-4">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="staff-mono flex min-w-0 items-center gap-2 text-sm font-bold uppercase tracking-wide text-[#f3e8df]">
-          <i className="h-2.5 w-2.5 shrink-0" style={{ background: color }} />
-          <span className="truncate">{service}</span>
-        </h3>
-        <span className="staff-mono shrink-0 text-xs" style={{ color: tone }}>
-          {budget ? `${Math.round(pct * 100)}%` : 'no budget'}
-        </span>
-      </div>
-      <p className="staff-serif mt-2 text-2xl text-[#f3e8df]">
-        {whole.format(Math.round(perDay))}
-        <span className="staff-mono ml-2 text-xs text-[#7d6c60]">
-          / day{budget ? ` of ${compact.format(budget)}` : ''}
-        </span>
-      </p>
-      {budget ? (
-        <div className="mt-2 h-1.5 w-full bg-[#2a211c]" aria-hidden>
-          <div
-            className="h-full"
-            style={{ width: `${Math.min(100, pct * 100)}%`, background: tone }}
-          />
-        </div>
-      ) : null}
-      <p className="staff-mono mt-2 text-[11px] text-[#b9a89a]">
-        429s{' '}
-        <b className={limited ? 'text-[#f07178]' : 'text-[#f3e8df]'}>{whole.format(limited)}</b>
-        <span className="mx-2 text-[#5c4037]">·</span>
-        failures{' '}
-        <b className={failed ? 'text-[#e8a060]' : 'text-[#f3e8df]'}>{whole.format(failed)}</b>
-      </p>
-      <div className="mt-3">
-        <MetricChart config={config} height={120} label={`${service} calls per ${data.bucket}`} />
-      </div>
-    </article>
-  );
-}
-
-function BudgetView({ data, keys }: { data: SiteMetrics; keys: string[] }) {
-  const seen = new Set(data.external.map((r) => r.service));
-  const services = [...seen].sort((a, b) => {
-    const pa = dailyCalls(data, a) / (data.budgets[a] || Infinity);
-    const pb = dailyCalls(data, b) / (data.budgets[b] || Infinity);
-    return pb - pa || dailyCalls(data, b) - dailyCalls(data, a);
-  });
-  const quiet = Object.keys(data.budgets).filter((s) => !seen.has(s));
-
-  const cronJobs = useMemo(() => {
-    const byJob = new Map<
-      string,
-      { job: string; ran: number; skipped: number; error: number; avgMs: number }
-    >();
-    for (const row of data.crons) {
-      const cur = byJob.get(row.job) ?? { job: row.job, ran: 0, skipped: 0, error: 0, avgMs: 0 };
-      if (row.outcome === 'ran' || row.outcome === 'skipped' || row.outcome === 'error')
-        cur[row.outcome] += row.n;
-      if (row.outcome === 'ran') cur.avgMs = row.avgMs;
-      byJob.set(row.job, cur);
-    }
-    return [...byJob.values()].sort((a, b) => a.job.localeCompare(b.job));
-  }, [data.crons]);
-
-  return (
-    <div className="space-y-6">
-      <Panel code="ext.calls" title="Outbound calls by service" error={data.errors.external}>
-        {services.length === 0 ? (
-          <p className={staffSurface.prose}>No outbound calls recorded in this range yet.</p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {services.map((service) => (
-              <ServiceCard key={service} data={data} keys={keys} service={service} />
-            ))}
-          </div>
-        )}
-        {quiet.length ? (
-          <p className="staff-mono mt-3 text-[11px] text-[#7d6c60]">No calls: {quiet.join(', ')}</p>
-        ) : null}
-      </Panel>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel
-          code="ext.features"
-          title="What makes the calls"
-          error={data.errors.externalFeatures}
-        >
-          <Table
-            head={['Service', 'Feature', 'Calls', 'Avg ms']}
-            rows={data.externalFeatures.map((r) => [
-              <span key="s" className="flex items-center gap-2">
-                <i className="h-2 w-2 shrink-0" style={{ background: serviceColor(r.service) }} />
-                {r.service}
-              </span>,
-              r.feature,
-              whole.format(r.n),
-              whole.format(r.avgMs),
-            ])}
-          />
-        </Panel>
-        <Panel code="cron.ticks" title="Cron jobs" error={data.errors.crons}>
-          <Table
-            head={['Job', 'Ran', 'Skipped', 'Errors', 'Avg ms']}
-            rows={cronJobs.map((r) => [
-              r.job,
-              whole.format(r.ran),
-              whole.format(r.skipped),
-              <span key="e" className={r.error ? 'text-[#f07178]' : undefined}>
-                {whole.format(r.error)}
-              </span>,
-              whole.format(r.avgMs),
-            ])}
-            empty={
-              data.target === 'staging' ? 'Staging runs no crons.' : 'No cron ticks recorded yet.'
-            }
-          />
-        </Panel>
-      </div>
-    </div>
-  );
-}
-
-function Table({
-  head,
-  rows,
-  empty = 'Nothing recorded yet.',
-}: {
-  head: string[];
-  rows: ReactNode[][];
-  empty?: string;
-}) {
-  if (!rows.length) return <p className={staffSurface.prose}>{empty}</p>;
   return (
     <div className="overflow-x-auto">
       <table className="staff-mono w-full min-w-[320px] text-left text-xs">
         <thead>
-          <tr className="border-b border-[#5c4037] text-[10px] uppercase tracking-wide text-[#7d6c60]">
-            {head.map((h, i) => (
-              <th key={h} className={`py-2 pr-3 font-bold ${i >= 2 ? 'text-right' : ''}`}>
-                {h}
-              </th>
-            ))}
+          <tr className="border-b border-[#5c4037] text-[10px] tracking-wide text-[#7d6c60]">
+            {th('route', 'Route')}
+            <th scope="col" className="w-16 py-1 pr-3" />
+            {th('n', 'Requests', true)}
+            {th('avgMs', 'Avg ms', true)}
           </tr>
         </thead>
         <tbody>
-          {rows.map((cells, r) => (
-            <tr key={r} className="border-b border-[#5c4037]/40 text-[#f3e8df]">
-              {cells.map((cell, i) => (
-                <td key={i} className={`py-2 pr-3 tabular-nums ${i >= 2 ? 'text-right' : ''}`}>
-                  {cell}
-                </td>
-              ))}
+          {rows.map((r) => (
+            <tr
+              key={r.route}
+              className={`border-b border-[#5c4037]/40 text-[#f3e8df] ${r.route === active ? 'bg-[#e24f12]/15' : ''}`}
+            >
+              <td className="py-1 pr-3">
+                <button
+                  type="button"
+                  onClick={() => onPick(r.route)}
+                  className={`min-h-[30px] break-all text-left hover:text-[#e8a060] ${staffSurface.focusRing}`}
+                >
+                  {r.route}
+                </button>
+              </td>
+              <td className="py-1 pr-3">
+                <Spark values={r.spark} />
+              </td>
+              <td className="py-1 pr-3 text-right tabular-nums">{whole.format(r.n)}</td>
+              <td className="py-1 pr-3 text-right tabular-nums">{whole.format(r.avgMs)}</td>
             </tr>
           ))}
         </tbody>
@@ -352,222 +232,162 @@ function Table({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Traffic
-// ---------------------------------------------------------------------------
+function MetricsBoard({ data }: { data: SiteMetrics }) {
+  const [filter, setFilter] = useState<MetricsFilter>({});
+  const [bar, setBar] = useState<{ t: string; bucket: string } | null>(null);
+  const keys = useMemo(() => bucketKeys(data.range), [data.range]);
 
-const DB_COLORS = ['#e8a060', '#e24f12', '#3dba7a', '#c792ea', '#82aaff'];
+  const tiles = useMemo(() => kpis(data), [data]);
+  const status = useMemo(() => statusOption(data, filter), [data, filter]);
+  const latency = useMemo(() => latencyOption(data, filter), [data, filter]);
+  const routes = useMemo(() => routesOption(data), [data]);
+  const budget = useMemo(() => budgetOption(data, filter), [data, filter]);
+  const sankey = useMemo(() => sankeyOption(data, filter), [data, filter]);
+  const cron = useMemo(() => cronHeatmapOption(data), [data]);
+  const d1 = useMemo(() => d1Option(data), [data]);
+  const traffic = useMemo(() => trafficOption(data), [data]);
+  const drill = useMemo(() => (bar ? drilldown(data, bar.t, bar.bucket) : []), [data, bar]);
 
-function TrafficView({ data, keys }: { data: SiteMetrics; keys: string[] }) {
-  const labels = useMemo(() => keys.map(bucketLabel), [keys]);
-  const sum = <T,>(rows: T[], pick: (r: T) => number) => rows.reduce((s, r) => s + pick(r), 0);
-
-  const visitors = sum(data.site, (r) => r.uniques);
-  const pageViews = sum(data.site, (r) => r.pageViews);
-  const workerReq = sum(data.worker, (r) => r.requests);
-  const workerErr = sum(data.worker, (r) => r.errors);
-  const p99 = data.latency.length ? Math.max(...data.latency.map((r) => r.p99)) : null;
-
-  const siteConfig = useMemo<ChartConfiguration>(
-    () => ({
-      type: 'line',
-      data: {
-        labels,
-        datasets: [
-          {
-            label: 'Visitors',
-            data: seriesBy(keys, data.site, (r) => r.uniques),
-            borderColor: '#e8a060',
-            backgroundColor: fadeFill('232, 160, 96'),
-            fill: true,
-            tension: 0.35,
-            pointRadius: 0,
-            borderWidth: 2,
-          },
-          {
-            label: 'Page views',
-            data: seriesBy(keys, data.site, (r) => r.pageViews),
-            borderColor: '#82aaff',
-            tension: 0.35,
-            pointRadius: 0,
-            borderWidth: 2,
-          },
-        ],
-      },
-      options: { scales: { y: { beginAtZero: true } } },
-    }),
-    [keys, labels, data.site],
+  const onStatusClick = useCallback(
+    (p: ECElementEvent) => {
+      // Real clicks carry dataIndex (the label is formatted); the raw bucket key is looked up from it.
+      const t = typeof p.dataIndex === 'number' ? keys[p.dataIndex] : p.name;
+      if (t && p.seriesName) setBar({ t, bucket: p.seriesName });
+    },
+    [keys],
   );
+  const pickRoute = useCallback((route: string) => setFilter((f) => ({ ...f, route })), []);
+  const onRouteClick = useCallback((p: ECElementEvent) => p.name && pickRoute(p.name), [pickRoute]);
+  const onSankeyClick = useCallback((p: ECElementEvent) => {
+    if (p.dataType === 'node' && p.name.startsWith('s:'))
+      setFilter((f) => ({ ...f, service: p.name.slice(2) }));
+  }, []);
+  const drop = (key: keyof MetricsFilter) => setFilter(({ [key]: _, ...rest }) => rest);
 
-  const workerConfig = useMemo<ChartConfiguration>(
-    () => ({
-      type: 'bar',
-      data: {
-        labels,
-        datasets: [
-          {
-            label: 'Requests',
-            data: seriesBy(keys, data.worker, (r) => r.requests - r.errors),
-            backgroundColor: '#e24f12',
-            stack: 'r',
-          },
-          {
-            label: 'Errors',
-            data: seriesBy(keys, data.worker, (r) => r.errors),
-            backgroundColor: '#f07178',
-            stack: 'r',
-          },
-        ],
-      },
-      options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } },
-    }),
-    [keys, labels, data.worker],
-  );
-
-  const statusConfig = useMemo<ChartConfiguration>(() => {
-    const colors: Record<string, string> = {
-      '2xx': '#3dba7a',
-      '3xx': '#82aaff',
-      '4xx': '#e8a060',
-      '429': '#ffb454',
-      '5xx': '#f07178',
-      error: '#f07178',
-    };
-    const buckets = [...new Set(data.requests.map((r) => r.bucket))].sort();
-    return {
-      type: 'bar',
-      data: {
-        labels,
-        datasets: buckets.map((bucket) => ({
-          label: bucket,
-          data: seriesBy(
-            keys,
-            data.requests.filter((r) => r.bucket === bucket),
-            (r) => r.n,
-          ),
-          backgroundColor: colors[bucket] ?? '#7d6c60',
-          stack: 's',
-        })),
-      },
-      options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } },
-    };
-  }, [keys, labels, data.requests]);
-
-  const latencyConfig = useMemo<ChartConfiguration>(
-    () => ({
-      type: 'line',
-      data: {
-        labels,
-        datasets: [
-          {
-            label: 'p50 ms',
-            data: seriesBy(keys, data.latency, (r) => r.p50),
-            borderColor: '#3dba7a',
-            tension: 0.35,
-            pointRadius: 0,
-            borderWidth: 2,
-          },
-          {
-            label: 'p99 ms',
-            data: seriesBy(keys, data.latency, (r) => r.p99),
-            borderColor: '#f07178',
-            tension: 0.35,
-            pointRadius: 0,
-            borderWidth: 2,
-          },
-        ],
-      },
-      options: { scales: { y: { beginAtZero: true } } },
-    }),
-    [keys, labels, data.latency],
-  );
-
-  const dayKeys = useMemo(
-    () => (data.range === '24h' ? bucketKeys('7d').slice(-2) : keys),
-    [data.range, keys],
-  );
-  const d1Config = useMemo<ChartConfiguration>(() => {
-    const dbs = [...new Set(data.d1.map((r) => r.db))].sort();
-    return {
-      type: 'bar',
-      data: {
-        labels: dayKeys.map(bucketLabel),
-        datasets: dbs.flatMap((db, i) => [
-          {
-            label: `${db} reads`,
-            data: seriesBy(
-              dayKeys,
-              data.d1.filter((r) => r.db === db),
-              (r) => r.reads,
-            ),
-            backgroundColor: DB_COLORS[i % DB_COLORS.length],
-            stack: 'reads',
-          },
-          {
-            label: `${db} writes`,
-            data: seriesBy(
-              dayKeys,
-              data.d1.filter((r) => r.db === db),
-              (r) => r.writes,
-            ),
-            backgroundColor: `${DB_COLORS[i % DB_COLORS.length]}88`,
-            stack: 'writes',
-          },
-        ]),
-      },
-      options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } },
-    };
-  }, [dayKeys, data.d1]);
-
+  const err = data.errors;
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Kpi label="Visitors" value={compact.format(visitors)} note={data.zone} />
-        <Kpi label="Page views" value={compact.format(pageViews)} />
-        <Kpi label="API requests" value={compact.format(workerReq)} note={data.script} />
-        <Kpi
-          label="API errors"
-          value={workerReq ? `${((workerErr / workerReq) * 100).toFixed(2)}%` : '—'}
-          note={`${whole.format(workerErr)} errors`}
-        />
-        <Kpi
-          label="Slowest p99"
-          value={p99 != null ? `${whole.format(p99)} ms` : '—'}
-          note="route time, worst bucket"
-        />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {tiles.map((k) => (
+          <KpiTile key={k.key} kpi={k} />
+        ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel code="site.visits" title={`Visitors · ${data.zone}`} error={data.errors.site}>
-          <MetricChart config={siteConfig} label="Site visitors and page views" />
-        </Panel>
-        <Panel code="api.requests" title="API requests (Cloudflare)" error={data.errors.worker}>
-          <MetricChart config={workerConfig} label="API requests and errors" />
-        </Panel>
-        <Panel code="api.status" title="API responses by status" error={data.errors.requests}>
-          <MetricChart config={statusConfig} label="API responses by status" />
-        </Panel>
-        <Panel code="api.latency" title="API response time" error={data.errors.latency}>
-          <MetricChart config={latencyConfig} label="API response time p50 and p99" />
-        </Panel>
-      </div>
+      {filter.route || filter.service ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {filter.route ? (
+            <Chip text={`Route ${filter.route}`} onRemove={() => drop('route')} />
+          ) : null}
+          {filter.service ? (
+            <Chip text={`Service ${filter.service}`} onRemove={() => drop('service')} />
+          ) : null}
+        </div>
+      ) : null}
+
+      <Panel code="api.status" title="API responses by status" error={err.routeStatus}>
+        <EChart
+          option={status}
+          group={GROUP}
+          height={280}
+          label="API responses by status"
+          onClick={onStatusClick}
+        />
+        {bar ? (
+          <section
+            aria-label={`Routes behind ${bar.bucket} at ${bucketLabel(bar.t)}`}
+            className="mt-3 border border-[#5c4037] p-3"
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 className="staff-mono text-xs font-bold uppercase text-[#f3e8df]">
+                {bar.bucket} · {bucketLabel(bar.t)} <span className="text-[#7d6c60]">{bar.t}</span>
+              </h3>
+              <button
+                type="button"
+                aria-label="Close drill-down"
+                onClick={() => setBar(null)}
+                className={`inline-flex min-h-[30px] min-w-[30px] items-center justify-center text-[#b9a89a] hover:text-[#f3e8df] ${staffSurface.focusRing}`}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {drill.length ? (
+              <ul className="staff-mono space-y-1 text-xs text-[#f3e8df]">
+                {drill.map((r) => (
+                  <li key={r.route} className="flex justify-between gap-3">
+                    <span className="min-w-0 break-all">{r.route}</span>
+                    <span className="shrink-0 tabular-nums text-[#b9a89a]">
+                      {whole.format(r.n)} · {whole.format(r.avgMs)} ms
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={staffSurface.prose}>No routes recorded for that bar.</p>
+            )}
+          </section>
+        ) : null}
+      </Panel>
+
+      <Panel code="api.latency" title="API response time" error={err.latency}>
+        <EChart option={latency} group={GROUP} height={240} label="API response time" />
+      </Panel>
+
+      <Panel code="api.routes" title="Busiest routes" error={err.routes}>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <EChart
+            option={routes}
+            height={Math.max(160, data.routes.length * 22 + 16)}
+            label="Busiest routes"
+            onClick={onRouteClick}
+          />
+          <RoutesTable data={data} active={filter.route} onPick={pickRoute} />
+        </div>
+      </Panel>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel code="api.routes" title="Busiest routes" error={data.errors.routes}>
-          <Table
-            head={['Route', '', 'Requests', 'Avg ms']}
-            rows={data.routes.map((r) => [
-              <span key="r" className="break-all">
-                {r.route}
-              </span>,
-              '',
-              whole.format(r.n),
-              whole.format(r.avgMs),
-            ])}
+        <Panel code="ext.calls" title="Outside API calls vs budget" error={err.external}>
+          <EChart
+            option={budget}
+            group={GROUP}
+            height={280}
+            label="Outside API calls per service against budget"
           />
         </Panel>
-        <Panel code="d1.queries" title="D1 queries per day" error={data.errors.d1}>
-          <MetricChart config={d1Config} height={260} label="D1 reads and writes per database" />
+        <Panel code="ext.features" title="What makes the calls" error={err.externalFeatures}>
+          <EChart
+            option={sankey}
+            height={280}
+            label="Features and the services they call"
+            onClick={onSankeyClick}
+          />
+        </Panel>
+      </div>
+
+      <Panel code="cron.ticks" title="Cron jobs" error={err.cronTimeline}>
+        {data.cronTimeline.length || err.cronTimeline ? (
+          <EChart
+            option={cron}
+            height={Math.max(120, new Set(data.cronTimeline.map((r) => r.job)).size * 26 + 64)}
+            label="Cron job outcomes over time"
+          />
+        ) : (
+          <p className={staffSurface.prose}>
+            {data.target === 'staging' ? 'Staging runs no crons.' : 'No cron ticks recorded yet.'}
+          </p>
+        )}
+      </Panel>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Panel code="d1.queries" title="D1 rows per database" error={err.d1}>
+          <EChart option={d1} height={240} label="D1 rows read and written per database" />
+        </Panel>
+        <Panel code="site.visits" title={`Visitors · ${data.zone}`} error={err.site}>
+          <EChart
+            option={traffic}
+            group={GROUP}
+            height={240}
+            label="Site visitors, page views and cache hit rate"
+          />
         </Panel>
       </div>
     </div>
@@ -577,7 +397,6 @@ function TrafficView({ data, keys }: { data: SiteMetrics; keys: string[] }) {
 // ---------------------------------------------------------------------------
 
 export function StaffMetricsPage() {
-  const [view, setView] = useState<View>('budget');
   const [range, setRange] = useState<MetricsRange>('7d');
   const [target, setTarget] = useState<MetricsTarget>('prod');
   const [data, setData] = useState<SiteMetrics | null>(null);
@@ -609,8 +428,6 @@ export function StaffMetricsPage() {
     void load();
   }, [load]);
 
-  const keys = useMemo(() => bucketKeys(data?.range ?? range), [data?.range, range]);
-
   return (
     <div className={staffSurface.page}>
       <StaffPageHeader
@@ -620,16 +437,7 @@ export function StaffMetricsPage() {
         icon={<Activity className="h-5 w-5" />}
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <Segmented
-          label="View"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: 'budget', label: 'Budget' },
-            { value: 'traffic', label: 'Traffic' },
-          ]}
-        />
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Segmented
             label="Range"
@@ -686,11 +494,7 @@ export function StaffMetricsPage() {
           <Loader2 className="h-8 w-8 animate-spin text-[#e8a060]" />
         </div>
       ) : data ? (
-        view === 'budget' ? (
-          <BudgetView data={data} keys={keys} />
-        ) : (
-          <TrafficView data={data} keys={keys} />
-        )
+        <MetricsBoard data={data} />
       ) : null}
     </div>
   );
