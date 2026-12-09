@@ -66,11 +66,16 @@ npm run dev
 The dev server proxies API calls to the staging API (`api.ironforged.dev`), so no local
 backend is required for most UI work.
 
+Staging is behind Cloudflare Access, so the proxy needs the Access service token. With Doppler
+access to `ironforged-services` / `stg`, run `npm run dev:doppler` instead of `npm run dev`; it
+passes only `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` to the dev server.
+
 ## Scripts
 
 | Command               | Description                                 |
 | --------------------- | ------------------------------------------- |
 | `npm run dev`         | Start the Vite dev server                   |
+| `npm run dev:doppler` | Dev server with the staging Access token    |
 | `npm run build`       | Type-check and build for production         |
 | `npm run lint`        | Lint the source                             |
 | `npm run format`      | Format with Prettier (`format:check` in CI) |

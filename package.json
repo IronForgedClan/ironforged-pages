@@ -1,11 +1,12 @@
 {
   "name": "ironforged-pages",
   "private": true,
-  "version": "2.6.3",
+  "version": "2.6.4",
   "description": "Iron Forged clan website: public pages, member profiles, seasonal event and staff tools",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:doppler": "doppler run --project ironforged-services --config stg --only-secrets CF_ACCESS_CLIENT_ID --only-secrets CF_ACCESS_CLIENT_SECRET -- vite",
     "build": "tsc && vite build",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "lint:fix": "eslint \"src/**/*.{ts,tsx}\" --fix",

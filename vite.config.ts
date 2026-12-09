@@ -53,6 +53,14 @@ function emitVersionJson(): Plugin {
  */
 const ASSET_BUILD = 'b2';
 
+const stagingAccessHeaders: Record<string, string> =
+  process.env.CF_ACCESS_CLIENT_ID && process.env.CF_ACCESS_CLIENT_SECRET
+    ? {
+        'CF-Access-Client-Id': process.env.CF_ACCESS_CLIENT_ID,
+        'CF-Access-Client-Secret': process.env.CF_ACCESS_CLIENT_SECRET,
+      }
+    : {};
+
 export default defineConfig({
   plugins: [react(), emitVersionJson()],
   // Compile-time constant replaced by Rollup; shown in the footer so the deployed version is visible.
@@ -113,6 +121,7 @@ export default defineConfig({
   },
   server: {
     port: 3001,
+    // Staging sits behind Cloudflare Access; `npm run dev:doppler` supplies its service token.
     proxy: {
       // Every API base goes to the staging API (ironforged-services).
       // Local/dev always talks to the isolated development API (not production).
@@ -120,18 +129,21 @@ export default defineConfig({
         target: 'https://api.ironforged.dev',
         changeOrigin: true,
         secure: true,
+        headers: stagingAccessHeaders,
         rewrite: (requestPath) => requestPath.replace(/^\/auth-proxy/, ''),
       },
       '/api-proxy': {
         target: 'https://api.ironforged.dev',
         changeOrigin: true,
         secure: true,
+        headers: stagingAccessHeaders,
         rewrite: (requestPath) => requestPath.replace(/^\/api-proxy/, ''),
       },
       '/attendance-proxy': {
         target: 'https://api.ironforged.dev',
         changeOrigin: true,
         secure: true,
+        headers: stagingAccessHeaders,
         rewrite: (requestPath) => requestPath.replace(/^\/attendance-proxy/, ''),
       },
     },
