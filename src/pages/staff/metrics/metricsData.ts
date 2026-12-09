@@ -38,11 +38,29 @@ export type SiteMetrics = {
     rowsWritten: number;
   }>;
   external: Array<{ t: string; service: string; bucket: string; n: number }>;
-  externalFeatures: Array<{ service: string; feature: string; n: number; avgMs: number }>;
+  externalFeatures: Array<{
+    service: string;
+    feature: string;
+    n: number;
+    avgMs: number;
+    limited: number;
+  }>;
   requests: Array<{ t: string; bucket: string; n: number }>;
   latency: Array<{ t: string; p50: number; p99: number }>;
   routes: Array<{ route: string; n: number; avgMs: number }>;
   crons: Array<{ job: string; outcome: string; n: number; avgMs: number }>;
+  routeStatus: Array<{ t: string; route: string; bucket: string; n: number; avgMs: number }>;
+  cronTimeline: Array<{ t: string; job: string; outcome: string; n: number }>;
+  /** Totals for the period just before `range`, for the KPI change text. */
+  previous: {
+    requests: number;
+    errors: number;
+    p99: number;
+    visitors: number;
+    pageViews: number;
+    external: number;
+    limited: number;
+  };
   errors: Record<string, string>;
 };
 
