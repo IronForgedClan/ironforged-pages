@@ -103,6 +103,9 @@ export function kpis(data: SiteMetrics): Kpi[] {
   ];
 }
 
+/** Latency above this is drawn as slow; one constant to change. */
+const SLOW_MS = 1000;
+
 const zoom = [{ type: 'inside' }, { type: 'slider', height: 18 }];
 
 /** Shared skeleton for charts with one bucketed x axis. */
@@ -124,22 +127,49 @@ export function statusOption(data: SiteMetrics, filter: MetricsFilter = {}): ECh
   const keys = bucketKeys(data.range);
   const rows = data.routeStatus.filter((r) => !filter.route || r.route === filter.route);
   const buckets = [...new Set(rows.map((r) => r.bucket))].sort();
+  const total = seriesBy(keys, rows, (r) => r.n);
+  const errors = seriesBy(
+    keys,
+    rows.filter((r) => r.bucket === '5xx'),
+    (r) => r.n,
+  );
   return timeBase(data, {
     // Raw bucket keys ride along: Task 6's click handler reads them to map the x index back to `t`.
     keys,
-    series: buckets.map((bucket) => ({
-      name: bucket,
-      type: 'bar',
-      stack: 's',
-      itemStyle: { color: STATUS_COLORS[bucket] ?? '#7d6c60' },
-      data: seriesBy(
-        keys,
-        rows.filter((r) => r.bucket === bucket),
-        (r) => r.n,
-      ),
-    })),
+    yAxis: [
+      { type: 'value' },
+      { type: 'value', min: 0, max: 100, axisLabel: { formatter: '{value}%' } },
+    ],
+    series: [
+      ...buckets.map((bucket) => ({
+        name: bucket,
+        type: 'bar',
+        stack: 's',
+        itemStyle: { color: STATUS_COLORS[bucket] ?? '#7d6c60' },
+        data: seriesBy(
+          keys,
+          rows.filter((r) => r.bucket === bucket),
+          (r) => r.n,
+        ),
+      })),
+      {
+        name: 'Error rate',
+        type: 'line',
+        yAxisIndex: 1,
+        showSymbol: false,
+        itemStyle: { color: RED },
+        data: total.map((n, i) => (n ? Math.round((errors[i] / n) * 1000) / 10 : 0)),
+      },
+    ],
   });
 }
+
+const slowLine = {
+  symbol: 'none',
+  lineStyle: { type: 'dashed', color: RED },
+  label: { formatter: '1 s' },
+  data: [{ yAxis: SLOW_MS, name: '1 s' }],
+};
 
 /** p50/p99 overall, or one average-ms line for a single route. */
 export function latencyOption(data: SiteMetrics, filter: MetricsFilter = {}): EChartsCoreOption {
@@ -155,32 +185,50 @@ export function latencyOption(data: SiteMetrics, filter: MetricsFilter = {}): EC
           type: 'line',
           showSymbol: false,
           data: weighted.map((w, i) => (counts[i] ? Math.round(w / counts[i]) : 0)),
+          markLine: slowLine,
         },
       ],
     });
   }
+  const p50 = seriesBy(keys, data.latency, (r) => r.p50);
+  const p99 = seriesBy(keys, data.latency, (r) => r.p99);
   return timeBase(data, {
+    legend: { top: 0, data: ['p50 ms', 'p99 ms'] },
     series: [
+      // Invisible base plus the gap to p99, stacked, draws the p50-p99 band.
       {
-        name: 'p50 ms',
+        name: 'p50 base',
         type: 'line',
-        showSymbol: false,
-        smooth: true,
-        data: seriesBy(keys, data.latency, (r) => r.p50),
+        stack: 'band',
+        symbol: 'none',
+        lineStyle: { opacity: 0 },
+        tooltip: { show: false },
+        data: p50,
       },
+      {
+        name: 'p50-p99 band',
+        type: 'line',
+        stack: 'band',
+        symbol: 'none',
+        lineStyle: { opacity: 0 },
+        areaStyle: { opacity: 0.18 },
+        data: p99.map((v, i) => Math.max(0, v - p50[i])),
+      },
+      { name: 'p50 ms', type: 'line', showSymbol: false, smooth: true, data: p50 },
       {
         name: 'p99 ms',
         type: 'line',
         showSymbol: false,
         smooth: true,
-        data: seriesBy(keys, data.latency, (r) => r.p99),
+        data: p99,
+        markLine: slowLine,
       },
     ],
   });
 }
 
 /** Busiest routes as horizontal bars; the route name is the click target for the route filter. */
-export function routesOption(data: SiteMetrics): EChartsCoreOption {
+export function routesOption(data: SiteMetrics, compact = false): EChartsCoreOption {
   const rows = [...data.routes].reverse();
   return {
     tooltip: {
@@ -190,9 +238,14 @@ export function routesOption(data: SiteMetrics): EChartsCoreOption {
         return `${rows[i].route}<br/>${rows[i].n} calls, ${rows[i].avgMs} ms avg`;
       },
     },
-    grid: { left: 140, right: 16, top: 8, bottom: 8 },
+    // Compact (phone) keeps the plot wide: narrow label column, long routes end in an ellipsis.
+    grid: { left: compact ? 84 : 140, right: 16, top: 8, bottom: 8 },
     xAxis: { type: 'value' },
-    yAxis: { type: 'category', data: rows.map((r) => r.route) },
+    yAxis: {
+      type: 'category',
+      data: rows.map((r) => r.route),
+      axisLabel: { width: compact ? 76 : 132, overflow: 'truncate' },
+    },
     series: [{ type: 'bar', data: rows.map((r) => r.n) }],
   };
 }

@@ -109,14 +109,20 @@ function Panel({
 const GROUP = 'metrics';
 
 function Spark({ values }: { values: number[] }) {
-  const max = Math.max(1, ...values);
-  const step = values.length > 1 ? 100 / (values.length - 1) : 0;
-  const points = values.map(
-    (v, i) => `${(i * step).toFixed(1)},${(18 - (v / max) * 16).toFixed(1)}`,
-  );
+  // A single point is drawn as a flat segment so it stays visible.
+  const pts = values.length === 1 ? [values[0], values[0]] : values;
+  const max = Math.max(1, ...pts);
+  const step = pts.length > 1 ? 100 / (pts.length - 1) : 0;
+  const points = pts.map((v, i) => `${(i * step).toFixed(1)},${(18 - (v / max) * 16).toFixed(1)}`);
   return (
     <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="h-5 w-full" aria-hidden>
-      <polyline points={points.join(' ')} fill="none" stroke="#e8a060" strokeWidth="1.5" />
+      <polyline
+        points={points.join(' ')}
+        fill="none"
+        stroke="#e8a060"
+        strokeWidth="1.5"
+        vectorEffect="non-scaling-stroke"
+      />
     </svg>
   );
 }
@@ -232,15 +238,34 @@ function RoutesTable({
   );
 }
 
+/** True below the `sm` breakpoint; tracks resizes. */
+function useNarrow(): boolean {
+  const query = '(max-width: 639px)';
+  const [narrow, setNarrow] = useState(() => window.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return undefined;
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+
 function MetricsBoard({ data }: { data: SiteMetrics }) {
+  const narrow = useNarrow();
   const [filter, setFilter] = useState<MetricsFilter>({});
   const [bar, setBar] = useState<{ t: string; bucket: string } | null>(null);
   const keys = useMemo(() => bucketKeys(data.range), [data.range]);
+  // A new payload (range or target switch) invalidates the open drill-down.
+  useEffect(() => {
+    setBar(null);
+  }, [data]);
 
   const tiles = useMemo(() => kpis(data), [data]);
   const status = useMemo(() => statusOption(data, filter), [data, filter]);
   const latency = useMemo(() => latencyOption(data, filter), [data, filter]);
-  const routes = useMemo(() => routesOption(data), [data]);
+  const routes = useMemo(() => routesOption(data, narrow), [data, narrow]);
   const budget = useMemo(() => budgetOption(data, filter), [data, filter]);
   const sankey = useMemo(() => sankeyOption(data, filter), [data, filter]);
   const cron = useMemo(() => cronHeatmapOption(data), [data]);
@@ -252,7 +277,7 @@ function MetricsBoard({ data }: { data: SiteMetrics }) {
     (p: ECElementEvent) => {
       // Real clicks carry dataIndex (the label is formatted); the raw bucket key is looked up from it.
       const t = typeof p.dataIndex === 'number' ? keys[p.dataIndex] : p.name;
-      if (t && p.seriesName) setBar({ t, bucket: p.seriesName });
+      if (t && p.seriesName && p.seriesType === 'bar') setBar({ t, bucket: p.seriesName });
     },
     [keys],
   );
@@ -267,6 +292,19 @@ function MetricsBoard({ data }: { data: SiteMetrics }) {
   const err = data.errors;
   return (
     <div className="space-y-6">
+      {err.worker || err.previous ? (
+        <p className="staff-mono flex items-start gap-2 text-[11px] text-[#f07178]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0 break-words">
+            {[
+              err.worker && `Worker totals: ${err.worker}`,
+              err.previous && `Change vs previous: ${err.previous}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </p>
+      ) : null}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {tiles.map((k) => (
           <KpiTile key={k.key} kpi={k} />
@@ -284,7 +322,11 @@ function MetricsBoard({ data }: { data: SiteMetrics }) {
         </div>
       ) : null}
 
-      <Panel code="api.status" title="API responses by status" error={err.routeStatus}>
+      <Panel
+        code="api.status"
+        title="API responses by status"
+        error={err.routeStatus || err.requests}
+      >
         <EChart
           option={status}
           group={GROUP}
@@ -363,8 +405,8 @@ function MetricsBoard({ data }: { data: SiteMetrics }) {
         </Panel>
       </div>
 
-      <Panel code="cron.ticks" title="Cron jobs" error={err.cronTimeline}>
-        {data.cronTimeline.length || err.cronTimeline ? (
+      <Panel code="cron.ticks" title="Cron jobs" error={err.cronTimeline || err.crons}>
+        {data.cronTimeline.length || err.cronTimeline || err.crons ? (
           <EChart
             option={cron}
             height={Math.max(120, new Set(data.cronTimeline.map((r) => r.job)).size * 26 + 64)}

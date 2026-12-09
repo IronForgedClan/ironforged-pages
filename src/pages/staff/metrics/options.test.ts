@@ -152,7 +152,9 @@ describe('budget and traffic', () => {
 describe('options', () => {
   it('statusOption counts only the filtered route', () => {
     const total = (o: EChartsCoreOption) =>
-      series(o).reduce((s, x) => s + (x.data as number[]).reduce((a, b) => a + b, 0), 0);
+      series(o)
+        .filter((x) => x.type === 'bar')
+        .reduce((s, x) => s + (x.data as number[]).reduce((a, b) => a + b, 0), 0);
     expect(total(statusOption(withData(), {}))).toBe(17);
     expect(total(statusOption(withData(), { route: '/b' }))).toBe(7);
   });
@@ -161,6 +163,31 @@ describe('options', () => {
     const s = series(latencyOption(withData(), { route: '/b' }));
     expect(s).toHaveLength(1);
     expect((s[0].data as number[]).slice(-1)[0]).toBe(46);
+  });
+
+  it('status has a 5xx error-rate line on the second axis', () => {
+    const line = series(statusOption(withData(), {})).find((x) => x.name === 'Error rate');
+    expect(line?.type).toBe('line');
+    expect(line?.yAxisIndex).toBe(1);
+    // 2 of 17 requests are 5xx on the last day
+    expect((line?.data as number[]).slice(-1)[0]).toBeCloseTo(11.8, 1);
+    const b = series(statusOption(withData(), { route: '/b' })).find(
+      (x) => x.name === 'Error rate',
+    );
+    expect((b?.data as number[]).slice(-1)[0]).toBeCloseTo(28.6, 1);
+  });
+
+  it('latency draws a p50-p99 band and a 1 s threshold', () => {
+    const d = { ...withData(), latency: [{ t: day, p50: 100, p99: 400 }] };
+    const s = series(latencyOption(d, {}));
+    const band = s.find((x) => x.name === 'p50-p99 band');
+    expect((band?.data as number[]).slice(-1)[0]).toBe(300);
+    expect(band?.stack).toBeDefined();
+    expect(s.find((x) => x.stack === band?.stack && x !== band)?.data).toEqual(
+      s.find((x) => x.name === 'p50 ms')?.data as number[],
+    );
+    expect(JSON.stringify(s)).toContain('"yAxis":1000');
+    expect(JSON.stringify(s)).toContain('1 s');
   });
 
   it('sankey has one link per feature and service', () => {

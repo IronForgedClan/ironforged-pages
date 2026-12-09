@@ -47,7 +47,7 @@ const base: SiteMetrics = {
 const mockFetch = (body: SiteMetrics) =>
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => ({ ok: true, status: 200, json: async () => body })),
+    vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ...body }) })),
   );
 
 beforeEach(() => charts.clear());
@@ -65,7 +65,13 @@ describe('StaffMetricsPage', () => {
     mockFetch(base);
     render(<StaffMetricsPage />);
     await screen.findByLabelText('API responses by status');
-    act(() => charts.get('API responses by status')!.onClick!({ name: day, seriesName: '5xx' }));
+    act(() =>
+      charts.get('API responses by status')!.onClick!({
+        name: day,
+        seriesName: '5xx',
+        seriesType: 'bar',
+      }),
+    );
     const panel = screen.getByRole('region', { name: /5xx/ });
     expect(within(panel).getByText('/a')).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button', { name: /close/i }));
@@ -87,5 +93,41 @@ describe('StaffMetricsPage', () => {
     render(<StaffMetricsPage />);
     expect(await screen.findByText('status query failed')).toBeTruthy();
     expect(screen.getByLabelText('Busiest routes')).toBeTruthy();
+  });
+
+  it.each(['requests', 'crons', 'worker', 'previous'])('surfaces errors.%s', async (key) => {
+    mockFetch({ ...base, errors: { [key]: `${key} failed` } });
+    render(<StaffMetricsPage />);
+    expect(await screen.findByText(new RegExp(`${key} failed`))).toBeTruthy();
+  });
+
+  it('ignores clicks on the error-rate line', async () => {
+    mockFetch(base);
+    render(<StaffMetricsPage />);
+    await screen.findByLabelText('API responses by status');
+    act(() =>
+      charts.get('API responses by status')!.onClick!({
+        name: day,
+        seriesName: 'Error rate',
+        seriesType: 'line',
+      }),
+    );
+    expect(screen.queryByRole('region', { name: /Error rate/ })).toBeNull();
+  });
+
+  it('closes the drill-down when the range changes', async () => {
+    mockFetch(base);
+    render(<StaffMetricsPage />);
+    await screen.findByLabelText('API responses by status');
+    act(() =>
+      charts.get('API responses by status')!.onClick!({
+        name: day,
+        seriesName: '5xx',
+        seriesType: 'bar',
+      }),
+    );
+    expect(screen.getByRole('region', { name: /5xx/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '24h' }));
+    await vi.waitFor(() => expect(screen.queryByRole('region', { name: /5xx/ })).toBeNull());
   });
 });
