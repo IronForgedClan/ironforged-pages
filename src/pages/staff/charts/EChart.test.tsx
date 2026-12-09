@@ -2,10 +2,19 @@
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const chart = { setOption: vi.fn(), resize: vi.fn(), on: vi.fn(), off: vi.fn(), dispose: vi.fn(), group: '' };
+const chart = {
+  setOption: vi.fn(),
+  resize: vi.fn(),
+  on: vi.fn(),
+  off: vi.fn(),
+  dispose: vi.fn(),
+  group: '',
+};
 const init = vi.fn(() => chart);
 const connect = vi.fn();
-vi.mock('./echarts', () => ({ echarts: { init: (...a: unknown[]) => init(...(a as [])), connect: (g: string) => connect(g) } }));
+vi.mock('./echarts', () => ({
+  echarts: { init: (...a: unknown[]) => init(...(a as [])), connect: (g: string) => connect(g) },
+}));
 
 import { EChart } from './EChart';
 

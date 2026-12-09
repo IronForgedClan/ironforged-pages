@@ -34,16 +34,20 @@ const axis = {
   splitLine: { lineStyle: { color: 'rgba(92, 64, 55, 0.28)' } },
 };
 
-
 echarts.registerTheme('ironforged-staff', {
   color: Object.values(SERVICE_COLORS),
   backgroundColor: 'transparent',
+  // Staff dashboards redraw on every filter change; skip the tween so charts snap and stay readable.
   animation: false,
   textStyle: { fontFamily: MONO },
   categoryAxis: axis,
   valueAxis: axis,
   timeAxis: axis,
-  legend: { textStyle: { color: '#b9a89a', fontFamily: MONO, fontSize: 11, fontWeight: 700 }, itemWidth: 10, itemHeight: 10 },
+  legend: {
+    textStyle: { color: '#b9a89a', fontFamily: MONO, fontSize: 11, fontWeight: 700 },
+    itemWidth: 10,
+    itemHeight: 10,
+  },
   tooltip: {
     backgroundColor: '#12100e',
     borderColor: '#5c4037',
