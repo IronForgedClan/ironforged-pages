@@ -35,6 +35,7 @@ import {
   bucketLabel,
   seriesBy,
   whole,
+  emptyMetrics,
   type MetricsRange,
   type MetricsTarget,
   type SiteMetrics,
@@ -458,7 +459,8 @@ export function StaffMetricsPage() {
       );
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body?.error || `Failed to load metrics (${res.status}).`);
-      setData(body as SiteMetrics);
+      const empty = emptyMetrics(range, target);
+      setData({ ...empty, ...body, previous: { ...empty.previous, ...body.previous } });
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Failed to load metrics.');
     } finally {
@@ -507,7 +509,7 @@ export function StaffMetricsPage() {
         {data ? (
           <span>
             {data.cached ? 'Cached' : 'Fresh'} · {new Date(data.generatedAt).toLocaleString()} ·
-            refreshes every 10 min
+            cached up to 10 min
           </span>
         ) : null}
         <button

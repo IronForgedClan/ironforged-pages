@@ -44,10 +44,10 @@ const base: SiteMetrics = {
   errors: {},
 };
 
-const mockFetch = (body: SiteMetrics) =>
+const mockFetch = (body: unknown) =>
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ...body }) })),
+    vi.fn(async () => ({ ok: true, status: 200, json: async () => body })),
   );
 
 beforeEach(() => charts.clear());
@@ -59,6 +59,22 @@ describe('StaffMetricsPage', () => {
     render(<StaffMetricsPage />);
     const change = await screen.findByText('+100%');
     expect(within(change.closest('div') as HTMLElement).getByText('Requests')).toBeTruthy();
+  });
+
+  it('renders a 1.17-shaped payload that lacks the newer fields', async () => {
+    const old: Partial<SiteMetrics> = { ...base };
+    delete old.routeStatus;
+    delete old.cronTimeline;
+    delete old.previous;
+    mockFetch(old);
+    render(<StaffMetricsPage />);
+    expect(await screen.findByLabelText('API responses by status')).toBeTruthy();
+  });
+
+  it('renders when the API answers {configured:false}', async () => {
+    mockFetch({ configured: false });
+    render(<StaffMetricsPage />);
+    expect(await screen.findByLabelText('API responses by status')).toBeTruthy();
   });
 
   it('opens the drill-down for a clicked status bar and closes it', async () => {

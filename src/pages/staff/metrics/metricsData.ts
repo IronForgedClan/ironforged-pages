@@ -1,5 +1,4 @@
 /** Shapes and helpers for GET /admin/devops/metrics, used by the Web Admin metrics page. */
-import type Chart from 'chart.js/auto';
 
 export type MetricsRange = '24h' | '7d' | '30d';
 export type MetricsTarget = 'prod' | 'staging';
@@ -68,20 +67,21 @@ export type SiteMetrics = {
 
 /**
  * Every bucket key in the range, oldest first, matching the API's keys
- * (`YYYY-MM-DDTHH` hourly, `YYYY-MM-DD` daily, UTC), so gaps draw as zero.
+ * (`YYYY-MM-DDTHH` hourly, `YYYY-MM-DD` daily, UTC), so gaps draw as zero. The API window is
+ * `NOW() - range`, so it starts inside a bucket: N+1 keys, the oldest one partial.
  */
 export function bucketKeys(range: MetricsRange, now = new Date()): string[] {
   if (range === '24h') {
     const keys: string[] = [];
-    const start = new Date(now.getTime() - 23 * 3600e3);
-    for (let i = 0; i < 24; i += 1) {
+    const start = new Date(now.getTime() - 24 * 3600e3);
+    for (let i = 0; i < 25; i += 1) {
       keys.push(new Date(start.getTime() + i * 3600e3).toISOString().slice(0, 13));
     }
     return keys;
   }
   const days = range === '7d' ? 7 : 30;
   const keys: string[] = [];
-  for (let i = days - 1; i >= 0; i -= 1) {
+  for (let i = days; i >= 0; i -= 1) {
     keys.push(new Date(now.getTime() - i * 864e5).toISOString().slice(0, 10));
   }
   return keys;
@@ -108,10 +108,6 @@ export function seriesBy<T extends { t: string }>(
   return keys.map((key) => totals.get(key) ?? 0);
 }
 
-export const compact = new Intl.NumberFormat(undefined, {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
 export const whole = new Intl.NumberFormat();
 
 /** Colours per outbound service, stable across charts. */
@@ -130,26 +126,36 @@ export function serviceColor(service: string): string {
   return SERVICE_COLORS[service] ?? '#7d6c60';
 }
 
-/**
- * Daily average calls for a service, for comparing with its daily budget. Averages over the
- * days that have any recorded calls, so a range that predates counting is not diluted.
- * Hourly ranges sum the 24 buckets (one day).
- */
-export function dailyCalls(data: SiteMetrics, service: string): number {
-  const total = data.external.filter((r) => r.service === service).reduce((sum, r) => sum + r.n, 0);
-  if (data.bucket === 'hour') return total;
-  const days = new Set(data.external.map((r) => r.t)).size;
-  return total / Math.max(1, days);
-}
-
-/** Vertical gradient fill for a line dataset. */
-export function fadeFill(rgb: string) {
-  return (context: { chart: Chart }) => {
-    const { ctx, chartArea } = context.chart;
-    if (!chartArea) return `rgba(${rgb}, 0.12)`;
-    const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-    gradient.addColorStop(0, `rgba(${rgb}, 0.32)`);
-    gradient.addColorStop(1, `rgba(${rgb}, 0.02)`);
-    return gradient;
+/** What the page needs from a payload; an older API or `{configured:false}` fills in from this. */
+export function emptyMetrics(range: MetricsRange, target: MetricsTarget): SiteMetrics {
+  return {
+    generatedAt: new Date(0).toISOString(),
+    range,
+    target,
+    bucket: range === '24h' ? 'hour' : 'day',
+    script: '',
+    zone: '',
+    budgets: {},
+    site: [],
+    worker: [],
+    d1: [],
+    external: [],
+    externalFeatures: [],
+    requests: [],
+    latency: [],
+    routes: [],
+    crons: [],
+    routeStatus: [],
+    cronTimeline: [],
+    previous: {
+      requests: 0,
+      errors: 0,
+      p99: 0,
+      visitors: 0,
+      pageViews: 0,
+      external: 0,
+      limited: 0,
+    },
+    errors: {},
   };
 }

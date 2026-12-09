@@ -185,12 +185,16 @@ export function latencyOption(data: SiteMetrics, filter: MetricsFilter = {}): EC
           name: `${filter.route} avg ms`,
           type: 'line',
           showSymbol: false,
-          data: weighted.map((w, i) => (counts[i] ? Math.round(w / counts[i]) : 0)),
+          connectNulls: false,
+          data: weighted.map((w, i) => (counts[i] ? Math.round(w / counts[i]) : null)),
           markLine: slowLine,
         },
       ],
     });
   }
+  const sampled = new Set(data.latency.map((r) => r.t));
+  // Hours with no samples are gaps, not 0 ms.
+  const gapped = (xs: number[]) => xs.map((v, i) => (sampled.has(keys[i]) ? v : null));
   const p50 = seriesBy(keys, data.latency, (r) => r.p50);
   const p99 = seriesBy(keys, data.latency, (r) => r.p99);
   return timeBase(data, {
@@ -204,7 +208,7 @@ export function latencyOption(data: SiteMetrics, filter: MetricsFilter = {}): EC
         symbol: 'none',
         lineStyle: { opacity: 0 },
         tooltip: { show: false },
-        data: p50,
+        data: gapped(p50),
       },
       {
         name: 'p50-p99 band',
@@ -213,15 +217,16 @@ export function latencyOption(data: SiteMetrics, filter: MetricsFilter = {}): EC
         symbol: 'none',
         lineStyle: { opacity: 0 },
         areaStyle: { opacity: 0.18 },
-        data: p99.map((v, i) => Math.max(0, v - p50[i])),
+        tooltip: { show: false }, // the gap p99-p50 is not a latency
+        data: gapped(p99.map((v, i) => Math.max(0, v - p50[i]))),
       },
-      { name: 'p50 ms', type: 'line', showSymbol: false, smooth: true, data: p50 },
+      { name: 'p50 ms', type: 'line', showSymbol: false, smooth: true, data: gapped(p50) },
       {
         name: 'p99 ms',
         type: 'line',
         showSymbol: false,
         smooth: true,
-        data: p99,
+        data: gapped(p99),
         markLine: slowLine,
       },
     ],
@@ -426,7 +431,7 @@ export function drilldown(
 }
 
 /** Tiny axis-less p50 latency line for a health row (24 hourly values, oldest first). */
-export function latencySparkOption(values: number[]): EChartsCoreOption {
+export function latencySparkOption(values: Array<number | null>): EChartsCoreOption {
   return {
     animation: false,
     grid: { left: 4, right: 8, top: 4, bottom: 4 },

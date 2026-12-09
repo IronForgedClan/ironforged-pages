@@ -64,7 +64,10 @@ const board = {
 
 const HOUR = 3600e3;
 const cells = (statuses: string[]) =>
-  statuses.map((status, i) => ({ t: new Date(Date.UTC(2026, 11, 8, i)).toISOString(), status }));
+  statuses.map((status, i) => ({
+    t: new Date(Date.UTC(2026, 11, 8, i)).toISOString().slice(0, 13),
+    status,
+  }));
 const day = Array.from({ length: 24 }, (_, i) => (i === 3 ? 'down' : i === 10 ? 'degraded' : 'ok'));
 
 const respond = (status: number, body: unknown) =>
@@ -101,6 +104,22 @@ describe('StaffHealthPage', () => {
     expect((await screen.findByRole('status')).textContent).toMatch(/Everything is up/);
   });
 
+  it('does not claim everything is up when there are no services', async () => {
+    respond(200, { ...board, rows: [] });
+    render(<StaffHealthPage />);
+    const text = (await screen.findByRole('status')).textContent;
+    expect(text).toMatch(/No services reported/);
+    expect(text).not.toMatch(/Everything is up/);
+  });
+
+  it('does not claim everything is up when every row is idle', async () => {
+    respond(200, { ...board, rows: board.rows.map((r) => ({ ...r, status: 'idle' })) });
+    render(<StaffHealthPage />);
+    const text = (await screen.findByRole('status')).textContent;
+    expect(text).toMatch(/Nothing running right now/);
+    expect(text).not.toMatch(/Everything is up/);
+  });
+
   it('shows the error when the board cannot load', async () => {
     respond(403, { error: 'Forbidden' });
     render(<StaffHealthPage />);
@@ -120,6 +139,7 @@ describe('StaffHealthPage', () => {
     expect(strip[10].className).toMatch(/e8a060/);
     expect(strip[0].className).toMatch(/3dba7a/);
     expect(strip[3].getAttribute('title')).toMatch(/Down/);
+    expect(strip[3].getAttribute('title')).toMatch(/^\d\d:\d\d · Down$/);
     const dev = screen.getByRole('listitem', { name: /Iron Forged API dev/ });
     expect(within(dev).queryAllByTestId('history-cell')).toHaveLength(0);
     expect(charts.get('Iron Forged API live latency, last 24 hours')).toBeTruthy();
@@ -204,6 +224,15 @@ describe('StaffHealthPage', () => {
     });
     render(<StaffHealthPage />);
     expect(await screen.findByLabelText('Last 24 hours: all up')).toBeTruthy();
+  });
+
+  it('summarises a strip of idle hours as no activity', async () => {
+    respond(200, {
+      ...board,
+      rows: [{ ...board.rows[0], history: cells(Array(24).fill('idle')) }],
+    });
+    render(<StaffHealthPage />);
+    expect(await screen.findByLabelText('Last 24 hours: no activity')).toBeTruthy();
   });
 
   it('selects an hour on click and moves with arrow keys', async () => {

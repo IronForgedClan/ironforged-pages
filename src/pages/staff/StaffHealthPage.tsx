@@ -25,7 +25,7 @@ type HealthRow = {
   detail?: string;
   latencyMs?: number;
   history?: Array<{ t: string; status: HealthStatus }>;
-  spark?: number[];
+  spark?: Array<number | null>;
   lastRunAt?: string;
   nextDueAt?: string;
 };
@@ -59,7 +59,7 @@ function relative(iso: string, now = Date.now()): string {
   return diff < 0 ? `${span} ago` : `in ${span}`;
 }
 
-/** "Last 24 hours: 3 hours down, 1 degraded" or "all up" (idle hours are not news). */
+/** "Last 24 hours: 3 hours down, 1 degraded", "all up", or "no activity" (idle hours are not news). */
 function stripSummary(history: NonNullable<HealthRow['history']>): string {
   const count = (st: HealthStatus) => history.filter((h) => h.status === st).length;
   const down = count('down');
@@ -68,7 +68,8 @@ function stripSummary(history: NonNullable<HealthRow['history']>): string {
     down ? `${down} hour${down === 1 ? '' : 's'} down` : '',
     degraded ? `${degraded} degraded` : '',
   ].filter(Boolean);
-  return `Last 24 hours: ${parts.length ? parts.join(', ') : 'all up'}`;
+  const quiet = history.every((h) => h.status === 'idle') ? 'no activity' : 'all up';
+  return `Last 24 hours: ${parts.length ? parts.join(', ') : quiet}`;
 }
 
 /**
@@ -84,7 +85,7 @@ function Strip({ history }: { history: NonNullable<HealthRow['history']> }) {
     cellRefs.current[next]?.focus();
   };
   const hourText = (h: (typeof history)[number]) =>
-    `${new Date(h.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })} · ${STATUS[h.status].word}`;
+    `${new Date(`${h.t}:00:00Z`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })} · ${STATUS[h.status].word}`;
   return (
     <div className="min-w-0">
       <div
@@ -194,7 +195,11 @@ export function StaffHealthPage() {
       {board ? (
         <>
           <div role="status" className="staff-sheet p-4">
-            {attention.length === 0 ? (
+            {board.rows.length === 0 ? (
+              <p className={`${staffSurface.title} text-xl`}>No services reported</p>
+            ) : attention.length === 0 && board.rows.every((r) => r.status === 'idle') ? (
+              <p className={`${staffSurface.title} text-xl`}>Nothing running right now</p>
+            ) : attention.length === 0 ? (
               <p className={`${staffSurface.title} text-xl text-[#3dba7a]`}>Everything is up</p>
             ) : (
               <>

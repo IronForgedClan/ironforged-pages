@@ -74,6 +74,22 @@ describe('kpis', () => {
   });
 });
 
+describe('bucketKeys', () => {
+  it('includes the partial oldest bucket (N+1) so totals cover the whole API window', () => {
+    expect(bucketKeys('24h')).toHaveLength(25);
+    expect(bucketKeys('7d')).toHaveLength(8);
+    expect(bucketKeys('30d')).toHaveLength(31);
+  });
+
+  it('counts rows in the oldest partial bucket toward the KPI total', () => {
+    const d = empty();
+    // The API window is NOW() - 7 days, so its oldest (partial) day is 7 days back.
+    const oldest = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+    d.requests = [{ t: oldest, bucket: '2xx', n: 40 }];
+    expect(kpis(d).find((x) => x.key === 'requests')?.value).toBe('40');
+  });
+});
+
 describe('kpis sources', () => {
   it('uses the untruncated requests series, not routeStatus, for totals', () => {
     const d = withData(); // routeStatus is truncated: 17 requests, 2 errors
@@ -190,6 +206,20 @@ describe('options', () => {
     expect(JSON.stringify(s)).toContain('1 s');
   });
 
+  it('latency leaves hours with no samples null, not 0 ms', () => {
+    const d = { ...withData(), latency: [{ t: day, p50: 100, p99: 400 }] };
+    const p50 = series(latencyOption(d, {})).find((x) => x.name === 'p50 ms')?.data as unknown[];
+    expect(p50[0]).toBeNull();
+    expect(p50.slice(-1)[0]).toBe(100);
+    const route = series(latencyOption(d, { route: '/zzz' }))[0].data as unknown[];
+    expect(route.every((v) => v === null)).toBe(true);
+  });
+
+  it('hides the p50-p99 band from the tooltip', () => {
+    const band = series(latencyOption(withData(), {})).find((x) => x.name === 'p50-p99 band');
+    expect(band?.tooltip).toEqual({ show: false });
+  });
+
   it('sankey has one link per feature and service', () => {
     const s = series(sankeyOption(withData(), {}))[0];
     const links = s.links as Array<{ source: string; target: string; value: number }>;
@@ -225,6 +255,6 @@ describe('options', () => {
       trafficOption(d),
       kpis(d),
     ];
-    expect(JSON.stringify(all)).not.toMatch(/NaN|null|Infinity/);
+    expect(JSON.stringify(all)).not.toMatch(/NaN|Infinity/);
   });
 });
