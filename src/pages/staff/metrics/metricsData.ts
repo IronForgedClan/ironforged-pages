@@ -12,6 +12,8 @@ export type SiteMetrics = {
   script: string;
   zone: string;
   cached?: boolean;
+  /** Whole-window p99 ms for `range`, comparable with `previous.p99`. */
+  p99Window?: number;
   budgets: Record<string, number>;
   site: Array<{
     t: string;

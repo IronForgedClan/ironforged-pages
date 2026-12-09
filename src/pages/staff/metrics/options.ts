@@ -34,8 +34,13 @@ function changeText(current: number, previous: number): string {
 /** Headline tiles: totals for the range, change against `previous`, and a per-bucket sparkline. */
 export function kpis(data: SiteMetrics): Kpi[] {
   const keys = bucketKeys(data.range);
-  const requests = seriesBy(keys, data.worker, (r) => r.requests);
-  const errors = seriesBy(keys, data.worker, (r) => r.errors);
+  // Same source as `previous` (Analytics Engine request rows; errors are 5xx only).
+  const requests = seriesBy(keys, data.routeStatus, (r) => r.n);
+  const errors = seriesBy(
+    keys,
+    data.routeStatus.filter((r) => r.bucket === '5xx'),
+    (r) => r.n,
+  );
   const rate = requests.map((n, i) => (n ? (errors[i] / n) * 100 : 0));
   const p99 = seriesBy(keys, data.latency, (r) => r.p99);
   const visitors = seriesBy(keys, data.site, (r) => r.uniques);
@@ -49,7 +54,9 @@ export function kpis(data: SiteMetrics): Kpi[] {
   const rateNow = reqTotal ? (sum(errors) / reqTotal) * 100 : 0;
   const prev = data.previous;
   const ratePrev = prev.requests ? (prev.errors / prev.requests) * 100 : 0;
-  const p99Now = Math.max(0, ...p99);
+  // Per-bucket p99s can't be compared with the whole-window previous p99, so no change without p99Window.
+  const p99Now = data.p99Window ?? Math.max(0, ...p99);
+  const p99Change = data.p99Window === undefined ? '—' : changeText(p99Now, prev.p99);
   return [
     {
       key: 'requests',
@@ -69,7 +76,7 @@ export function kpis(data: SiteMetrics): Kpi[] {
       key: 'p99',
       label: 'p99 latency',
       value: `${fmt(p99Now)} ms`,
-      change: changeText(p99Now, prev.p99),
+      change: p99Change,
       spark: p99,
     },
     {
@@ -118,7 +125,7 @@ export function statusOption(data: SiteMetrics, filter: MetricsFilter = {}): ECh
   const rows = data.routeStatus.filter((r) => !filter.route || r.route === filter.route);
   const buckets = [...new Set(rows.map((r) => r.bucket))].sort();
   return timeBase(data, {
-    // Raw bucket keys ride along so a click can map the x index back to `t`.
+    // Raw bucket keys ride along: Task 6's click handler reads them to map the x index back to `t`.
     keys,
     series: buckets.map((bucket) => ({
       name: bucket,

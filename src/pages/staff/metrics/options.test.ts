@@ -62,7 +62,7 @@ const series = (o: EChartsCoreOption) => o.series as Array<Record<string, unknow
 describe('kpis', () => {
   const change = (cur: number, prev: number) => {
     const d = empty();
-    d.worker = [{ t: day, requests: cur, errors: 0, subrequests: 0, cpuP50: 0, cpuP99: 0 }];
+    d.routeStatus = [{ t: day, route: '/a', bucket: '2xx', n: cur, avgMs: 1 }];
     d.previous.requests = prev;
     return kpis(d).find((k) => k.key === 'requests')?.change;
   };
@@ -71,6 +71,60 @@ describe('kpis', () => {
     expect(change(80, 100)).toBe('-20%');
     expect(change(0, 0)).toBe('—');
     expect(change(5, 0)).toBe('new');
+  });
+});
+
+describe('kpis sources', () => {
+  it('compares routeStatus requests and 5xx errors with previous', () => {
+    const d = withData();
+    // current: 17 requests, 2 errors (11.76%); previous 17 requests, 1 error (5.88%)
+    d.previous.requests = 17;
+    d.previous.errors = 1;
+    const k = kpis(d);
+    expect(k.find((x) => x.key === 'requests')?.change).toBe('0%');
+    expect(k.find((x) => x.key === 'errorRate')?.change).toBe('+100%');
+  });
+
+  it('p99 uses p99Window, else shows no change', () => {
+    const d = withData();
+    d.latency = [{ t: day, p50: 1, p99: 300 }];
+    d.previous.p99 = 100;
+    expect(kpis(d).find((x) => x.key === 'p99')?.change).toBe('—');
+    expect(kpis(d).find((x) => x.key === 'p99')?.value).toContain('300');
+    d.p99Window = 200;
+    const p = kpis(d).find((x) => x.key === 'p99');
+    expect(p?.value).toContain('200');
+    expect(p?.change).toBe('+100%');
+  });
+});
+
+describe('budget and traffic', () => {
+  const ext = (): SiteMetrics => ({
+    ...withData(),
+    external: [
+      { t: day, service: 'WOM', bucket: '2xx', n: 7 },
+      { t: day, service: 'Google', bucket: '2xx', n: 3 },
+    ],
+    budgets: { WOM: 240, Google: 50 },
+  });
+  const mark = (s: Record<string, unknown>) =>
+    (s.markLine as { data: Array<{ yAxis: number }> }).data[0].yAxis;
+
+  it('draws the budget markLine, /24 when hourly, and honours the service filter', () => {
+    const daily = series(budgetOption(ext(), {}));
+    expect(daily.map((s) => s.name)).toEqual(['Google', 'WOM']);
+    expect(mark(daily[1])).toBe(240);
+    const hourly = series(budgetOption({ ...ext(), bucket: 'hour' }, { service: 'WOM' }));
+    expect(hourly).toHaveLength(1);
+    expect(mark(hourly[0])).toBe(10);
+  });
+
+  it('traffic has visitors, page views and cache hit %', () => {
+    const d = withData();
+    d.site = [{ t: day, requests: 10, pageViews: 6, cached: 5, threats: 0, uniques: 4 }];
+    const s = series(trafficOption(d));
+    expect(s.map((x) => x.name)).toEqual(['visitors', 'page views', 'cache hit %']);
+    expect((s[2].data as number[]).slice(-1)[0]).toBe(50);
   });
 });
 
