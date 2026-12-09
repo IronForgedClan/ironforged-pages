@@ -87,7 +87,11 @@ function Strip({ history }: { history: NonNullable<HealthRow['history']> }) {
     `${new Date(h.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })} · ${STATUS[h.status].word}`;
   return (
     <div className="min-w-0">
-      <div className="flex min-w-0 gap-px" role="group" aria-label={stripSummary(history)}>
+      <div
+        className="grid min-w-0 grid-cols-8 gap-px sm:flex"
+        role="group"
+        aria-label={stripSummary(history)}
+      >
         {history.map((h, i) => (
           <button
             key={h.t}
@@ -98,17 +102,17 @@ function Strip({ history }: { history: NonNullable<HealthRow['history']> }) {
             data-testid="history-cell"
             title={hourText(h)}
             aria-label={hourText(h)}
-            aria-pressed={sel === i}
+            aria-current={sel === i ? 'true' : undefined}
             tabIndex={(sel ?? history.length - 1) === i ? 0 : -1}
             onClick={() => setSel(i)}
             onKeyDown={(e) => {
-              const from = sel ?? i;
+              const from = sel ?? history.length - 1;
               if (e.key === 'ArrowRight') pick(from + 1);
               else if (e.key === 'ArrowLeft') pick(from - 1);
               else return;
               e.preventDefault();
             }}
-            className={`h-8 min-w-0 flex-1 ${STATUS[h.status].dot} ${sel === i ? 'outline outline-2 outline-[var(--if-text)]' : 'opacity-80'}`}
+            className={`h-8 min-w-0 sm:flex-1 ${STATUS[h.status].dot} ${sel === i ? 'outline outline-2 outline-[var(--if-text)]' : 'opacity-80'}`}
           />
         ))}
       </div>

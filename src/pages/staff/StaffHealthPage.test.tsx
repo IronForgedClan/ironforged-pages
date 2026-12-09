@@ -215,7 +215,25 @@ describe('StaffHealthPage', () => {
     expect(within(row).getByTestId('history-readout').textContent).toMatch(/\d\d:00 · Down/);
     fireEvent.keyDown(strip[3], { key: 'ArrowRight' });
     expect(within(row).getByTestId('history-readout').textContent).toMatch(/· Up/);
-    expect(strip[4].getAttribute('aria-pressed')).toBe('true');
+    expect(strip[4].getAttribute('aria-current')).toBe('true');
+    expect(strip[4].getAttribute('aria-pressed')).toBeNull();
+  });
+
+  it('lays the strip out as 3x8 on phones and one row from sm up', async () => {
+    respond(200, { ...board, rows: [{ ...board.rows[0], history: cells(day) }] });
+    render(<StaffHealthPage />);
+    const group = (await screen.findAllByTestId('history-cell'))[0].parentElement as HTMLElement;
+    expect(group.className.split(' ')).toEqual(
+      expect.arrayContaining(['grid', 'grid-cols-8', 'sm:flex']),
+    );
+  });
+
+  it('starts arrow navigation from the newest hour when nothing is selected', async () => {
+    respond(200, { ...board, rows: [{ ...board.rows[0], history: cells(day) }] });
+    render(<StaffHealthPage />);
+    const strip = await screen.findAllByTestId('history-cell');
+    fireEvent.keyDown(strip[23], { key: 'ArrowLeft' });
+    expect(strip[22].getAttribute('aria-current')).toBe('true');
   });
 
   it('notes version drift only when staging is ahead', async () => {
