@@ -23,15 +23,24 @@ function apply(value: string) {
   window.location.reload();
 }
 
+/** Rank-picker value for "my own view": Apply clears the preview instead of writing one. */
+const ME = 'me';
+
 function BuildTab({ options }: { options: PreviewOptions | null }) {
-  const [rank, setRank] = useState('logged-out');
+  const { user } = useAuth();
+  const [rank, setRank] = useState(ME);
   const [team, setTeam] = useState('');
   const [teams, setTeams] = useState<string[]>([]);
-  const loggedOut = rank === 'logged-out';
+  const noRank = rank === ME || rank === 'logged-out';
 
-  const submit = () =>
+  const submit = () => {
+    if (rank === ME) {
+      clearPreviewAs();
+      window.location.reload();
+      return;
+    }
     apply(
-      loggedOut
+      rank === 'logged-out'
         ? 'logged-out'
         : `rank:${rank}${team ? `;team=${team}` : ''}${PREVIEW_TEAMS.filter((t) =>
             teams.includes(t.flag),
@@ -39,6 +48,7 @@ function BuildTab({ options }: { options: PreviewOptions | null }) {
             .map((t) => `;${t.flag}`)
             .join('')}`,
     );
+  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -50,6 +60,7 @@ function BuildTab({ options }: { options: PreviewOptions | null }) {
           value={rank}
           onChange={(e) => setRank(e.target.value)}
         >
+          <option value={ME}>Me ({user?.rsn ?? user?.username ?? 'no preview'})</option>
           <option value="logged-out">Logged out</option>
           {options?.ranks.map((r) => (
             <option key={r.id} value={r.id}>
@@ -63,7 +74,7 @@ function BuildTab({ options }: { options: PreviewOptions | null }) {
         <select
           aria-label="Team"
           className={field}
-          disabled={loggedOut}
+          disabled={noRank}
           value={team}
           onChange={(e) => setTeam(e.target.value)}
         >
@@ -84,7 +95,7 @@ function BuildTab({ options }: { options: PreviewOptions | null }) {
             <input
               type="checkbox"
               aria-label={t.label}
-              disabled={loggedOut}
+              disabled={noRank}
               checked={teams.includes(t.flag)}
               onChange={(e) =>
                 setTeams((cur) =>

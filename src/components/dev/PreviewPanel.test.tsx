@@ -65,6 +65,30 @@ describe('PreviewPanel', () => {
     expect(reload).toHaveBeenCalled();
   });
 
+  it('defaults the Rank picker to the admin themself', async () => {
+    mockUseAuth.mockReturnValue({ isSuperAdmin: true, preview: null, user: { rsn: 'Yume' } });
+    render(<PreviewPanel />);
+    fireEvent.click(screen.getByRole('button', { name: /preview as/i }));
+    await screen.findByRole('option', { name: 'Admiral' });
+    const rank = screen.getByLabelText('Rank') as HTMLSelectElement;
+    expect(rank.selectedOptions[0].textContent).toBe('Me (Yume)');
+    expect((screen.getByLabelText('Team') as HTMLSelectElement).disabled).toBe(true);
+  });
+
+  it('Apply on Me clears an active preview', async () => {
+    writePreviewAs('logged-out');
+    mockUseAuth.mockReturnValue({
+      isSuperAdmin: false,
+      preview: { as: 'logged-out' },
+      user: null,
+    });
+    render(<PreviewPanel />);
+    fireEvent.click(screen.getByRole('button', { name: /preview as/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(readPreviewAs()).toBeNull();
+    expect(reload).toHaveBeenCalled();
+  });
+
   it('writes every team flag in table order when all are ticked', async () => {
     mockUseAuth.mockReturnValue({ isSuperAdmin: true, preview: null, user: null });
     render(<PreviewPanel />);
