@@ -71,6 +71,7 @@ export function StaffApiClientsPage() {
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
     setBusy(true);
     try {
       const res = await fetch(`${API_URLS.API}/admin/api-clients`, {
@@ -94,6 +95,7 @@ export function StaffApiClientsPage() {
   };
 
   const revoke = async (id: string) => {
+    setError(null);
     setBusy(true);
     try {
       const res = await fetch(`${API_URLS.API}/admin/api-clients/${encodeURIComponent(id)}`, {
@@ -101,9 +103,11 @@ export function StaffApiClientsPage() {
         credentials: 'include',
         headers: authHeaders(),
       });
-      if (!res.ok) throw await failure(res, 'Could not revoke the client');
+      if (res.status !== 404 && !res.ok) throw await failure(res, 'Could not revoke the client');
       setConfirming(null);
       await load();
+      // After load(), which clears the error; 404 means another admin got there first.
+      if (res.status === 404) setError('Already revoked.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not revoke the client.');
     } finally {
@@ -113,6 +117,7 @@ export function StaffApiClientsPage() {
 
   const copy = async () => {
     if (!newKey) return;
+    setError(null);
     try {
       await navigator.clipboard.writeText(newKey.key);
       setCopied(true);

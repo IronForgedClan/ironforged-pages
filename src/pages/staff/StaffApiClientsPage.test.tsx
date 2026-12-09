@@ -97,6 +97,26 @@ describe('StaffApiClientsPage', () => {
   });
 });
 
+describe('StaffApiClientsPage revoke conflicts', () => {
+  it('on 404 clears the confirm row, reloads the list and says so', async () => {
+    let listCalls = 0;
+    stub((_url, init) => {
+      if (init?.method === 'DELETE') return reply(404, { error: 'Not found' });
+      listCalls += 1;
+      return reply(200, {
+        clients: [listCalls > 1 ? { ...active, revoked_at: '2026-12-08T10:00:00Z' } : active],
+      });
+    });
+    render(<StaffApiClientsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke Discord bot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke Discord bot' }));
+    expect(await screen.findByText('Already revoked.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Confirm revoke/ })).toBeNull();
+    expect(listCalls).toBe(2);
+    expect(screen.getByText(/Revoked Dec/)).toBeTruthy();
+  });
+});
+
 describe('API clients nav', () => {
   it('is listed under Web Admin behind a super_admin-only key', () => {
     const web = STAFF_NAV_SECTIONS.find((s) => s.key === 'web-admin')!;
