@@ -67,6 +67,18 @@ describe('StaffApiClientsPage', () => {
     expect(JSON.parse(post[1]!.body as string)).toEqual({ name: 'New', scopes: ['events:read'] });
   });
 
+  it('shows a plain message when the name is already taken (409)', async () => {
+    stub((_url, init) =>
+      init?.method === 'POST' ? reply(409, { error: 'x' }) : reply(200, { clients: [] }),
+    );
+    render(<StaffApiClientsPage />);
+    await screen.findByText(/No API clients yet/);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Dup' } });
+    fireEvent.click(screen.getByLabelText('events:read'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create client' }));
+    expect(await screen.findByText('A client with that name already exists.')).toBeTruthy();
+  });
+
   it('keeps Create disabled until a name and a scope are set', async () => {
     stub(() => reply(200, { clients: [] }));
     render(<StaffApiClientsPage />);
@@ -110,10 +122,24 @@ describe('StaffApiClientsPage revoke conflicts', () => {
     render(<StaffApiClientsPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Revoke Discord bot' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke Discord bot' }));
-    expect(await screen.findByText('Already revoked.')).toBeTruthy();
+    expect(await screen.findByText('Client not found or already revoked.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Confirm revoke/ })).toBeNull();
     expect(listCalls).toBe(2);
-    expect(screen.getByText(/Revoked Dec/)).toBeTruthy();
+    expect(screen.getByText(/Revoked/)).toBeTruthy();
+  });
+
+  it('on 404 with a failing reload keeps the reload error', async () => {
+    let listCalls = 0;
+    stub((_url, init) => {
+      if (init?.method === 'DELETE') return reply(404, { error: 'Not found' });
+      listCalls += 1;
+      return listCalls > 1 ? reply(500, { error: 'List down' }) : reply(200, { clients: [active] });
+    });
+    render(<StaffApiClientsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke Discord bot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke Discord bot' }));
+    await screen.findByRole('alert');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('List down'));
   });
 });
 

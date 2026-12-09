@@ -51,6 +51,7 @@ export function StaffApiClientsPage() {
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
 
+  /** @returns Whether the list loaded; on failure the error banner already says why. */
   const load = useCallback(async () => {
     try {
       const res = await fetch(`${API_URLS.API}/admin/api-clients`, {
@@ -60,8 +61,10 @@ export function StaffApiClientsPage() {
       if (!res.ok) throw await failure(res, 'Could not load API clients');
       setClients((await res.json()).clients as ApiClient[]);
       setError(null);
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load API clients.');
+      return false;
     }
   }, []);
 
@@ -80,6 +83,7 @@ export function StaffApiClientsPage() {
         headers: jsonAuthHeaders(),
         body: JSON.stringify({ name: name.trim(), scopes: picked }),
       });
+      if (res.status === 409) throw new Error('A client with that name already exists.');
       if (!res.ok) throw await failure(res, 'Could not create the client');
       const body = await res.json();
       setNewKey({ name: body.client.name, key: body.key });
@@ -105,9 +109,10 @@ export function StaffApiClientsPage() {
       });
       if (res.status !== 404 && !res.ok) throw await failure(res, 'Could not revoke the client');
       setConfirming(null);
-      await load();
-      // After load(), which clears the error; 404 means another admin got there first.
-      if (res.status === 404) setError('Already revoked.');
+      const loaded = await load();
+      // After load(), which clears the error; 404 means another admin got there first. A failed
+      // reload keeps its own error.
+      if (res.status === 404 && loaded) setError('Client not found or already revoked.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not revoke the client.');
     } finally {
