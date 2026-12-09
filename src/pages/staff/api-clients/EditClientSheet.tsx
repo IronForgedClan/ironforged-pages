@@ -1,5 +1,5 @@
 /** Edit sheet for one API client: name, scopes and holder. Saves only what changed. */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { StaffSheet } from '@/components/staff/StaffSheet';
 import { staffSurface } from '@/components/staff/staffTheme';
@@ -25,6 +25,9 @@ export function EditClientSheet({
   const [name, setName] = useState(client.name);
   const [scopes, setScopes] = useState(client.scopes);
   const [issuedTo, setIssuedTo] = useState(client.issued_to);
+  const nameRef = useRef<HTMLInputElement>(null);
+  // Focusing scrolls the sheet into view, which matters on a phone where the row is far above.
+  useEffect(() => nameRef.current?.focus(), []);
   const patch = diffClient(client, { name: name.trim(), scopes, issuedTo });
   const changed = Object.keys(patch).length > 0;
 
@@ -35,6 +38,7 @@ export function EditClientSheet({
           <label className="block space-y-1">
             <span className="text-sm text-[var(--if-text)]">Name</span>
             <input
+              ref={nameRef}
               value={name}
               maxLength={80}
               onChange={(e) => setName(e.target.value)}

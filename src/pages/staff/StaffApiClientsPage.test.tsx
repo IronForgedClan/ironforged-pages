@@ -205,10 +205,10 @@ describe('StaffApiClientsPage target switch', () => {
   });
 
   it('closes the key box and edit sheet when the target changes', async () => {
-    stub((_url, init) =>
+    stub((url, init) =>
       init?.method === 'POST'
         ? reply(200, { client: { ...active, name: 'New' }, key: 'ifk_s' })
-        : list([active], 'prod', ['prod', 'staging']),
+        : list([active], url.endsWith('target=staging') ? 'staging' : 'prod', ['prod', 'staging']),
     );
     render(<StaffApiClientsPage />);
     await screen.findByText('Discord bot');
@@ -216,6 +216,52 @@ describe('StaffApiClientsPage target switch', () => {
     expect(screen.getByRole('region', { name: 'Edit client' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Staging' }));
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit client' })).toBeNull());
+  });
+});
+
+describe('StaffApiClientsPage target switch during a write', () => {
+  it('locks the switch while a renew is pending so a prod key never lands under Staging', async () => {
+    let finish: (v: ReturnType<typeof reply>) => void = () => {};
+    const fetchFn = stub((url, init) => {
+      if (init?.method === 'POST') return new Promise((r) => (finish = r)) as never;
+      if (init?.method === 'DELETE') return reply(200, { ok: true });
+      return url.endsWith('target=staging')
+        ? list([active], 'staging', ['prod', 'staging'])
+        : list([active], 'prod', ['prod', 'staging']);
+    });
+    render(<StaffApiClientsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Renew Discord bot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm renew Discord bot' }));
+    const staging = screen.getByRole('button', { name: 'Staging' }) as HTMLButtonElement;
+    await waitFor(() => expect(staging.disabled).toBe(true));
+    fireEvent.click(staging);
+
+    finish(reply(200, { client: { ...active, id: 'c8' }, key: 'ifk_prod', replaces: 'c1' }));
+    await screen.findByLabelText('API key');
+    expect(screen.getByText('Managing: Production')).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: "I've switched over — revoke the old key" }),
+    );
+    await waitFor(() => expect(writes(fetchFn)).toHaveLength(2));
+    expect(writes(fetchFn)[1][0]).toMatch(/\/c1\?target=prod$/);
+  });
+
+  it('reports a 404 on the old key instead of claiming it is revoked', async () => {
+    stub((_url, init) => {
+      if (init?.method === 'POST')
+        return reply(200, { client: { ...active, id: 'c8' }, key: 'ifk_new', replaces: 'c1' });
+      if (init?.method === 'DELETE') return reply(404, { error: 'Not found' });
+      return list([active]);
+    });
+    render(<StaffApiClientsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Renew Discord bot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm renew Discord bot' }));
+    await screen.findByLabelText('API key');
+    fireEvent.click(
+      screen.getByRole('button', { name: "I've switched over — revoke the old key" }),
+    );
+    expect(await screen.findByText('Old key not found. Check the list.')).toBeTruthy();
+    expect(screen.queryByText('The old key is revoked.')).toBeNull();
   });
 });
 

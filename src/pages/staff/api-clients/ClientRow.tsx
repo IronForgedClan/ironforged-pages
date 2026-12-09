@@ -92,13 +92,20 @@ export function ClientRow({
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <StaffButton size="sm" className={btn} aria-label={`Edit ${c.name}`} onClick={onEdit}>
+          <StaffButton
+            size="sm"
+            className={btn}
+            aria-label={`Edit ${c.name}`}
+            disabled={busy}
+            onClick={onEdit}
+          >
             Edit
           </StaffButton>
           <StaffButton
             size="sm"
             className={btn}
             aria-label={`Renew ${c.name}`}
+            disabled={busy}
             onClick={() => onMode({ kind: 'renew', validFor: DEFAULT_VALID_FOR })}
           >
             Renew
@@ -108,6 +115,7 @@ export function ClientRow({
             variant="danger"
             className={btn}
             aria-label={`Revoke ${c.name}`}
+            disabled={busy}
             onClick={() => onMode({ kind: 'revoke' })}
           >
             Revoke

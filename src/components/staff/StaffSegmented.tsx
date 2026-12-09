@@ -7,6 +7,8 @@ interface StaffSegmentedProps<T extends string> {
   options: Array<{ value: T; label: string; danger?: boolean }>;
   onChange: (next: T) => void;
   label: string;
+  /** Locks the group, e.g. while a write is in flight. */
+  disabled?: boolean;
 }
 
 /** Radio-like button group; each button carries `aria-pressed`. */
@@ -15,6 +17,7 @@ export function StaffSegmented<T extends string>({
   options,
   onChange,
   label,
+  disabled = false,
 }: StaffSegmentedProps<T>) {
   return (
     <div role="group" aria-label={label} className="flex border border-[#5c4037]">
@@ -23,8 +26,9 @@ export function StaffSegmented<T extends string>({
           key={opt.value}
           type="button"
           aria-pressed={value === opt.value}
+          disabled={disabled}
           onClick={() => onChange(opt.value)}
-          className={`staff-mono min-h-[44px] flex-1 px-3 text-xs font-bold uppercase tracking-wide sm:flex-none ${staffSurface.focusRing} ${
+          className={`staff-mono min-h-[44px] flex-1 px-3 text-xs disabled:opacity-60 font-bold uppercase tracking-wide sm:flex-none ${staffSurface.focusRing} ${
             value !== opt.value
               ? 'bg-[#0e0c0a] text-[#b9a89a] hover:text-[#f3e8df]'
               : opt.danger

@@ -6,7 +6,7 @@
  * (ironforged-services src/routes/admin.js). The key comes back once, from POST or renew, and is
  * never listed again. Every client request carries `?target=` so prod and staging never mix.
  */
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Check, Copy, Loader2 } from 'lucide-react';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { StaffSegmented } from '@/components/staff/StaffSegmented';
@@ -49,6 +49,9 @@ export function StaffApiClientsPage() {
   const [holderFilter, setHolderFilter] = useState('');
   const [confirmingAll, setConfirmingAll] = useState(false);
 
+  const latestLoad = useRef(0);
+  const loadedTarget = useRef<string | null>(null);
+
   /** One API call on a client route; always carries the loaded target. */
   const send = (path: string, method: string, body?: unknown) =>
     fetch(
@@ -66,6 +69,7 @@ export function StaffApiClientsPage() {
    * @returns Whether the list loaded; on failure the error banner already says why.
    */
   const loadFor = useCallback(async (forTarget?: string) => {
+    const mine = ++latestLoad.current;
     try {
       const res = await fetch(
         `${API_URLS.API}/admin/api-clients${forTarget ? `?target=${encodeURIComponent(forTarget)}` : ''}`,
@@ -73,13 +77,25 @@ export function StaffApiClientsPage() {
       );
       if (!res.ok) throw await failure(res, 'Could not load API clients');
       const body = await res.json();
+      // A newer load (a target switch) owns the page; this answer is for the old one.
+      if (mine !== latestLoad.current) return false;
+      if (body.target !== loadedTarget.current) {
+        // Anything open belongs to the environment we just left.
+        setNewKey(null);
+        setEditing(null);
+        setRowMode(null);
+        setConfirmingAll(false);
+        setHolderFilter('');
+        loadedTarget.current = body.target;
+      }
       setClients(body.clients as ApiClient[]);
       setTarget(body.target as string);
       setTargets(body.targets as string[]);
       setError(null);
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load API clients.');
+      if (mine === latestLoad.current)
+        setError(e instanceof Error ? e.message : 'Could not load API clients.');
       return false;
     }
   }, []);
@@ -95,7 +111,7 @@ export function StaffApiClientsPage() {
           headers: authHeaders(),
         });
         if (!res.ok) throw await failure(res, 'Could not load holders');
-        setHolders((await res.json()).holders as Holder[]);
+        setHolders(((await res.json()).holders ?? []) as Holder[]);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not load holders.');
       }
@@ -115,14 +131,10 @@ export function StaffApiClientsPage() {
     }
   };
 
-  const switchTarget = (next: string) => {
-    setNewKey(null);
-    setEditing(null);
-    setRowMode(null);
-    setConfirmingAll(false);
-    setHolderFilter('');
-    void loadFor(next);
-  };
+  const switchTarget = (next: string) =>
+    void act(async () => {
+      await loadFor(next);
+    }, 'Could not switch environment.');
 
   const create = (e: FormEvent) => {
     e.preventDefault();
@@ -186,9 +198,10 @@ export function StaffApiClientsPage() {
 
   const revokeOld = (replaces: string) =>
     void act(async () => {
-      await deleteKey(replaces);
-      setNewKey((k) => k && { ...k, replaces: undefined, oldRevoked: true });
-      await reload();
+      const status = await deleteKey(replaces);
+      setNewKey((k) => k && { ...k, replaces: undefined, oldRevoked: status !== 404 });
+      const loaded = await reload();
+      if (status === 404 && loaded) setError('Old key not found. Check the list.');
     }, 'Could not revoke the old key.');
 
   const revokeAll = (ids: string[]) =>
@@ -243,6 +256,7 @@ export function StaffApiClientsPage() {
               label="Environment"
               value={target}
               onChange={switchTarget}
+              disabled={busy}
               options={targets.map((t) => ({
                 value: t,
                 label: TARGET_LABEL[t] ?? t,
@@ -305,17 +319,6 @@ export function StaffApiClientsPage() {
             <p className={staffSurface.mono}>The old key is revoked.</p>
           ) : null}
         </section>
-      ) : null}
-
-      {editing ? (
-        <EditClientSheet
-          key={editing.id}
-          client={editing}
-          holders={holders}
-          busy={busy}
-          onSave={(patch) => save(editing, patch)}
-          onCancel={() => setEditing(null)}
-        />
       ) : null}
 
       <form onSubmit={create} className="staff-sheet space-y-3 p-4">
@@ -407,17 +410,29 @@ export function StaffApiClientsPage() {
         ) : (
           <ul>
             {shown.map((c) => (
-              <ClientRow
-                key={c.id}
-                c={c}
-                now={now}
-                busy={busy}
-                mode={rowMode?.id === c.id ? rowMode.mode : null}
-                onMode={(mode) => setRowMode(mode && { id: c.id, mode })}
-                onEdit={() => setEditing(c)}
-                onRevoke={() => revoke(c.id)}
-                onRenew={(days) => renew(c, days)}
-              />
+              <Fragment key={c.id}>
+                <ClientRow
+                  c={c}
+                  now={now}
+                  busy={busy}
+                  mode={rowMode?.id === c.id ? rowMode.mode : null}
+                  onMode={(mode) => setRowMode(mode && { id: c.id, mode })}
+                  onEdit={() => setEditing(c)}
+                  onRevoke={() => revoke(c.id)}
+                  onRenew={(days) => renew(c, days)}
+                />
+                {editing?.id === c.id ? (
+                  <li className="px-1 py-2">
+                    <EditClientSheet
+                      client={editing}
+                      holders={holders}
+                      busy={busy}
+                      onSave={(patch) => save(editing, patch)}
+                      onCancel={() => setEditing(null)}
+                    />
+                  </li>
+                ) : null}
+              </Fragment>
             ))}
           </ul>
         )}
