@@ -201,11 +201,11 @@ function RoutesTable({
   );
   return (
     <div className="overflow-x-auto">
-      <table className="staff-mono w-full min-w-[320px] text-left text-xs">
+      <table className="staff-mono w-full text-left text-xs">
         <thead>
           <tr className="border-b border-[#5c4037] text-[10px] tracking-wide text-[#7d6c60]">
             {th('route', 'Route')}
-            <th scope="col" className="w-16 py-1 pr-3" />
+            <th scope="col" className="hidden w-16 py-1 pr-3 sm:table-cell" />
             {th('n', 'Requests', true)}
             {th('avgMs', 'Avg ms', true)}
           </tr>
@@ -225,7 +225,7 @@ function RoutesTable({
                   {r.route}
                 </button>
               </td>
-              <td className="py-1 pr-3">
+              <td className="hidden py-1 pr-3 sm:table-cell">
                 <Spark values={r.spark} />
               </td>
               <td className="py-1 pr-3 text-right tabular-nums">{whole.format(r.n)}</td>

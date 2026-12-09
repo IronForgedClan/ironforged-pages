@@ -114,7 +114,8 @@ function timeBase(data: SiteMetrics, extra: Partial<EChartsCoreOption> = {}): EC
   return {
     tooltip: { trigger: 'axis' },
     legend: { top: 0 },
-    grid: { left: 44, right: 16, top: 32, bottom: 56 },
+    // A second y axis prints '100%' on the right and needs room there.
+    grid: { left: 44, right: Array.isArray(extra.yAxis) ? 44 : 16, top: 32, bottom: 56 },
     xAxis: { type: 'category', data: keys.map(bucketLabel) },
     yAxis: { type: 'value' },
     dataZoom: zoom,
@@ -167,7 +168,7 @@ export function statusOption(data: SiteMetrics, filter: MetricsFilter = {}): ECh
 const slowLine = {
   symbol: 'none',
   lineStyle: { type: 'dashed', color: RED },
-  label: { formatter: '1 s' },
+  label: { formatter: '1 s', position: 'insideEndTop' }, // inside the grid: the end label is clipped by the right margin
   data: [{ yAxis: SLOW_MS, name: '1 s' }],
 };
 
@@ -273,6 +274,7 @@ export function budgetOption(data: SiteMetrics, filter: MetricsFilter = {}): ECh
           ? {
               symbol: 'none',
               lineStyle: { type: 'dashed', color: serviceColor(service) },
+              label: { position: 'insideEndTop' },
               data: [
                 { yAxis: data.bucket === 'hour' ? budget / 24 : budget, name: `${service} budget` },
               ],
