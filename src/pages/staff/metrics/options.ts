@@ -34,11 +34,11 @@ function changeText(current: number, previous: number): string {
 /** Headline tiles: totals for the range, change against `previous`, and a per-bucket sparkline. */
 export function kpis(data: SiteMetrics): Kpi[] {
   const keys = bucketKeys(data.range);
-  // Same source as `previous` (Analytics Engine request rows; errors are 5xx only).
-  const requests = seriesBy(keys, data.routeStatus, (r) => r.n);
+  // `requests` is the untruncated AE series `previous` is built from (routeStatus is LIMITed); errors are 5xx only.
+  const requests = seriesBy(keys, data.requests, (r) => r.n);
   const errors = seriesBy(
     keys,
-    data.routeStatus.filter((r) => r.bucket === '5xx'),
+    data.requests.filter((r) => r.bucket === '5xx'),
     (r) => r.n,
   );
   const rate = requests.map((n, i) => (n ? (errors[i] / n) * 100 : 0));
@@ -54,9 +54,9 @@ export function kpis(data: SiteMetrics): Kpi[] {
   const rateNow = reqTotal ? (sum(errors) / reqTotal) * 100 : 0;
   const prev = data.previous;
   const ratePrev = prev.requests ? (prev.errors / prev.requests) * 100 : 0;
-  // Per-bucket p99s can't be compared with the whole-window previous p99, so no change without p99Window.
-  const p99Now = data.p99Window ?? Math.max(0, ...p99);
-  const p99Change = data.p99Window === undefined ? '—' : changeText(p99Now, prev.p99);
+  // Per-bucket p99s can't be compared with the whole-window previous p99, so no change without p99Window (the API sends 0 when empty).
+  const p99Now = data.p99Window || Math.max(0, ...p99);
+  const p99Change = !data.p99Window ? '—' : changeText(p99Now, prev.p99);
   return [
     {
       key: 'requests',

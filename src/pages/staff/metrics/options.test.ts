@@ -62,7 +62,7 @@ const series = (o: EChartsCoreOption) => o.series as Array<Record<string, unknow
 describe('kpis', () => {
   const change = (cur: number, prev: number) => {
     const d = empty();
-    d.routeStatus = [{ t: day, route: '/a', bucket: '2xx', n: cur, avgMs: 1 }];
+    d.requests = [{ t: day, bucket: '2xx', n: cur }];
     d.previous.requests = prev;
     return kpis(d).find((k) => k.key === 'requests')?.change;
   };
@@ -75,9 +75,27 @@ describe('kpis', () => {
 });
 
 describe('kpis sources', () => {
-  it('compares routeStatus requests and 5xx errors with previous', () => {
+  it('uses the untruncated requests series, not routeStatus, for totals', () => {
+    const d = withData(); // routeStatus is truncated: 17 requests, 2 errors
+    d.requests = [
+      { t: day, bucket: '2xx', n: 98 },
+      { t: day, bucket: '5xx', n: 2 },
+    ];
+    d.previous.requests = 100;
+    d.previous.errors = 1;
+    const k = kpis(d);
+    expect(k.find((x) => x.key === 'requests')?.value).toBe('100');
+    expect(k.find((x) => x.key === 'requests')?.change).toBe('0%');
+    expect(k.find((x) => x.key === 'errorRate')?.change).toBe('+100%');
+  });
+
+  it('compares requests and 5xx errors with previous', () => {
     const d = withData();
-    // current: 17 requests, 2 errors (11.76%); previous 17 requests, 1 error (5.88%)
+    d.requests = [
+      { t: day, bucket: '2xx', n: 15 },
+      { t: day, bucket: '5xx', n: 2 },
+    ];
+    // current: 17 requests, 2 errors; previous 17 requests, 1 error
     d.previous.requests = 17;
     d.previous.errors = 1;
     const k = kpis(d);
@@ -89,6 +107,9 @@ describe('kpis sources', () => {
     const d = withData();
     d.latency = [{ t: day, p50: 1, p99: 300 }];
     d.previous.p99 = 100;
+    expect(kpis(d).find((x) => x.key === 'p99')?.change).toBe('—');
+    expect(kpis(d).find((x) => x.key === 'p99')?.value).toContain('300');
+    d.p99Window = 0; // the API sends 0 for an empty or failed window
     expect(kpis(d).find((x) => x.key === 'p99')?.change).toBe('—');
     expect(kpis(d).find((x) => x.key === 'p99')?.value).toContain('300');
     d.p99Window = 200;
