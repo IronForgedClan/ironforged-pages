@@ -422,3 +422,15 @@ export function drilldown(
     .map(({ route, n, avgMs }) => ({ route, n, avgMs }))
     .sort((a, b) => b.n - a.n);
 }
+
+/** Tiny axis-less p50 latency line for a health row (24 hourly values, oldest first). */
+export function latencySparkOption(values: number[]): EChartsCoreOption {
+  return {
+    animation: false,
+    grid: { left: 4, right: 8, top: 4, bottom: 4 },
+    xAxis: { type: 'category', show: false, data: values.map((_, i) => `${24 - i}h ago`) },
+    yAxis: { type: 'value', show: false, min: 0 },
+    tooltip: { trigger: 'axis', valueFormatter: (v: unknown) => `${v} ms` },
+    series: [{ type: 'line', showSymbol: false, data: values, lineStyle: { width: 1.5 } }],
+  };
+}

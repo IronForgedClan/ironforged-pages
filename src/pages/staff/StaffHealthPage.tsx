@@ -11,6 +11,8 @@ import { StaffButton } from '@/components/staff/StaffButton';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { API_URLS } from '@/lib/api-config';
 import { authHeaders } from '@/lib/apiClient';
+import { EChart } from './charts/EChart';
+import { latencySparkOption } from './metrics/options';
 
 type HealthStatus = 'ok' | 'degraded' | 'down' | 'idle';
 type HealthRow = {
@@ -22,8 +24,17 @@ type HealthRow = {
   version?: string | null;
   detail?: string;
   latencyMs?: number;
+  history?: Array<{ t: string; status: HealthStatus }>;
+  spark?: number[];
+  lastRunAt?: string;
+  nextDueAt?: string;
 };
-type HealthBoard = { checkedAt: string; environment: 'prod' | 'staging'; rows: HealthRow[] };
+type HealthBoard = {
+  checkedAt: string;
+  environment: 'prod' | 'staging';
+  rows: HealthRow[];
+  drift?: { prod: string | null; staging: string | null; stagingAhead: boolean };
+};
 
 const REFRESH_MS = 60_000;
 
@@ -39,6 +50,30 @@ const STATUS: Record<HealthStatus, { word: string; dot: string; text: string }> 
   down: { word: 'Down', dot: 'bg-[#f07178]', text: 'text-[#f07178]' },
   idle: { word: 'Idle', dot: 'bg-[var(--if-text-dim)]', text: 'text-[var(--if-text-muted)]' },
 };
+
+/** "5 min ago" / "in 55 min"; hours from 60 min. */
+function relative(iso: string, now = Date.now()): string {
+  const diff = Date.parse(iso) - now;
+  const mins = Math.max(1, Math.round(Math.abs(diff) / 60e3));
+  const span = mins >= 60 ? `${Math.round(mins / 60)} h` : `${mins} min`;
+  return diff < 0 ? `${span} ago` : `in ${span}`;
+}
+
+/** 24 hourly cells, oldest first; each carries its hour and status in a title. */
+function Strip({ history }: { history: NonNullable<HealthRow['history']> }) {
+  return (
+    <div className="flex h-3 min-w-0 gap-px" role="img" aria-label="Status per hour, last 24 hours">
+      {history.map((h) => (
+        <span
+          key={h.t}
+          data-testid="history-cell"
+          title={`${new Date(h.t).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })} � ${STATUS[h.status].word}`}
+          className={`min-w-0 flex-1 ${STATUS[h.status].dot}`}
+        />
+      ))}
+    </div>
+  );
+}
 
 const envName = (env?: HealthRow['env']) =>
   env === 'prod' ? 'live' : env === 'staging' ? 'dev' : '';
@@ -166,6 +201,10 @@ export function StaffHealthPage() {
                           className={`${staffSurface.mono} col-span-3 row-start-2 min-w-0 truncate sm:col-span-1 sm:row-start-auto`}
                         >
                           {row.detail ?? ''}
+                          {row.lastRunAt ? ` � last run ${relative(row.lastRunAt)}` : ''}
+                          {row.nextDueAt
+                            ? ` � ${Date.parse(row.nextDueAt) < Date.now() ? 'was ' : 'next '}due ${relative(row.nextDueAt)}`
+                            : ''}
                         </span>
                         <span
                           className={`${staffSurface.mono} col-start-3 row-start-1 text-right sm:col-start-auto sm:row-start-auto`}
@@ -177,10 +216,27 @@ export function StaffHealthPage() {
                             <span className="ml-2">{row.latencyMs} ms</span>
                           ) : null}
                         </span>
+                        {row.history || row.spark ? (
+                          <div className="col-span-3 mt-1 grid min-w-0 grid-cols-1 items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_10rem]">
+                            {row.history ? <Strip history={row.history} /> : <span />}
+                            {row.spark ? (
+                              <EChart
+                                option={latencySparkOption(row.spark)}
+                                height={30}
+                                label={`${rowName(row)} latency, last 24 hours`}
+                              />
+                            ) : null}
+                          </div>
+                        ) : null}
                       </li>
                     );
                   })}
                 </ul>
+                {group.title === 'Iron Forged' && board.drift?.stagingAhead ? (
+                  <p className={`${staffSurface.mono} px-3 pb-2 pt-1 text-[#e8a060]`}>
+                    Staging is ahead: {board.drift.staging} vs {board.drift.prod}
+                  </p>
+                ) : null}
               </section>
             );
           })}
