@@ -2,38 +2,27 @@
  * /staff/web-admin/api-clients: keys for the read-only /v1 bot API. Super admin only
  * (staff.web-admin.api-clients).
  *
- * Data: GET/POST /admin/api-clients and DELETE /admin/api-clients/:id (ironforged-services
- * src/routes/admin.js). The key comes back once, from POST, and is never listed again.
+ * Data: /admin/api-clients (list, create, PATCH, renew, DELETE) and /admin/api-clients/holders
+ * (ironforged-services src/routes/admin.js). The key comes back once, from POST or renew, and is
+ * never listed again. Every client request carries `?target=` so prod and staging never mix.
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Check, Copy, Loader2 } from 'lucide-react';
 import { StaffButton } from '@/components/staff/StaffButton';
+import { StaffSegmented } from '@/components/staff/StaffSegmented';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { API_URLS, publicPluginApiOrigin } from '@/lib/api-config';
 import { authHeaders, jsonAuthHeaders } from '@/lib/apiClient';
+import { ClientRow, type RowMode } from './api-clients/ClientRow';
+import { EditClientSheet } from './api-clients/EditClientSheet';
+import { HolderPicker, ScopeCheckboxes, ValidForSelect } from './api-clients/formFields';
+import { DEFAULT_VALID_FOR, toValidDays } from './api-clients/validFor';
+import type { ClientPatch } from './api-clients/clientEdits';
+import type { ApiClient, Holder } from './api-clients/types';
 
-/** Mirrors API_SCOPES in ironforged-services src/lib/apiClients.js. */
-const API_SCOPES = [
-  'applicants:read',
-  'events:read',
-  'attendance:read',
-  'seasonal:read',
-  'activity:read',
-  'competitions:read',
-  'metrics:read',
-];
+type NewKey = { name: string; key: string; replaces?: string; oldRevoked?: boolean };
 
-type ApiClient = {
-  id: string;
-  name: string;
-  scopes: string[];
-  created_at: string;
-  created_by: string | null;
-  last_used_at: string | null;
-  revoked_at: string | null;
-};
-
-const day = (iso: string) => new Date(iso).toLocaleDateString([], { dateStyle: 'medium' });
+const TARGET_LABEL: Record<string, string> = { prod: 'Production', staging: 'Staging' };
 
 /** Reads `{ error }` from a failed response, falling back to a plain sentence. */
 async function failure(res: Response, fallback: string): Promise<Error> {
@@ -41,25 +30,52 @@ async function failure(res: Response, fallback: string): Promise<Error> {
   return new Error(typeof body?.error === 'string' ? body.error : `${fallback} (${res.status}).`);
 }
 
+/** Super-admin page for creating, editing, renewing and revoking bot API keys. */
 export function StaffApiClientsPage() {
   const [clients, setClients] = useState<ApiClient[] | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
+  const [targets, setTargets] = useState<string[]>([]);
+  const [holders, setHolders] = useState<Holder[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  const [validFor, setValidFor] = useState(DEFAULT_VALID_FOR);
+  const [issuedTo, setIssuedTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [newKey, setNewKey] = useState<{ name: string; key: string } | null>(null);
+  const [newKey, setNewKey] = useState<NewKey | null>(null);
   const [copied, setCopied] = useState(false);
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [rowMode, setRowMode] = useState<{ id: string; mode: RowMode } | null>(null);
+  const [editing, setEditing] = useState<ApiClient | null>(null);
+  const [holderFilter, setHolderFilter] = useState('');
+  const [confirmingAll, setConfirmingAll] = useState(false);
 
-  /** @returns Whether the list loaded; on failure the error banner already says why. */
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_URLS.API}/admin/api-clients`, {
+  /** One API call on a client route; always carries the loaded target. */
+  const send = (path: string, method: string, body?: unknown) =>
+    fetch(
+      `${API_URLS.API}/admin/api-clients${path}${target ? `?target=${encodeURIComponent(target)}` : ''}`,
+      {
+        method,
         credentials: 'include',
-        headers: authHeaders(),
-      });
+        headers: body === undefined ? authHeaders() : jsonAuthHeaders(),
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+    );
+
+  /**
+   * Loads the list. The first call passes no target, so the Worker answers for its own.
+   * @returns Whether the list loaded; on failure the error banner already says why.
+   */
+  const loadFor = useCallback(async (forTarget?: string) => {
+    try {
+      const res = await fetch(
+        `${API_URLS.API}/admin/api-clients${forTarget ? `?target=${encodeURIComponent(forTarget)}` : ''}`,
+        { credentials: 'include', headers: authHeaders() },
+      );
       if (!res.ok) throw await failure(res, 'Could not load API clients');
-      setClients((await res.json()).clients as ApiClient[]);
+      const body = await res.json();
+      setClients(body.clients as ApiClient[]);
+      setTarget(body.target as string);
+      setTargets(body.targets as string[]);
       setError(null);
       return true;
     } catch (e) {
@@ -68,20 +84,54 @@ export function StaffApiClientsPage() {
     }
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const reload = () => loadFor(target ?? undefined);
 
-  const create = async (e: FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    void loadFor();
+    void (async () => {
+      try {
+        const res = await fetch(`${API_URLS.API}/admin/api-clients/holders`, {
+          credentials: 'include',
+          headers: authHeaders(),
+        });
+        if (!res.ok) throw await failure(res, 'Could not load holders');
+        setHolders((await res.json()).holders as Holder[]);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not load holders.');
+      }
+    })();
+  }, [loadFor]);
+
+  /** Runs one write with the busy flag and the error banner around it. */
+  const act = async (fn: () => Promise<void>, fallback: string) => {
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch(`${API_URLS.API}/admin/api-clients`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: jsonAuthHeaders(),
-        body: JSON.stringify({ name: name.trim(), scopes: picked }),
+      await fn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : fallback);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const switchTarget = (next: string) => {
+    setNewKey(null);
+    setEditing(null);
+    setRowMode(null);
+    setConfirmingAll(false);
+    setHolderFilter('');
+    void loadFor(next);
+  };
+
+  const create = (e: FormEvent) => {
+    e.preventDefault();
+    void act(async () => {
+      const res = await send('', 'POST', {
+        name: name.trim(),
+        scopes: picked,
+        validDays: toValidDays(validFor),
+        ...(issuedTo ? { issuedTo } : {}),
       });
       if (res.status === 409) throw new Error('A client with that name already exists.');
       if (!res.ok) throw await failure(res, 'Could not create the client');
@@ -90,35 +140,63 @@ export function StaffApiClientsPage() {
       setCopied(false);
       setName('');
       setPicked([]);
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create the client.');
-    } finally {
-      setBusy(false);
-    }
+      setValidFor(DEFAULT_VALID_FOR);
+      setIssuedTo(null);
+      await reload();
+    }, 'Could not create the client.');
   };
 
-  const revoke = async (id: string) => {
-    setError(null);
-    setBusy(true);
-    try {
-      const res = await fetch(`${API_URLS.API}/admin/api-clients/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        credentials: 'include',
-        headers: authHeaders(),
+  const save = (client: ApiClient, patch: ClientPatch) =>
+    void act(async () => {
+      const res = await send(`/${encodeURIComponent(client.id)}`, 'PATCH', patch);
+      if (res.status === 409) throw new Error('A client with that name already exists.');
+      if (!res.ok) throw await failure(res, 'Could not save the client');
+      setEditing(null);
+      await reload();
+    }, 'Could not save the client.');
+
+  const renew = (client: ApiClient, days: string) =>
+    void act(async () => {
+      const res = await send(`/${encodeURIComponent(client.id)}/renew`, 'POST', {
+        validDays: toValidDays(days),
       });
-      if (res.status !== 404 && !res.ok) throw await failure(res, 'Could not revoke the client');
-      setConfirming(null);
-      const loaded = await load();
-      // After load(), which clears the error; 404 means another admin got there first. A failed
-      // reload keeps its own error.
-      if (res.status === 404 && loaded) setError('Client not found or already revoked.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not revoke the client.');
-    } finally {
-      setBusy(false);
-    }
+      if (!res.ok) throw await failure(res, 'Could not renew the client');
+      const body = await res.json();
+      setRowMode(null);
+      setNewKey({ name: body.client.name, key: body.key, replaces: body.replaces });
+      setCopied(false);
+      await reload();
+    }, 'Could not renew the client.');
+
+  /** DELETE one key; a 404 means another admin got there first, which is the goal anyway. */
+  const deleteKey = async (id: string) => {
+    const res = await send(`/${encodeURIComponent(id)}`, 'DELETE');
+    if (res.status !== 404 && !res.ok) throw await failure(res, 'Could not revoke the client');
+    return res.status;
   };
+
+  const revoke = (id: string) =>
+    void act(async () => {
+      const status = await deleteKey(id);
+      setRowMode(null);
+      const loaded = await reload();
+      // After reload(), which clears the error; a failed reload keeps its own error.
+      if (status === 404 && loaded) setError('Client not found or already revoked.');
+    }, 'Could not revoke the client.');
+
+  const revokeOld = (replaces: string) =>
+    void act(async () => {
+      await deleteKey(replaces);
+      setNewKey((k) => k && { ...k, replaces: undefined, oldRevoked: true });
+      await reload();
+    }, 'Could not revoke the old key.');
+
+  const revokeAll = (ids: string[]) =>
+    void act(async () => {
+      for (const id of ids) await deleteKey(id);
+      setConfirmingAll(false);
+      await reload();
+    }, 'Could not revoke the keys.');
 
   const copy = async () => {
     if (!newKey) return;
@@ -134,18 +212,50 @@ export function StaffApiClientsPage() {
   const toggle = (scope: string) =>
     setPicked((p) => (p.includes(scope) ? p.filter((s) => s !== scope) : [...p, scope]));
 
+  const now = new Date();
+  const holderOptions = [
+    ...new Map(
+      (clients ?? []).filter((c) => c.issued_to).map((c) => [c.issued_to!, c.issued_to_name]),
+    ),
+  ];
+  const shown = (clients ?? []).filter((c) => !holderFilter || c.issued_to === holderFilter);
+  const filterName = holderOptions.find(([id]) => id === holderFilter)?.[1] ?? holderFilter;
+  const liveOfHolder = shown.filter((c) => !c.revoked_at).map((c) => c.id);
+  const btn = 'min-h-[44px]';
+
   return (
     <div className="w-full min-w-0 space-y-3 py-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className={`${staffSurface.title} text-2xl`}>API clients</h1>
           <p className={staffSurface.mono}>Keys for the read-only bot API.</p>
+          {target ? (
+            <p
+              className={`${staffSurface.mono} font-bold ${target === 'prod' ? 'text-[#f07178]' : ''}`}
+            >
+              Managing: {TARGET_LABEL[target] ?? target}
+            </p>
+          ) : null}
         </div>
-        <StaffButton size="sm" asChild>
-          <a href={`${publicPluginApiOrigin()}/docs`} target="_blank" rel="noreferrer">
-            API docs
-          </a>
-        </StaffButton>
+        <div className="flex flex-wrap items-center gap-2">
+          {targets.length > 1 && target ? (
+            <StaffSegmented
+              label="Environment"
+              value={target}
+              onChange={switchTarget}
+              options={targets.map((t) => ({
+                value: t,
+                label: TARGET_LABEL[t] ?? t,
+                danger: t === 'prod',
+              }))}
+            />
+          ) : null}
+          <StaffButton size="sm" className={btn} asChild>
+            <a href={`${publicPluginApiOrigin()}/docs`} target="_blank" rel="noreferrer">
+              API docs
+            </a>
+          </StaffButton>
+        </div>
       </div>
 
       {error ? (
@@ -170,7 +280,7 @@ export function StaffApiClientsPage() {
               onFocus={(e) => e.currentTarget.select()}
               className={`${staffSurface.input} min-w-0 flex-1 basis-60`}
             />
-            <StaffButton onClick={() => void copy()}>
+            <StaffButton className={btn} onClick={() => void copy()}>
               {copied ? (
                 <Check className="h-4 w-4" aria-hidden />
               ) : (
@@ -178,14 +288,37 @@ export function StaffApiClientsPage() {
               )}
               {copied ? 'Copied' : 'Copy'}
             </StaffButton>
-            <StaffButton variant="ghost" onClick={() => setNewKey(null)}>
+            <StaffButton variant="ghost" className={btn} onClick={() => setNewKey(null)}>
               Done
             </StaffButton>
           </div>
+          {newKey.replaces ? (
+            <StaffButton
+              variant="danger"
+              className={`${btn} !whitespace-normal text-left`}
+              disabled={busy}
+              onClick={() => revokeOld(newKey.replaces!)}
+            >
+              I've switched over — revoke the old key
+            </StaffButton>
+          ) : newKey.oldRevoked ? (
+            <p className={staffSurface.mono}>The old key is revoked.</p>
+          ) : null}
         </section>
       ) : null}
 
-      <form onSubmit={(e) => void create(e)} className="staff-sheet space-y-3 p-4">
+      {editing ? (
+        <EditClientSheet
+          key={editing.id}
+          client={editing}
+          holders={holders}
+          busy={busy}
+          onSave={(patch) => save(editing, patch)}
+          onCancel={() => setEditing(null)}
+        />
+      ) : null}
+
+      <form onSubmit={create} className="staff-sheet space-y-3 p-4">
         <h2 className={`${staffSurface.mono} uppercase tracking-wide`}>New client</h2>
         <label className="block space-y-1">
           <span className="text-sm text-[var(--if-text)]">Name</span>
@@ -196,28 +329,13 @@ export function StaffApiClientsPage() {
             className={staffSurface.input}
           />
         </label>
-        <fieldset>
-          <legend className="mb-1 text-sm text-[var(--if-text)]">Scopes</legend>
-          <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
-            {API_SCOPES.map((scope) => (
-              <label
-                key={scope}
-                className="staff-mono flex min-h-[2.25rem] items-center gap-2 text-sm"
-              >
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 shrink-0"
-                  checked={picked.includes(scope)}
-                  onChange={() => toggle(scope)}
-                />
-                {scope}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <ScopeCheckboxes picked={picked} onToggle={toggle} />
+        <ValidForSelect value={validFor} onChange={setValidFor} />
+        <HolderPicker holders={holders} value={issuedTo} onChange={setIssuedTo} />
         <StaffButton
           type="submit"
           variant="primary"
+          className={btn}
           disabled={busy || !name.trim() || !picked.length}
         >
           Create client
@@ -225,62 +343,81 @@ export function StaffApiClientsPage() {
       </form>
 
       <section aria-label="Clients" className="staff-sheet p-1">
-        <h2 className={`${staffSurface.mono} px-3 pb-1 pt-2 uppercase tracking-wide`}>Clients</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-1 pt-2">
+          <h2 className={`${staffSurface.mono} uppercase tracking-wide`}>Clients</h2>
+          {holderOptions.length ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Filter by holder"
+                value={holderFilter}
+                onChange={(e) => {
+                  setHolderFilter(e.target.value);
+                  setConfirmingAll(false);
+                }}
+                className={`${staffSurface.select} ${btn} w-auto`}
+              >
+                <option value="">All holders</option>
+                {holderOptions.map(([id, holderName]) => (
+                  <option key={id} value={id}>
+                    {holderName ?? id}
+                  </option>
+                ))}
+              </select>
+              {holderFilter && liveOfHolder.length && !confirmingAll ? (
+                <StaffButton
+                  variant="danger"
+                  className={btn}
+                  aria-label={`Revoke all for ${filterName}`}
+                  onClick={() => setConfirmingAll(true)}
+                >
+                  Revoke all for {filterName}
+                </StaffButton>
+              ) : null}
+              {confirmingAll ? (
+                <>
+                  <StaffButton
+                    variant="danger"
+                    className={btn}
+                    disabled={busy}
+                    aria-label={`Confirm revoke all for ${filterName}`}
+                    onClick={() => revokeAll(liveOfHolder)}
+                  >
+                    Confirm revoke all ({liveOfHolder.length})
+                  </StaffButton>
+                  <StaffButton
+                    variant="ghost"
+                    className={btn}
+                    onClick={() => setConfirmingAll(false)}
+                  >
+                    Cancel
+                  </StaffButton>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
         {clients === null ? (
           !error ? (
             <p className={`flex items-center gap-2 px-3 py-2 ${staffSurface.prose}`}>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
             </p>
           ) : null
-        ) : clients.length === 0 ? (
+        ) : shown.length === 0 ? (
           <p className={`px-3 py-2 ${staffSurface.prose}`}>No API clients yet.</p>
         ) : (
           <ul>
-            {clients.map((c) => (
-              <li
+            {shown.map((c) => (
+              <ClientRow
                 key={c.id}
-                className="space-y-1 border-t border-[rgba(255,178,92,0.08)] px-3 py-2.5 first:border-t-0"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="min-w-0 break-words font-semibold text-[var(--if-text)]">
-                    {c.name}
-                  </span>
-                  {c.revoked_at ? (
-                    <span className={`${staffSurface.mono} text-[#f07178]`}>
-                      Revoked {day(c.revoked_at)}
-                    </span>
-                  ) : confirming === c.id ? (
-                    <span className="flex flex-wrap gap-2">
-                      <StaffButton
-                        size="sm"
-                        variant="danger"
-                        disabled={busy}
-                        aria-label={`Confirm revoke ${c.name}`}
-                        onClick={() => void revoke(c.id)}
-                      >
-                        Confirm revoke
-                      </StaffButton>
-                      <StaffButton size="sm" variant="ghost" onClick={() => setConfirming(null)}>
-                        Cancel
-                      </StaffButton>
-                    </span>
-                  ) : (
-                    <StaffButton
-                      size="sm"
-                      variant="danger"
-                      aria-label={`Revoke ${c.name}`}
-                      onClick={() => setConfirming(c.id)}
-                    >
-                      Revoke
-                    </StaffButton>
-                  )}
-                </div>
-                <p className={`${staffSurface.mono} break-words`}>{c.scopes.join(', ')}</p>
-                <p className={staffSurface.mono}>
-                  Created {day(c.created_at)} ·{' '}
-                  {c.last_used_at ? `last used ${day(c.last_used_at)}` : 'never used'}
-                </p>
-              </li>
+                c={c}
+                now={now}
+                busy={busy}
+                mode={rowMode?.id === c.id ? rowMode.mode : null}
+                onMode={(mode) => setRowMode(mode && { id: c.id, mode })}
+                onEdit={() => setEditing(c)}
+                onRevoke={() => revoke(c.id)}
+                onRenew={(days) => renew(c, days)}
+              />
             ))}
           </ul>
         )}

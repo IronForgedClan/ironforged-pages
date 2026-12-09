@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { ECElementEvent } from 'echarts/core';
 import { Activity, AlertTriangle, Loader2, RefreshCw, X } from 'lucide-react';
 import { StaffPageHeader } from '@/components/staff/StaffPageHeader';
+import { StaffSegmented } from '@/components/staff/StaffSegmented';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { API_URLS } from '@/lib/api-config';
 import { authHeaders } from '@/lib/apiClient';
@@ -40,38 +41,6 @@ import {
   type MetricsTarget,
   type SiteMetrics,
 } from './metrics/metricsData';
-
-function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-  label,
-}: {
-  value: T;
-  options: Array<{ value: T; label: string }>;
-  onChange: (next: T) => void;
-  label: string;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex border border-[#5c4037]">
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          aria-pressed={value === opt.value}
-          onClick={() => onChange(opt.value)}
-          className={`staff-mono min-h-[40px] flex-1 px-3 text-xs font-bold uppercase tracking-wide sm:flex-none ${staffSurface.focusRing} ${
-            value === opt.value
-              ? 'bg-[#e24f12]/80 text-[#f3e8df]'
-              : 'bg-[#0e0c0a] text-[#b9a89a] hover:text-[#f3e8df]'
-          }`}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function Panel({
   code,
@@ -483,7 +452,7 @@ export function StaffMetricsPage() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Segmented
+          <StaffSegmented
             label="Range"
             value={range}
             onChange={setRange}
@@ -493,7 +462,7 @@ export function StaffMetricsPage() {
               { value: '30d', label: '30d' },
             ]}
           />
-          <Segmented
+          <StaffSegmented
             label="Environment"
             value={target}
             onChange={setTarget}

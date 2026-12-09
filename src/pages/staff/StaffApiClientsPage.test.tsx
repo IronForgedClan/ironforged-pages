@@ -1,10 +1,11 @@
-/** API clients page: list, create (key shown once), inline revoke, and super-admin-only nav. */
+/** API clients page: list, create (key shown once), edit, renew, revoke, holders, target switch. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { SITE_ACCESS_POLICY } from '@/lib/siteAccessPolicy';
 import { STAFF_NAV_SECTIONS } from './staffNavConfig';
 import { StaffApiClientsPage } from './StaffApiClientsPage';
 
+const in90 = new Date(Date.now() + 90 * 86_400_000).toISOString();
 const active = {
   id: 'c1',
   name: 'Discord bot',
@@ -13,7 +14,17 @@ const active = {
   created_by: '1',
   last_used_at: '2026-12-08T09:00:00.000Z',
   revoked_at: null,
+  expires_at: in90,
+  issued_to: null,
+  issued_to_name: null,
 };
+const holders = [
+  { id: '11', name: 'Ada' },
+  { id: '22', name: 'Bob' },
+];
+const adas = { ...active, id: 'c3', name: 'Ada bot', issued_to: '11', issued_to_name: 'Ada' };
+const adasOld = { ...adas, id: 'c4', name: 'Ada old', revoked_at: '2026-12-05T10:00:00.000Z' };
+const bobs = { ...active, id: 'c5', name: 'Bob bot', issued_to: '22', issued_to_name: 'Bob' };
 const revoked = {
   ...active,
   id: 'c2',
@@ -28,30 +39,42 @@ const reply = (status: number, body: unknown) => ({
   json: async () => body,
 });
 
+/** Stubs fetch; /holders is answered here so handlers only deal with /admin/api-clients. */
 function stub(handler: (url: string, init?: RequestInit) => ReturnType<typeof reply>) {
-  const fn = vi.fn(async (url: string, init?: RequestInit) => handler(url, init));
+  const fn = vi.fn(async (url: string, init?: RequestInit) =>
+    url.includes('/holders') ? reply(200, { holders }) : handler(url, init),
+  );
   vi.stubGlobal('fetch', fn);
   return fn;
 }
 
+/** The GET /admin/api-clients body; one target by default, as staging answers today. */
+const list = (clients: unknown[], target = 'staging', targets = [target]) =>
+  reply(200, { clients, target, targets });
+
+const writes = (fn: ReturnType<typeof stub>) =>
+  fn.mock.calls.filter(([, init]) => init?.method && init.method !== 'GET');
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe('StaffApiClientsPage', () => {
-  it('lists clients and marks revoked ones', async () => {
-    stub(() => reply(200, { clients: [active, revoked] }));
+  it('lists clients, marks revoked ones and shows expiry and holder', async () => {
+    stub(() => list([{ ...adas }, revoked]));
     render(<StaffApiClientsPage />);
-    expect(await screen.findByText('Discord bot')).toBeTruthy();
+    expect(await screen.findByText('Ada bot')).toBeTruthy();
+    const row = screen.getByText('Ada bot').closest('li') as HTMLElement;
+    expect(within(row).getByText(/Expires /)).toBeTruthy();
+    expect(within(row).getByText(/Ada/, { selector: 'p' })).toBeTruthy();
     const old = screen.getByText('Old script').closest('li') as HTMLElement;
     expect(within(old).getByText(/Revoked/)).toBeTruthy();
-    expect(within(old).queryByRole('button', { name: /Revoke/ })).toBeNull();
-    expect(screen.getAllByText('events:read, metrics:read')).toHaveLength(2);
+    expect(within(old).queryByRole('button', { name: /Revoke|Edit|Renew/ })).toBeNull();
   });
 
   it('creates a client with the chosen scopes and shows the key', async () => {
     const fetchFn = stub((_url, init) =>
       init?.method === 'POST'
-        ? reply(200, { client: { ...active, id: 'c3', name: 'New' }, key: 'ifk_secret' })
-        : reply(200, { clients: [] }),
+        ? reply(200, { client: { ...active, id: 'c9', name: 'New' }, key: 'ifk_secret' })
+        : list([]),
     );
     render(<StaffApiClientsPage />);
     await screen.findByText(/No API clients yet/);
@@ -62,15 +85,40 @@ describe('StaffApiClientsPage', () => {
     expect(keyField.value).toBe('ifk_secret');
     expect(keyField.readOnly).toBe(true);
     expect(screen.getByText(/will not be shown again/)).toBeTruthy();
-    const post = fetchFn.mock.calls.find(([, init]) => init?.method === 'POST')!;
-    expect(post[0]).toMatch(/\/admin\/api-clients$/);
-    expect(JSON.parse(post[1]!.body as string)).toEqual({ name: 'New', scopes: ['events:read'] });
+    const post = writes(fetchFn)[0];
+    expect(post[0]).toMatch(/\/admin\/api-clients\?target=staging$/);
+    expect(JSON.parse(post[1]!.body as string)).toEqual({
+      name: 'New',
+      scopes: ['events:read'],
+      validDays: 90,
+    });
+  });
+
+  it('defaults Valid for to 90 days and sends validDays; No expiry sends null', async () => {
+    const fetchFn = stub((_url, init) =>
+      init?.method === 'POST'
+        ? reply(200, { client: { ...active, name: 'N' }, key: 'ifk_x' })
+        : list([]),
+    );
+    render(<StaffApiClientsPage />);
+    await screen.findByText(/No API clients yet/);
+    expect((screen.getByLabelText('Valid for') as HTMLSelectElement).value).toBe('90');
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'N' } });
+    fireEvent.click(screen.getByLabelText('events:read'));
+    fireEvent.change(screen.getByLabelText('Valid for'), { target: { value: 'none' } });
+    fireEvent.change(screen.getAllByLabelText('Holder')[0], { target: { value: '22' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create client' }));
+    await screen.findByLabelText('API key');
+    expect(JSON.parse(writes(fetchFn)[0][1]!.body as string)).toEqual({
+      name: 'N',
+      scopes: ['events:read'],
+      validDays: null,
+      issuedTo: '22',
+    });
   });
 
   it('shows a plain message when the name is already taken (409)', async () => {
-    stub((_url, init) =>
-      init?.method === 'POST' ? reply(409, { error: 'x' }) : reply(200, { clients: [] }),
-    );
+    stub((_url, init) => (init?.method === 'POST' ? reply(409, { error: 'x' }) : list([])));
     render(<StaffApiClientsPage />);
     await screen.findByText(/No API clients yet/);
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Dup' } });
@@ -80,7 +128,7 @@ describe('StaffApiClientsPage', () => {
   });
 
   it('keeps Create disabled until a name and a scope are set', async () => {
-    stub(() => reply(200, { clients: [] }));
+    stub(() => list([]));
     render(<StaffApiClientsPage />);
     await screen.findByText(/No API clients yet/);
     const create = screen.getByRole('button', { name: 'Create client' }) as HTMLButtonElement;
@@ -95,17 +143,143 @@ describe('StaffApiClientsPage', () => {
         revokedNow = true;
         return reply(200, { ok: true });
       }
-      return reply(200, {
-        clients: [revokedNow ? { ...active, revoked_at: '2026-12-08T10:00:00Z' } : active],
-      });
+      return list([revokedNow ? { ...active, revoked_at: '2026-12-08T10:00:00Z' } : active]);
     });
     render(<StaffApiClientsPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Revoke Discord bot' }));
-    expect(fetchFn.mock.calls.some(([, i]) => i?.method === 'DELETE')).toBe(false);
+    expect(writes(fetchFn)).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke Discord bot' }));
     await waitFor(() => expect(screen.getByText(/Revoked/)).toBeTruthy());
-    const del = fetchFn.mock.calls.find(([, i]) => i?.method === 'DELETE')!;
-    expect(del[0]).toMatch(/\/admin\/api-clients\/c1$/);
+    expect(writes(fetchFn)[0][0]).toMatch(/\/admin\/api-clients\/c1\?target=staging$/);
+  });
+});
+
+describe('StaffApiClientsPage target switch', () => {
+  it('hides the switch with one target, shows it with two', async () => {
+    stub(() => list([active]));
+    const one = render(<StaffApiClientsPage />);
+    await screen.findByText('Discord bot');
+    expect(screen.getByText('Managing: Staging')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Environment' })).toBeNull();
+    one.unmount();
+
+    stub(() => list([active], 'prod', ['prod', 'staging']));
+    render(<StaffApiClientsPage />);
+    await screen.findByText('Discord bot');
+    expect(screen.getByText('Managing: Production')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Environment' })).toBeTruthy();
+  });
+
+  it('sends the selected target on every write', async () => {
+    const fetchFn = stub((url, init) => {
+      if (init?.method === 'POST')
+        return reply(200, { client: { ...active, name: 'New' }, key: 'ifk_s' });
+      if (init?.method === 'PATCH') return reply(200, { client: active });
+      if (init?.method === 'DELETE') return reply(200, { ok: true });
+      return url.endsWith('target=staging')
+        ? list([active], 'staging', ['prod', 'staging'])
+        : list([active], 'prod', ['prod', 'staging']);
+    });
+    render(<StaffApiClientsPage />);
+    await screen.findByText('Discord bot');
+    fireEvent.click(screen.getByRole('button', { name: 'Staging' }));
+    await screen.findByText('Managing: Staging');
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'New' } });
+    fireEvent.click(screen.getByLabelText('events:read'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create client' }));
+    await screen.findByLabelText('API key');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Discord bot' }));
+    const sheet = screen.getByRole('region', { name: 'Edit client' });
+    fireEvent.change(within(sheet).getByLabelText('Name'), { target: { value: 'Renamed' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit client' })).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke Discord bot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke Discord bot' }));
+    await waitFor(() => expect(writes(fetchFn)).toHaveLength(3));
+    for (const [url] of writes(fetchFn)) expect(url).toMatch(/\?target=staging$/);
+    const reloads = fetchFn.mock.calls.filter(([u]) => /api-clients\?target=/.test(u as string));
+    expect(reloads.every(([u]) => /target=(prod|staging)$/.test(u as string))).toBe(true);
+  });
+
+  it('closes the key box and edit sheet when the target changes', async () => {
+    stub((_url, init) =>
+      init?.method === 'POST'
+        ? reply(200, { client: { ...active, name: 'New' }, key: 'ifk_s' })
+        : list([active], 'prod', ['prod', 'staging']),
+    );
+    render(<StaffApiClientsPage />);
+    await screen.findByText('Discord bot');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Discord bot' }));
+    expect(screen.getByRole('region', { name: 'Edit client' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Staging' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit client' })).toBeNull());
+  });
+});
+
+describe('StaffApiClientsPage edit, renew, holders', () => {
+  it('edit sends only changed fields', async () => {
+    const fetchFn = stub((_url, init) =>
+      init?.method === 'PATCH' ? reply(200, { client: adas }) : list([adas]),
+    );
+    render(<StaffApiClientsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Ada bot' }));
+    const sheet = screen.getByRole('region', { name: 'Edit client' });
+    expect(
+      (within(sheet).getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    fireEvent.change(within(sheet).getByLabelText('Holder'), { target: { value: '' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(writes(fetchFn)).toHaveLength(1));
+    const [url, init] = writes(fetchFn)[0];
+    expect(url).toMatch(/\/admin\/api-clients\/c3\?target=staging$/);
+    expect(JSON.parse(init!.body as string)).toEqual({ issuedTo: null });
+  });
+
+  it('renew shows the new key once and revokes the old one on confirm', async () => {
+    const fetchFn = stub((_url, init) => {
+      if (init?.method === 'POST')
+        return reply(200, {
+          client: { ...active, id: 'c8', name: 'Discord bot' },
+          key: 'ifk_fresh',
+          replaces: 'c1',
+        });
+      return list([active]);
+    });
+    render(<StaffApiClientsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Renew Discord bot' }));
+    fireEvent.change(screen.getAllByLabelText('Valid for')[1], { target: { value: '365' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm renew Discord bot' }));
+    const keyField = (await screen.findByLabelText('API key')) as HTMLInputElement;
+    expect(keyField.value).toBe('ifk_fresh');
+    const [url, init] = writes(fetchFn)[0];
+    expect(url).toMatch(/\/admin\/api-clients\/c1\/renew\?target=staging$/);
+    expect(JSON.parse(init!.body as string)).toEqual({ validDays: 365 });
+    expect(writes(fetchFn)).toHaveLength(1);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: "I've switched over — revoke the old key" }),
+    );
+    await waitFor(() => expect(writes(fetchFn)).toHaveLength(2));
+    expect(writes(fetchFn)[1][1]!.method).toBe('DELETE');
+    expect(writes(fetchFn)[1][0]).toMatch(/\/admin\/api-clients\/c1\?target=staging$/);
+  });
+
+  it('revoke all for a holder deletes only their live keys', async () => {
+    const fetchFn = stub((_url, init) =>
+      init?.method === 'DELETE' ? reply(200, { ok: true }) : list([adas, adasOld, bobs]),
+    );
+    render(<StaffApiClientsPage />);
+    await screen.findByText('Ada bot');
+    fireEvent.change(screen.getByLabelText('Filter by holder'), { target: { value: '11' } });
+    expect(screen.queryByText('Bob bot')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke all for Ada' }));
+    expect(writes(fetchFn)).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm revoke all for Ada' }));
+    await waitFor(() => expect(writes(fetchFn)).toHaveLength(1));
+    expect(writes(fetchFn)[0][0]).toMatch(/\/admin\/api-clients\/c3\?target=staging$/);
   });
 });
 
@@ -115,9 +289,7 @@ describe('StaffApiClientsPage revoke conflicts', () => {
     stub((_url, init) => {
       if (init?.method === 'DELETE') return reply(404, { error: 'Not found' });
       listCalls += 1;
-      return reply(200, {
-        clients: [listCalls > 1 ? { ...active, revoked_at: '2026-12-08T10:00:00Z' } : active],
-      });
+      return list([listCalls > 1 ? { ...active, revoked_at: '2026-12-08T10:00:00Z' } : active]);
     });
     render(<StaffApiClientsPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Revoke Discord bot' }));
@@ -133,7 +305,7 @@ describe('StaffApiClientsPage revoke conflicts', () => {
     stub((_url, init) => {
       if (init?.method === 'DELETE') return reply(404, { error: 'Not found' });
       listCalls += 1;
-      return listCalls > 1 ? reply(500, { error: 'List down' }) : reply(200, { clients: [active] });
+      return listCalls > 1 ? reply(500, { error: 'List down' }) : list([active]);
     });
     render(<StaffApiClientsPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Revoke Discord bot' }));
