@@ -178,6 +178,12 @@ export const APP_ROUTES: AppRouteEntry[] = [
     label: 'Web admin health',
   },
   {
+    path: '/staff/web-admin/api-clients',
+    routeKey: 'staff.web-admin.api-clients',
+    access: 'staff',
+    label: 'Web admin API clients',
+  },
+  {
     path: '/staff/web-admin/seasonal-integration',
     routeKey: 'staff.seasonal.integration',
     access: 'staff',

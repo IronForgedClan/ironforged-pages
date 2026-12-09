@@ -194,6 +194,11 @@ export const SITE_ACCESS_POLICY = {
     requireAuthenticated: true,
     requiredRolesAny: ['developer', 'super_admin'],
   },
+  'staff.web-admin.api-clients': {
+    description: 'API clients (bot API keys) are restricted to super admins.',
+    requireAuthenticated: true,
+    requiredRolesAny: ['super_admin'],
+  },
 } as const satisfies Record<string, SiteAccessRule>;
 
 /** Union of every valid access key defined in {@link SITE_ACCESS_POLICY}. */

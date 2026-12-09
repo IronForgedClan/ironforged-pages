@@ -131,6 +131,10 @@ const StaffTeamLandingPage = lazyRoute(
 );
 const StaffHomePage = lazyRoute(() => import('@/pages/staff/StaffHomePage'), 'StaffHomePage');
 const StaffHealthPage = lazyRoute(() => import('@/pages/staff/StaffHealthPage'), 'StaffHealthPage');
+const StaffApiClientsPage = lazyRoute(
+  () => import('@/pages/staff/StaffApiClientsPage'),
+  'StaffApiClientsPage',
+);
 const StaffMetricsPage = lazyRoute(
   () => import('@/pages/staff/StaffMetricsPage'),
   'StaffMetricsPage',
@@ -627,6 +631,14 @@ function AppRoutes() {
                   element={
                     <StaffPermissionRoute routeKey="staff.web-admin">
                       <StaffHealthPage />
+                    </StaffPermissionRoute>
+                  }
+                />
+                <Route
+                  path="web-admin/api-clients"
+                  element={
+                    <StaffPermissionRoute routeKey="staff.web-admin.api-clients">
+                      <StaffApiClientsPage />
                     </StaffPermissionRoute>
                   }
                 />

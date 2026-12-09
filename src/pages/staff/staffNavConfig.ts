@@ -6,6 +6,7 @@ import type { ComponentType } from 'react';
 import {
   Activity,
   HeartPulse,
+  KeyRound,
   CalendarDays,
   CalendarRange,
   ClipboardList,
@@ -317,6 +318,12 @@ export const STAFF_NAV_SECTIONS: StaffNavSection[] = [
         label: 'Health',
         icon: HeartPulse,
         accessKey: 'staff.web-admin',
+      },
+      {
+        to: '/staff/web-admin/api-clients',
+        label: 'API clients',
+        icon: KeyRound,
+        accessKey: 'staff.web-admin.api-clients',
       },
     ],
   },
