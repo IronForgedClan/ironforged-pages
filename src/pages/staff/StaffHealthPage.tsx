@@ -5,7 +5,7 @@
  * Data: GET /admin/devops/health (ironforged-services lib/healthBoard.js), cached 60 s there; outside services
  * come from outbound call counts, so this page never calls a third party.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { staffSurface } from '@/components/staff/staffTheme';
@@ -59,18 +59,62 @@ function relative(iso: string, now = Date.now()): string {
   return diff < 0 ? `${span} ago` : `in ${span}`;
 }
 
-/** 24 hourly cells, oldest first; each carries its hour and status in a title. */
+/** "Last 24 hours: 3 hours down, 1 degraded" or "all up" (idle hours are not news). */
+function stripSummary(history: NonNullable<HealthRow['history']>): string {
+  const count = (st: HealthStatus) => history.filter((h) => h.status === st).length;
+  const down = count('down');
+  const degraded = count('degraded');
+  const parts = [
+    down ? `${down} hour${down === 1 ? '' : 's'} down` : '',
+    degraded ? `${degraded} degraded` : '',
+  ].filter(Boolean);
+  return `Last 24 hours: ${parts.length ? parts.join(', ') : 'all up'}`;
+}
+
+/**
+ * 24 hourly cells, oldest first. Each cell is a 32px-tall button so it can be tapped; the chosen
+ * hour reads out beneath. Arrow keys move the selection (roving tabindex).
+ */
 function Strip({ history }: { history: NonNullable<HealthRow['history']> }) {
+  const [sel, setSel] = useState<number | null>(null);
+  const cellRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const pick = (i: number) => {
+    const next = Math.min(history.length - 1, Math.max(0, i));
+    setSel(next);
+    cellRefs.current[next]?.focus();
+  };
+  const hourText = (h: (typeof history)[number]) =>
+    `${new Date(h.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })} · ${STATUS[h.status].word}`;
   return (
-    <div className="flex h-3 min-w-0 gap-px" role="img" aria-label="Status per hour, last 24 hours">
-      {history.map((h) => (
-        <span
-          key={h.t}
-          data-testid="history-cell"
-          title={`${new Date(h.t).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })} � ${STATUS[h.status].word}`}
-          className={`min-w-0 flex-1 ${STATUS[h.status].dot}`}
-        />
-      ))}
+    <div className="min-w-0">
+      <div className="flex min-w-0 gap-px" role="group" aria-label={stripSummary(history)}>
+        {history.map((h, i) => (
+          <button
+            key={h.t}
+            type="button"
+            ref={(el) => {
+              cellRefs.current[i] = el;
+            }}
+            data-testid="history-cell"
+            title={hourText(h)}
+            aria-label={hourText(h)}
+            aria-pressed={sel === i}
+            tabIndex={(sel ?? history.length - 1) === i ? 0 : -1}
+            onClick={() => setSel(i)}
+            onKeyDown={(e) => {
+              const from = sel ?? i;
+              if (e.key === 'ArrowRight') pick(from + 1);
+              else if (e.key === 'ArrowLeft') pick(from - 1);
+              else return;
+              e.preventDefault();
+            }}
+            className={`h-8 min-w-0 flex-1 ${STATUS[h.status].dot} ${sel === i ? 'outline outline-2 outline-[var(--if-text)]' : 'opacity-80'}`}
+          />
+        ))}
+      </div>
+      <p data-testid="history-readout" className={`${staffSurface.mono} mt-1 h-4`}>
+        {sel != null ? hourText(history[sel]) : ''}
+      </p>
     </div>
   );
 }
@@ -201,10 +245,6 @@ export function StaffHealthPage() {
                           className={`${staffSurface.mono} col-span-3 row-start-2 min-w-0 truncate sm:col-span-1 sm:row-start-auto`}
                         >
                           {row.detail ?? ''}
-                          {row.lastRunAt ? ` � last run ${relative(row.lastRunAt)}` : ''}
-                          {row.nextDueAt
-                            ? ` � ${Date.parse(row.nextDueAt) < Date.now() ? 'was ' : 'next '}due ${relative(row.nextDueAt)}`
-                            : ''}
                         </span>
                         <span
                           className={`${staffSurface.mono} col-start-3 row-start-1 text-right sm:col-start-auto sm:row-start-auto`}
@@ -216,6 +256,20 @@ export function StaffHealthPage() {
                             <span className="ml-2">{row.latencyMs} ms</span>
                           ) : null}
                         </span>
+                        {row.lastRunAt || row.nextDueAt ? (
+                          <span
+                            className={`${staffSurface.mono} col-span-3 min-w-0 break-words sm:col-start-2 sm:col-span-2`}
+                          >
+                            {[
+                              row.lastRunAt ? `last run ${relative(row.lastRunAt)}` : '',
+                              row.nextDueAt
+                                ? `${Date.parse(row.nextDueAt) < Date.now() ? 'was ' : 'next '}due ${relative(row.nextDueAt)}`
+                                : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                        ) : null}
                         {row.history || row.spark ? (
                           <div className="col-span-3 mt-1 grid min-w-0 grid-cols-1 items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_10rem]">
                             {row.history ? <Strip history={row.history} /> : <span />}

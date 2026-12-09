@@ -1,6 +1,6 @@
 /** Tests for the Web Admin health board: ordering, status words and the error state. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 type ChartProps = { label: string; option: unknown };
 const charts = new Map<string, ChartProps>();
@@ -151,13 +151,13 @@ describe('StaffHealthPage', () => {
     });
     render(<StaffHealthPage />);
     const ok = await screen.findByRole('listitem', { name: /Forge Heat cron/ });
-    expect(ok.textContent).toMatch(/last run 5 min ago/);
+    expect(ok.textContent).toContain('last run 5 min ago · next due in 55 min');
     expect(ok.textContent).toMatch(/next due in 55 min/);
     const late = screen.getByRole('listitem', { name: /Late cron/ });
     expect(late.textContent).toMatch(/due 1 h ago/);
   });
 
-  it('renders the calendar sheet row and a gated site row like any other', async () => {
+  it('renders the calendar sheet row like any other service row', async () => {
     respond(200, {
       ...board,
       rows: [
@@ -166,13 +166,56 @@ describe('StaffHealthPage', () => {
           group: 'service',
           label: 'Calendar sheet',
           status: 'ok',
-          detail: 'wrote 12 events � 5 min ago',
+          detail: 'wrote 12 events · 5 min ago',
         },
       ],
     });
     render(<StaffHealthPage />);
     const row = await screen.findByRole('listitem', { name: /Calendar sheet/ });
     expect(row.textContent).toMatch(/wrote 12 events/);
+  });
+
+  it('shows a gated site row with its Access note', async () => {
+    respond(200, {
+      ...board,
+      rows: [
+        {
+          id: 'site-staging',
+          group: 'site',
+          env: 'staging',
+          label: 'ironforged.dev',
+          status: 'ok',
+          detail: 'behind Cloudflare Access',
+        },
+      ],
+    });
+    render(<StaffHealthPage />);
+    const row = await screen.findByRole('listitem', { name: /ironforged\.dev/ });
+    expect(row.textContent).toMatch(/behind Cloudflare Access/);
+  });
+
+  it('summarises the strip for assistive tech', async () => {
+    respond(200, { ...board, rows: [{ ...board.rows[0], history: cells(day) }] });
+    render(<StaffHealthPage />);
+    expect(await screen.findByLabelText('Last 24 hours: 1 hour down, 1 degraded')).toBeTruthy();
+    respond(200, {
+      ...board,
+      rows: [{ ...board.rows[0], history: cells(Array(24).fill('ok')) }],
+    });
+    render(<StaffHealthPage />);
+    expect(await screen.findByLabelText('Last 24 hours: all up')).toBeTruthy();
+  });
+
+  it('selects an hour on click and moves with arrow keys', async () => {
+    respond(200, { ...board, rows: [{ ...board.rows[0], history: cells(day) }] });
+    render(<StaffHealthPage />);
+    const row = await screen.findByRole('listitem', { name: /Iron Forged API live/ });
+    const strip = within(row).getAllByTestId('history-cell');
+    fireEvent.click(strip[3]);
+    expect(within(row).getByTestId('history-readout').textContent).toMatch(/\d\d:00 · Down/);
+    fireEvent.keyDown(strip[3], { key: 'ArrowRight' });
+    expect(within(row).getByTestId('history-readout').textContent).toMatch(/· Up/);
+    expect(strip[4].getAttribute('aria-pressed')).toBe('true');
   });
 
   it('notes version drift only when staging is ahead', async () => {
