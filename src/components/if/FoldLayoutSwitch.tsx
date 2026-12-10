@@ -37,7 +37,7 @@ export function FoldLayoutSwitch({ onlyOnFoldables = false }: { onlyOnFoldables?
           }}
           className={`min-h-[44px] min-w-[56px] border-2 bg-[var(--if-void)] px-3 [font-family:var(--if-font-ui)] ${
             choice === value
-              ? 'border-[var(--if-osrs-yellow)] text-[var(--if-osrs-yellow)]'
+              ? 'if-breathe border-[var(--if-osrs-yellow)] text-[var(--if-osrs-yellow)]'
               : 'border-black text-[var(--if-text-muted)]'
           }`}
         >

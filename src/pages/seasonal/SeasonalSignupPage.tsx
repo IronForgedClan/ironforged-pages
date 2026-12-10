@@ -46,11 +46,13 @@ const when = (iso: string | null) =>
     ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
     : 'not set';
 
-/** Small framed tag, coloured by meaning. */
+/** Small framed tag, coloured by meaning. Gold tags breathe with the forge glow (ambient.css). */
 function Tag({ color, children }: { color: string; children: React.ReactNode }) {
   return (
     <span
-      className="inline-flex items-center border-2 px-2 py-0.5 text-base"
+      className={`inline-flex items-center border-2 px-2 py-0.5 text-base${
+        color === 'var(--if-osrs-yellow)' ? ' if-breathe' : ''
+      }`}
       style={{ ...UI, color, borderColor: color }}
     >
       {children}
@@ -301,7 +303,9 @@ export default function SeasonalSignupPage() {
                             return (
                               <li
                                 key={m.rsn}
-                                className="flex min-h-28 min-w-0 flex-col items-center justify-center gap-1 border-2 bg-[var(--if-void)] p-2 text-center"
+                                className={`flex min-h-28 min-w-0 flex-col items-center justify-center gap-1 border-2 bg-[var(--if-void)] p-2 text-center${
+                                  m.state === 'leader' ? ' if-breathe' : ''
+                                }`}
                                 style={{
                                   borderColor: s.color,
                                   opacity: m.state === 'declined' ? 0.7 : 1,

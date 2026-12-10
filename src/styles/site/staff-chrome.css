@@ -215,11 +215,7 @@
   font-size: 11px !important;
   font-weight: 700 !important;
   box-shadow: none !important;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    transform 120ms ease;
+  /* Transitions live with the hover warmth in ambient.css. */
 }
 
 .staff-btn:hover {

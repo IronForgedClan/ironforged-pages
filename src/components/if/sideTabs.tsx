@@ -1,5 +1,5 @@
 /** Homepage side panel tabs (profile quick view, events, seasonal, feeds). Used by HomeThemePage. */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { SeasonalTile } from '@/components/seasonal/SeasonalTile';
 import { API_URLS } from '@/lib/api-config';
@@ -12,6 +12,8 @@ import { ClanEventsList, RuneProfileFeed } from './Panels';
 import { StoneLink } from './Stone';
 import { FoldLayoutSwitch } from './FoldLayoutSwitch';
 import { ProfileLink } from '@/components/ProfileLink';
+import { IngotIcon } from '@/components/IngotIcon';
+import { TrophyIcon, XpBarsIcon } from '@/components/StatIcons';
 import { formatRelativeTime } from '@/components/ClanActivityFeedShared';
 import { pickDefaultAvatar } from '@/lib/defaultAvatars';
 import type { FeedItem } from '@/data/homepage.mock';
@@ -125,30 +127,34 @@ export function xpThisMonth(a: QuickActivity): {
 const num = (n: number | undefined) =>
   typeof n === 'number' ? Math.floor(n).toLocaleString() : '—';
 
-/** One icon + label + value line, the shape the profile page uses. */
+/** One icon + label + value line, the shape the profile page uses. `icon` is an image URL or a drawn icon. */
 function Stat({
   icon,
   label,
   value,
   tone,
 }: {
-  icon: string;
+  icon: string | ReactNode;
   label: string;
   value: string;
   tone?: 'good' | 'warn';
 }) {
   return (
     <div className="if-stat">
-      <img
-        className="if-ico"
-        src={icon}
-        alt=""
-        width={22}
-        height={22}
-        onError={(e) => {
-          (e.currentTarget as HTMLImageElement).style.visibility = 'hidden';
-        }}
-      />
+      {typeof icon === 'string' ? (
+        <img
+          className="if-ico"
+          src={icon}
+          alt=""
+          width={22}
+          height={22}
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).style.visibility = 'hidden';
+          }}
+        />
+      ) : (
+        icon
+      )}
       <span className="if-small if-stat__label">{label}</span>
       <span className={`if-stat__value ${tone ? `if-stat__value--${tone}` : ''}`}>{value}</span>
     </div>
@@ -325,22 +331,15 @@ function ProfileQuickView({
       {profile.rank && points ? <RankMeter total={points.total} rank={profile.rank} /> : null}
 
       <div className="if-stats">
+        <Stat icon={<TrophyIcon />} label="Clan points" value={num(points?.total)} />
         <Stat
-          icon={`${MAP}/Map_icon_-_Trophy.png`}
-          label="Clan points"
-          value={num(points?.total)}
-        />
-        <Stat
-          icon={`${OSRS}/misc/silver-bar-detail.png`}
+          // The row's gap already spaces the icon, so drop IngotIcon's own margin.
+          icon={<IngotIcon size={22} className="!mr-0" />}
           label="Ingots"
           value={num(profile.ironforged_mirror?.ingots?.ingots)}
         />
         {activity ? (
-          <Stat
-            icon={`${TABS_DIR}/Stats_icon.png`}
-            label="XP this month"
-            {...xpThisMonth(activity)}
-          />
+          <Stat icon={<XpBarsIcon />} label="XP this month" {...xpThisMonth(activity)} />
         ) : null}
       </div>
 

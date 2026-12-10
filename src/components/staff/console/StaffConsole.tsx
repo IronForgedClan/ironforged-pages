@@ -61,7 +61,7 @@ export function ConsoleRail({
                 className={() =>
                   `flex min-h-11 items-center gap-2 border-2 px-3 text-sm font-semibold ${
                     on
-                      ? 'border-[var(--if-osrs-yellow)] bg-[var(--if-button-hi)] text-[var(--if-osrs-white)]'
+                      ? 'if-breathe border-[var(--if-osrs-yellow)] bg-[var(--if-button-hi)] text-[var(--if-osrs-white)]'
                       : 'border-transparent text-[var(--if-text)] hover:border-[var(--if-edge)]'
                   }`
                 }

@@ -1,0 +1,155 @@
+/* Ambient motion: drifting background embers (AmbientEmbers.tsx), the slow forge glow on accents
+   (.if-title, .if-breathe) and the hover warmth on buttons and links. Only opacity, transform and
+   filter move, so nothing reflows. The global reduced-motion block in forge-home.css stops all of
+   it, and AmbientEmbers does not render at all under reduced motion. */
+
+/* The knobs. The owner may want more life later: raise these, not the rules below. */
+:root {
+  /* Peak brightness of a background ember, 0 to 1. */
+  --if-ambient-embers: 0.55;
+  /* Peak opacity of the glow round an accent border, 0 to 1. */
+  --if-ambient-glow: 0.45;
+  /* Blur radius of the title glow at its peak. */
+  --if-ambient-title-glow: 6px;
+  /* One full breath, warm and back. */
+  --if-ambient-period: 8s;
+  /* Hover warmth: how fast a control heats, and how slowly it cools after. */
+  --if-ambient-heat-in: 150ms;
+  --if-ambient-cool-out: 700ms;
+}
+
+/* ---- background embers ------------------------------------------------- */
+
+/* Sits above the forge backdrop's dark vignette (later sibling, same -z-10) so the embers read,
+   and below <main>, so they never cross text. */
+.ambient-embers {
+  overflow: hidden;
+  --ember-core: 255, 178, 92;
+  --ember-halo: 232, 98, 42;
+}
+
+.ambient-embers--frost {
+  --ember-core: 205, 232, 255;
+  --ember-halo: 110, 180, 255;
+}
+
+.ambient-embers__ember {
+  position: absolute;
+  left: var(--x);
+  bottom: -12px;
+  width: var(--size);
+  height: var(--size);
+  background: rgb(var(--ember-core));
+  box-shadow: 0 0 6px 1px rgba(var(--ember-halo), 0.7);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: if-ambient-rise var(--rise) linear var(--delay) infinite;
+}
+
+/* A phone has a fifth of the area; the full set reads as busy there. */
+@media (max-width: 640px) {
+  .ambient-embers__ember:nth-child(n + 8) {
+    display: none;
+  }
+}
+
+/* Same fade-in, linger, burn-out shape as the Forge Heat embers (if-ember-rise), stretched to the
+   viewport height with a slow sideways sway. */
+@keyframes if-ambient-rise {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--if-ambient-embers);
+  }
+  50% {
+    transform: translate(var(--sway), -55vh);
+  }
+  80% {
+    opacity: calc(var(--if-ambient-embers) * 0.6);
+  }
+  100% {
+    transform: translate(0, -110vh);
+    opacity: 0;
+  }
+}
+
+/* ---- forge glow on accents --------------------------------------------- */
+
+/* Titles glow through filter so the hard pixel text-shadow stays as it is. */
+.if-title {
+  animation: if-ambient-title var(--if-ambient-period) ease-in-out infinite;
+}
+
+@keyframes if-ambient-title {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(255, 152, 31, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 var(--if-ambient-title-glow) rgba(255, 152, 31, 0.55));
+  }
+}
+
+/* Gold or orange accent boxes (yellow tags, the party leader, selected rows). The glow is a
+   pseudo-element fading in and out rather than a filter on the box, because a filter would make
+   the box the containing block for any fixed-position popup inside it. position: relative only
+   anchors that pseudo-element; the box stays where it is. */
+.if-breathe {
+  position: relative;
+}
+
+.if-breathe::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  box-shadow: 0 0 10px 1px var(--if-glow);
+  opacity: 0;
+  animation: if-ambient-breathe var(--if-ambient-period) ease-in-out infinite;
+}
+
+@keyframes if-ambient-breathe {
+  50% {
+    opacity: var(--if-ambient-glow);
+  }
+}
+
+/* ---- hover warmth ------------------------------------------------------ */
+
+/* Heats quickly on hover or keyboard focus, then cools slowly: the slow fade-out is what reads
+   as warmth rather than a highlight. The Choose Option menu rows are left alone on purpose:
+   their instant response is what makes them read as the game client. */
+.if-btn,
+.if-link,
+.staff-btn {
+  transition-property: background-color, border-color, color, filter, transform;
+  transition-duration: var(--if-ambient-cool-out);
+  transition-timing-function: ease-out;
+}
+
+.if-btn:hover,
+.if-btn:focus-visible,
+.if-link:hover,
+.if-link:focus-visible,
+.staff-btn:hover,
+.staff-btn:focus-visible {
+  filter: brightness(1.12) drop-shadow(0 0 5px rgba(255, 140, 40, 0.45));
+  transition-duration: var(--if-ambient-heat-in);
+}
+
+/* Pressing cools the glow at once, so the click reads as the bevel going in. */
+.if-btn:active,
+.staff-btn:active {
+  filter: none;
+  transition-duration: 0ms;
+}
+
+/* Software compositing (main.tsx sets data-gpu="off"): drop the idle motion, as forge-home.css
+   does for the backdrop. The embers rest at opacity 0, so they simply disappear. */
+[data-gpu='off'] .ambient-embers__ember,
+[data-gpu='off'] .if-title,
+[data-gpu='off'] .if-breathe::after {
+  animation: none;
+}

@@ -32,7 +32,7 @@ export function DelveRowLadder({
                 onClick={() => onSelect(row)}
                 className={`flex min-h-11 w-full items-center gap-2 border-2 px-2 text-left text-sm ${
                   active
-                    ? 'border-[var(--if-osrs-yellow)] bg-[var(--if-button-hi)] text-[var(--if-osrs-white)]'
+                    ? 'if-breathe border-[var(--if-osrs-yellow)] bg-[var(--if-button-hi)] text-[var(--if-osrs-white)]'
                     : 'border-transparent text-[var(--if-text)] hover:border-[var(--if-edge)]'
                 }`}
               >

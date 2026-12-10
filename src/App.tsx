@@ -17,6 +17,7 @@ import { useSiteAccess } from '@/hooks/useSiteAccess';
 // Navbar + background are on every page, so keep them in the main bundle.
 import { ForgeThemeProvider } from '@/contexts/ForgeThemeContext';
 import { AnimatedForgeBackground } from '@/components/AnimatedForgeBackground';
+import { AmbientEmbers } from '@/components/if/AmbientEmbers';
 import { ThemedNavbar } from '@/components/if/ThemedNavbar';
 import { ThemedFooter } from '@/components/if/ThemedFooter';
 import { IngotShortfallGate } from '@/components/seasonal/IngotShortfallGate';
@@ -330,6 +331,8 @@ function AppLayout({ children }: { children: React.ReactNode }) {
         }`}
       >
         <AnimatedForgeBackground />
+        {/* The home hero has its own embers; doubling them there reads as noise. */}
+        <AmbientEmbers off={sectionKey === 'home'} />
         <ThemedNavbar />
         <main
           ref={mainRef}

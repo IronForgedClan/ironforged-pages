@@ -76,7 +76,7 @@ export function ProfileRail({
           </button>
         </div>
         <div className="if-prof__big">
-          <IngotIcon size={28} className="mr-0" />
+          <IngotIcon size={28} className="!mr-0" />
           <span>
             {profile.ironforged_mirror?.ingots != null
               ? Number(profile.ironforged_mirror.ingots.ingots || 0).toLocaleString('en-US')
