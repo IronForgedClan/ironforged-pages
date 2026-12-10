@@ -146,6 +146,56 @@
   transition-duration: 0ms;
 }
 
+/* Homepage controls get the same heat-in, cool-out: side panel tabs, feed filters, the calendar
+   button and pagers. A resting side tab's icon is dimmed, so hover also lifts it toward full. */
+.if-sidetab,
+.if-feed__tab,
+.if-calbtn,
+.if-pager,
+.if-search__go {
+  transition-property: background-color, color, filter, box-shadow;
+  transition-duration: var(--if-ambient-cool-out);
+  transition-timing-function: ease-out;
+}
+.if-sidetab:hover,
+.if-feed__tab:hover,
+.if-calbtn:hover,
+.if-pager:hover,
+.if-search__go:hover {
+  filter: brightness(1.12) drop-shadow(0 0 5px rgba(255, 140, 40, 0.45));
+  transition-duration: var(--if-ambient-heat-in);
+}
+/* Unselected tabs also take a warm inner edge, which reads at a glance; the selected tab keeps its
+   own inset ring. */
+.if-sidetab:hover:not([aria-selected='true']),
+.if-feed__tab:hover:not([aria-pressed='true']) {
+  box-shadow: inset 0 0 0 2px rgba(255, 140, 40, 0.55);
+}
+.if-sidetab img {
+  transition:
+    opacity var(--if-ambient-cool-out) ease-out,
+    transform var(--if-ambient-cool-out) ease-out;
+}
+.if-sidetab:hover img {
+  opacity: 0.9;
+  transform: translateY(-1px);
+  transition-duration: var(--if-ambient-heat-in);
+}
+
+/* List rows (clan events, calendar chips) warm from the left edge instead of glowing all round,
+   so a column of rows doesn't light up as one block. */
+.if-events__row,
+.if-cal__chip {
+  transition:
+    background-color var(--if-ambient-cool-out) ease-out,
+    box-shadow var(--if-ambient-cool-out) ease-out;
+}
+.if-events__row:hover,
+.if-cal__chip:hover {
+  box-shadow: inset 3px 0 0 rgba(255, 140, 40, 0.7);
+  transition-duration: var(--if-ambient-heat-in);
+}
+
 /* Software compositing (main.tsx sets data-gpu="off"): drop the idle motion, as forge-home.css
    does for the backdrop. The embers rest at opacity 0, so they simply disappear. */
 [data-gpu='off'] .ambient-embers__ember,
