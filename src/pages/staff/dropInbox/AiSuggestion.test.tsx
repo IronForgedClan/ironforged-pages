@@ -1,0 +1,86 @@
+/** AI suggestion block: one pill per verdict, failure and unchecked states; super-admin re-check with 409 message. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { AiSuggestion } from './AiSuggestion';
+import type { DropInboxRow } from './DropReview';
+
+const auth = { isSuperAdmin: false };
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }));
+
+const base = {
+  id: 'd1',
+  ai_verdict: null,
+  ai_reason: null,
+  ai_seen: null,
+  ai_error: null,
+} as unknown as DropInboxRow;
+const row = (patch: Partial<DropInboxRow>): DropInboxRow => ({ ...base, ...patch });
+
+afterEach(() => {
+  auth.isSuperAdmin = false;
+  vi.unstubAllGlobals();
+});
+
+describe('AiSuggestion', () => {
+  it.each([
+    ['likely_valid', 'Likely valid'],
+    ['likely_invalid', 'Likely invalid'],
+    ['unsure', 'Unsure'],
+  ] as const)('shows the %s pill with reason and what was read', (verdict, label) => {
+    render(
+      <AiSuggestion
+        row={row({ ai_verdict: verdict, ai_reason: 'Chat shows the drop.', ai_seen: 'A chest' })}
+        onUpdated={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Claude suggests')).toBeTruthy();
+    expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText('Chat shows the drop.')).toBeTruthy();
+    expect(screen.getByText('Read: A chest')).toBeTruthy();
+  });
+
+  it('shows Check failed with the error in the tooltip', () => {
+    render(<AiSuggestion row={row({ ai_error: 'model timeout' })} onUpdated={vi.fn()} />);
+    expect(screen.getByText('Check failed').getAttribute('title')).toBe('model timeout');
+  });
+
+  it('shows a quiet Not checked when nothing ran', () => {
+    render(<AiSuggestion row={row({})} onUpdated={vi.fn()} />);
+    expect(screen.getByText('Not checked')).toBeTruthy();
+  });
+
+  it('hides Check again from non-super-admins', () => {
+    render(<AiSuggestion row={row({})} onUpdated={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /check again/i })).toBeNull();
+  });
+
+  it('re-checks for super-admins and passes the updated row up', async () => {
+    auth.isSuperAdmin = true;
+    const updated = row({ ai_verdict: 'unsure' });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, status: 200, json: async () => updated });
+    vi.stubGlobal('fetch', fetchMock);
+    const onUpdated = vi.fn();
+    render(<AiSuggestion row={row({})} onUpdated={onUpdated} />);
+    fireEvent.click(screen.getByRole('button', { name: /check again/i }));
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(updated));
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/clan/drop-inbox/d1/ai-check');
+    expect(fetchMock.mock.calls[0][1].method).toBe('POST');
+  });
+
+  it('shows the 409 skip reason', async () => {
+    auth.isSuperAdmin = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 409,
+        json: async () => ({ error: 'Cannot check: no screenshot' }),
+      }),
+    );
+    render(<AiSuggestion row={row({})} onUpdated={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /check again/i }));
+    expect(await screen.findByText('Cannot check: no screenshot')).toBeTruthy();
+  });
+});

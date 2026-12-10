@@ -14,6 +14,7 @@ import { jsonAuthHeaders } from '@/lib/apiClient';
 import { auditBeacon } from '@/lib/auditBeacon';
 import { fetchDelveLive } from '@/lib/delve';
 import { RefreshCw, Search, Trash2 } from 'lucide-react';
+import { AI_FILTERS } from './dropInbox/AiSuggestion';
 import {
   DropCard,
   DropDetailModal,
@@ -48,6 +49,7 @@ export function StaffDropInboxPage() {
   const { user } = useAuth();
   const [status, setStatus] = useState<StatusFilter>('pending');
   const [source, setSource] = useState<SourceFilter>('');
+  const [ai, setAi] = useState('');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<DropInboxRow[]>([]);
@@ -79,6 +81,7 @@ export function StaffDropInboxPage() {
     setError(null);
     const params = new URLSearchParams({ status, limit: '60' });
     if (source) params.set('source', source);
+    if (ai) params.set('ai', ai);
     if (search.trim()) params.set('q', search.trim());
     try {
       let response = await fetch(`${API_URLS.API}/clan/drop-inbox?${params}`, {
@@ -109,7 +112,7 @@ export function StaffDropInboxPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, source, status]);
+  }, [ai, search, source, status]);
 
   useEffect(() => {
     if (!user) return;
@@ -182,6 +185,12 @@ export function StaffDropInboxPage() {
     },
     [status, refreshConsole],
   );
+
+  /** Swaps a re-checked row into the list and the open modal. */
+  const applyAiUpdate = useCallback((row: DropInboxRow) => {
+    setItems((current) => current.map((item) => (item.id === row.id ? row : item)));
+    setSelected((current) => (current?.id === row.id ? row : current));
+  }, []);
 
   const removeRejected = useCallback(async (row: DropInboxRow) => {
     setBusyId(row.id);
@@ -320,6 +329,27 @@ export function StaffDropInboxPage() {
             </StaffButton>
           </form>
         </div>
+        <div
+          role="group"
+          aria-label="Claude suggestion"
+          className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+        >
+          {AI_FILTERS.map((filter) => (
+            <button
+              key={filter.value}
+              type="button"
+              aria-pressed={ai === filter.value}
+              onClick={() => setAi(filter.value)}
+              className={`min-h-11 px-3 text-sm font-bold ${staffSurface.focusRing} ${
+                ai === filter.value
+                  ? 'border border-[#e8a060] bg-[#e8a060]/15 text-[#fff4e6]'
+                  : 'border border-[#5c4037] bg-[#0e0c0a] text-[#b9a89a]'
+              }`}
+            >
+              {filter.label}
+            </button>
+          ))}
+        </div>
         <p className={`mt-3 ${staffSurface.mono}`}>
           {loading ? 'Loading…' : `${total} drop${total === 1 ? '' : 's'}`}
         </p>
@@ -408,6 +438,7 @@ export function StaffDropInboxPage() {
             }}
             onConfirmReject={() => void review(row, 'rejected', rejectNote)}
             onDelete={() => void removeRejected(row)}
+            onAiUpdated={applyAiUpdate}
           />
         ))}
       </div>
@@ -431,6 +462,7 @@ export function StaffDropInboxPage() {
           }}
           onConfirmReject={() => void review(selected, 'rejected', rejectNote)}
           onDelete={() => void removeRejected(selected)}
+          onAiUpdated={applyAiUpdate}
         />
       ) : null}
     </div>

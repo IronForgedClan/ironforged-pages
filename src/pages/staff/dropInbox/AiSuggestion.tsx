@@ -1,0 +1,99 @@
+/**
+ * Claude's suggestion for one drop inbox submission: a verdict pill, the reason, what it read,
+ * and (super-admins only) a re-check button. Suggest only; Approve/Reject live in DropReview.
+ */
+import { useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { StaffButton } from '@/components/staff/StaffButton';
+import { useAuth } from '@/contexts/AuthContext';
+import { API_URLS } from '@/lib/api-config';
+import { jsonAuthHeaders } from '@/lib/apiClient';
+import type { DropInboxRow } from './DropReview';
+
+/** Colour is spent on the verdict only; failure and unchecked stay neutral. */
+const PILLS = {
+  likely_valid: { label: 'Likely valid', tone: 'text-[#3dba7a] border-[#3dba7a]' },
+  likely_invalid: { label: 'Likely invalid', tone: 'text-[#f07178] border-[#f07178]' },
+  unsure: { label: 'Unsure', tone: 'text-[#e8a060] border-[#e8a060]' },
+} as const;
+const NEUTRAL = 'text-[#b9a89a] border-[#5c4037]';
+
+/** Filter chips for the list; `value` is the `ai` query param ('' = no filter). */
+export const AI_FILTERS = [
+  { value: '', label: 'Any suggestion' },
+  { value: 'likely_valid', label: 'Likely valid' },
+  { value: 'likely_invalid', label: 'Likely invalid' },
+  { value: 'unsure', label: 'Unsure' },
+  { value: 'error', label: 'Check failed' },
+] as const;
+
+/**
+ * @param row - Inbox row carrying the `ai_*` fields.
+ * @param onUpdated - Receives the re-checked row so the list and modal can swap it in.
+ * @returns Suggestion block.
+ */
+export function AiSuggestion({
+  row,
+  onUpdated,
+}: {
+  row: DropInboxRow;
+  onUpdated: (row: DropInboxRow) => void;
+}) {
+  const { isSuperAdmin } = useAuth();
+  const [checking, setChecking] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const pill = row.ai_verdict
+    ? PILLS[row.ai_verdict]
+    : row.ai_error
+      ? { label: 'Check failed', tone: NEUTRAL }
+      : { label: 'Not checked', tone: `${NEUTRAL} opacity-70` };
+
+  const recheck = async () => {
+    setChecking(true);
+    setMessage(null);
+    try {
+      const response = await fetch(
+        `${API_URLS.API}/clan/drop-inbox/${encodeURIComponent(row.id)}/ai-check`,
+        { method: 'POST', credentials: 'include', headers: jsonAuthHeaders(), body: '{}' },
+      );
+      const payload = (await response.json().catch(() => ({}))) as DropInboxRow & {
+        error?: string;
+      };
+      if (!response.ok) {
+        setMessage(payload.error || `Check failed (HTTP ${response.status})`);
+        return;
+      }
+      onUpdated(payload);
+    } catch {
+      setMessage('Check failed — network error.');
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  return (
+    <div className="min-w-0 space-y-1.5 border border-[#5c4037] bg-[#0e0c0a] p-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] uppercase text-[#7d6c60]">Claude suggests</span>
+        <span
+          title={row.ai_error ?? undefined}
+          className={`border px-2 py-0.5 text-[11px] font-bold uppercase ${pill.tone}`}
+        >
+          {pill.label}
+        </span>
+      </div>
+      {row.ai_reason ? <p className="break-words text-sm text-[#f3e8df]">{row.ai_reason}</p> : null}
+      {row.ai_seen ? (
+        <p className="break-words text-xs text-[#b9a89a]">Read: {row.ai_seen}</p>
+      ) : null}
+      {isSuperAdmin ? (
+        <StaffButton className="min-h-11 w-full" onClick={() => void recheck()} disabled={checking}>
+          <RefreshCw className={`h-4 w-4 ${checking ? 'animate-spin' : ''}`} />
+          {checking ? 'Checking…' : 'Check again'}
+        </StaffButton>
+      ) : null}
+      {message ? <p className="text-xs text-[#f07178]">{message}</p> : null}
+    </div>
+  );
+}

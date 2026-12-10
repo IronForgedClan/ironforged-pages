@@ -8,6 +8,7 @@ import { StaffButton } from '@/components/staff/StaffButton';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { API_URLS } from '@/lib/api-config';
 import { authHeaders } from '@/lib/apiClient';
+import { AiSuggestion } from './AiSuggestion';
 
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
 
@@ -36,6 +37,13 @@ export interface DropInboxRow {
   reviewed_at: string | null;
   review_note: string;
   created_at: string;
+  /** Claude's suggestion; all null until checked. `ai_error` set when the check failed. */
+  ai_verdict: 'likely_valid' | 'likely_invalid' | 'unsure' | null;
+  ai_reason: string | null;
+  ai_seen: string | null;
+  ai_model: string | null;
+  ai_checked_at: string | null;
+  ai_error: string | null;
 }
 
 /**
@@ -136,6 +144,7 @@ interface DropReviewProps {
   onCancelReject: () => void;
   onConfirmReject: () => void;
   onDelete: () => void;
+  onAiUpdated: (row: DropInboxRow) => void;
 }
 
 interface DropCardProps extends DropReviewProps {
@@ -159,6 +168,7 @@ export function DropCard({
   onCancelReject,
   onConfirmReject,
   onDelete,
+  onAiUpdated,
 }: DropCardProps) {
   const shot = useInboxScreenshot(row.id, Boolean(row.screenshot_available));
   const statusTone =
@@ -213,6 +223,7 @@ export function DropCard({
           ) : null}
           {row.notes ? <p className={`mt-2 ${staffSurface.prose}`}>{row.notes}</p> : null}
         </button>
+        <AiSuggestion row={row} onUpdated={onAiUpdated} />
         {rejecting ? (
           <div className="space-y-2">
             <label className="block">
@@ -302,6 +313,7 @@ export function DropDetailModal({
   onCancelReject,
   onConfirmReject,
   onDelete,
+  onAiUpdated,
 }: DropReviewProps & { onClose: () => void }) {
   const shot = useInboxScreenshot(row.id, Boolean(row.screenshot_available));
   const fields: { label: string; value: string }[] = [
@@ -365,6 +377,9 @@ export function DropDetailModal({
               </div>
             ))}
           </dl>
+          <div className="px-4 pb-4">
+            <AiSuggestion row={row} onUpdated={onAiUpdated} />
+          </div>
         </div>
 
         <div className="shrink-0 border-t border-[#5c4037] p-4">
