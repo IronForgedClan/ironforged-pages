@@ -238,15 +238,6 @@ function StaffPermissionRoute({ children, routeKey }: StaffPermissionRouteProps)
   );
 }
 
-function isStagingHost(hostname: string): boolean {
-  return (
-    hostname.includes('.pages.dev') ||
-    hostname.includes('staging.') ||
-    hostname.includes('localhost') ||
-    hostname.includes('127.0.0.1')
-  );
-}
-
 /**
  * Old `/staff/attendance` links → current attendance path (or staff home if unavailable).
  *
@@ -271,8 +262,7 @@ function StaffAttendanceRedirect() {
 }
 
 function StagingBanner() {
-  const hostname = window.location.hostname;
-  const isStaging = isStagingHost(hostname);
+  const isStaging = isNonProductionSiteHost();
 
   if (!isStaging) return null;
 
@@ -287,7 +277,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   // On staging the outer wrapper adds pt-6 (1.5rem) to clear the fixed banner.
   // Shrink the full-height floor by that offset so a full-viewport page (e.g.
   // the seasonal overview) doesn't overflow the viewport by the banner height.
-  const isStaging = isStagingHost(window.location.hostname);
+  const isStaging = isNonProductionSiteHost();
   const location = useLocation();
   // Under the profile dialog the page behind is still the section on screen.
   const shown = (location.state as BackgroundState | null)?.background ?? location;
@@ -360,8 +350,7 @@ function PageLoader() {
 }
 
 function AppRoutes() {
-  const hostname = window.location.hostname;
-  const isStaging = isStagingHost(hostname);
+  const isStaging = isNonProductionSiteHost();
   // Resolves the seasonal visibility scope once for the whole app. Re-rendering here is what
   // lets the navbar and the /seasonal-event guard both react to the answer.
   const { eventType, signups } = useSeasonalVisibility();
@@ -469,7 +458,7 @@ function AppRoutes() {
               <Route path="/about" element={<AboutPage />} />
               <Route
                 path="/changelog"
-                element={<ChangelogPage showPending={isStagingHost(window.location.hostname)} />}
+                element={<ChangelogPage showPending={isNonProductionSiteHost()} />}
               />
               <Route
                 path="/suggestions"
