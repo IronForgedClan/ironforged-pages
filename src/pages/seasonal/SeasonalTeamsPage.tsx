@@ -36,6 +36,7 @@ import { StaffButton } from '@/components/staff/StaffButton';
 import { StaffSheet } from '@/components/staff/StaffSheet';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { apiFetchWithAuthFallback } from '@/lib/apiClient';
+import { downloadCsv } from '@/lib/downloadCsv';
 import { fetchDelveLive } from '@/lib/delve';
 import {
   type ClanMemberOption,
@@ -46,6 +47,7 @@ import {
   nextFreeSlot,
   parseSeasonalTeamCsv,
   rsnKey,
+  unknownRsns,
 } from '@/lib/seasonalTeamRoster';
 
 /** Swatch shown when a team has no colour yet; the plugin falls back to its own palette. */
@@ -285,14 +287,10 @@ export function SeasonalTeamsPage() {
    * a populated draft exports as-is so it can be edited and re-imported.
    */
   function downloadTemplate(): void {
-    const csv = `\uFEFF${buildSeasonalTeamCsv(teams)}`;
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = teams.length ? 'seasonal-teams-roster.csv' : 'seasonal-teams-template.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(
+      teams.length ? 'seasonal-teams-roster.csv' : 'seasonal-teams-template.csv',
+      buildSeasonalTeamCsv(teams),
+    );
   }
 
   /**
@@ -323,9 +321,15 @@ export function SeasonalTeamsPage() {
       setTeams(result.teams);
       setActiveSlot(result.teams.length ? result.teams[0].slot : null);
       const playerCount = result.teams.reduce((sum, team) => sum + team.members.length, 0);
-      const extra = [...result.errors, ...result.warnings];
+      // Without the member list every RSN would look unknown, so only warn when it loaded.
+      const unknown = members.length ? unknownRsns(result.teams, members) : [];
+      const extra = [
+        ...result.errors,
+        ...result.warnings,
+        ...(unknown.length ? [`Not a clan member: ${unknown.join(', ')}.`] : []),
+      ];
       setSuccess(
-        `Imported ${result.teams.length} team${result.teams.length === 1 ? '' : 's'} (${playerCount} player${playerCount === 1 ? '' : 's'}) into the draft. Review, then publish.${
+        `Imported ${result.teams.length} team${result.teams.length === 1 ? '' : 's'}, ${playerCount} player${playerCount === 1 ? '' : 's'} into the draft. Review, then publish.${
           extra.length ? ` ${extra.join(' ')}` : ''
         }`,
       );

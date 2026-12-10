@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { IngotIcon } from '@/components/IngotIcon';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { staffSurface } from '@/components/staff/staffTheme';
+import { downloadCsv } from '@/lib/downloadCsv';
 import {
   type ReportSignup,
   type SignupReport,
@@ -17,6 +18,7 @@ import {
   payoutCommands,
   PAYOUT_BATCH as BATCH,
 } from '@/lib/seasonalSignups';
+import { buildSignupsCsv, signupsCsvFilename } from './seasonal-signups/signupCsv';
 import { GroupsSection } from './seasonal-signups/GroupsSection';
 import { PayPill, ProblemPill, Synced } from './seasonal-signups/SignupPills';
 import {
@@ -249,6 +251,15 @@ export default function StaffSeasonalSignupsPage() {
             }
           >
             Update ingots
+          </StaffButton>
+          <StaffButton
+            variant="secondary"
+            className="min-h-[44px]"
+            onClick={() =>
+              downloadCsv(signupsCsvFilename(report.event.name), buildSignupsCsv(report))
+            }
+          >
+            Export CSV
           </StaffButton>
           {notice ? (
             <p role="status" className={staffSurface.prose}>

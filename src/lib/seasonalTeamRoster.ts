@@ -79,15 +79,7 @@ export function nextFreeSlot(
 }
 
 /** CSV columns for the staff roster template (one row per player). */
-const ROSTER_CSV_HEADERS = ['slot', 'team_name', 'color', 'rsn'] as const;
-
-/** Comment block written above the header so the downloaded file is self-explanatory. */
-const ROSTER_CSV_PREAMBLE = [
-  '# Seasonal team roster — one row per player.',
-  '# Repeat slot / team_name / color for every member of that team.',
-  '# slot is 1-10 (optional if team_name is set). color is optional (#RRGGBB).',
-  '# Leave rsn blank to create an empty team. Import replaces the draft; it does not publish.',
-].join('\n');
+const ROSTER_CSV_HEADER = 'team_name,rsn';
 
 const COLOR_RE = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/;
 
@@ -114,7 +106,7 @@ function normalizeTeamColor(value: string | undefined): string | null {
  * @param value - Raw cell.
  * @returns CSV-safe cell.
  */
-function csvEscape(value: string): string {
+export function csvEscape(value: string): string {
   if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
   return value;
 }
@@ -173,31 +165,51 @@ export function parseCsvRows(text: string): string[][] {
 }
 
 /**
- * Builds a fillable CSV. Empty rosters get two example teams; otherwise the current draft.
+ * Builds a fillable `team_name,rsn` CSV. Empty rosters get example rows; otherwise the draft.
+ * Colours and slots are not exported: import numbers teams by order and names/colours are edited
+ * on the page.
  *
  * @param teams - Current editor draft.
  * @returns CSV text without a BOM (the download path adds one for Excel).
  */
 export function buildSeasonalTeamCsv(teams: SeasonalTeam[]): string {
-  const source =
+  const source: SeasonalTeam[] =
     teams.length > 0
       ? teams
       : [
-          { slot: 1, name: 'Copper', color: '#e24f12', members: ['ExampleRsn'] },
-          { slot: 2, name: 'Steel', color: '#3d7eff', members: [] },
+          { slot: 1, name: 'Copper', members: ['ExampleOne', 'ExampleTwo'] },
+          { slot: 2, name: 'Steel', members: ['ExampleThree'] },
         ];
 
-  const lines = [ROSTER_CSV_PREAMBLE, ROSTER_CSV_HEADERS.join(',')];
+  const lines = [ROSTER_CSV_HEADER];
   for (const team of [...source].sort((a, b) => a.slot - b.slot)) {
-    const slot = String(team.slot);
-    const name = team.name?.trim() ?? '';
-    const color = team.color?.trim() ?? '';
+    // An unnamed team needs a name or its rows could not be grouped on re-import.
+    const name = team.name?.trim() || `Team ${team.slot}`;
     const members = team.members.length ? team.members : [''];
-    for (const member of members) {
-      lines.push([slot, name, color, member].map((value) => csvEscape(value)).join(','));
-    }
+    for (const member of members) lines.push(`${csvEscape(name)},${csvEscape(member)}`);
   }
   return `${lines.join('\n')}\n`;
+}
+
+/**
+ * RSNs in a draft that are not in the known clan member list (case-insensitive).
+ *
+ * @param teams - Roster draft.
+ * @param known - Clan members the page loaded.
+ * @returns Unknown RSNs, first-seen spelling, de-duplicated.
+ */
+export function unknownRsns(teams: SeasonalTeam[], known: Array<{ rsn: string }>): string[] {
+  const knownKeys = new Set(known.map((member) => rsnKey(member.rsn)));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const rsn of teams.flatMap((team) => team.members)) {
+    const key = rsnKey(rsn);
+    if (!knownKeys.has(key) && !seen.has(key)) {
+      seen.add(key);
+      out.push(rsn);
+    }
+  }
+  return out;
 }
 
 interface SeasonalTeamCsvResult {
@@ -210,8 +222,8 @@ interface SeasonalTeamCsvResult {
  * Parses a populated roster template into editor teams.
  *
  * Rows group by slot when present, otherwise by team name (first-seen order gets the next
- * free slot). Cross-team duplicate RSNs are kept — same rule as the editor. More than
- * {@link MAX_TEAMS} distinct teams is an error and yields no teams.
+ * free slot, so `team_name,rsn` files number teams 1..N). An RSN in two teams, or more than
+ * {@link MAX_TEAMS} distinct teams, is an error and yields no teams.
  *
  * @param text - CSV contents (comments and a header row are optional).
  * @returns Teams plus row-level errors/warnings.
@@ -344,6 +356,22 @@ export function parseSeasonalTeamCsv(text: string): SeasonalTeamCsvResult {
     errors.push(`Import has ${buckets.length} teams; the plugin cap is ${MAX_TEAMS}.`);
     return { teams: [], errors, warnings };
   }
+
+  const owner = new Map<string, string>();
+  let clashes = 0;
+  for (const bucket of buckets) {
+    const label = bucket.name || `slot ${bucket.slot ?? '?'}`;
+    for (const member of bucket.members) {
+      const first = owner.get(rsnKey(member));
+      if (first !== undefined && first !== label) {
+        clashes += 1;
+        errors.push(
+          `${member} is in two teams: "${first}" and "${label}". Fix the file and import again.`,
+        );
+      } else owner.set(rsnKey(member), label);
+    }
+  }
+  if (clashes) return { teams: [], errors, warnings };
 
   const used = new Set(
     buckets.map((bucket) => bucket.slot).filter((slot): slot is number => slot !== null),

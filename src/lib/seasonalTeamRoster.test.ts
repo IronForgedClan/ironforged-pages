@@ -6,6 +6,7 @@ import {
   findDuplicateRsns,
   nextFreeSlot,
   parseSeasonalTeamCsv,
+  unknownRsns,
 } from '@/lib/seasonalTeamRoster';
 
 describe('findDuplicateRsns', () => {
@@ -46,28 +47,53 @@ describe('nextFreeSlot', () => {
 });
 
 describe('buildSeasonalTeamCsv / parseSeasonalTeamCsv', () => {
-  it('round-trips a multi-team roster', () => {
+  it('exports team_name,rsn only and round-trips names and members', () => {
     const csv = buildSeasonalTeamCsv([
       { slot: 1, name: 'Copper', color: '#e24f12', members: ['Zezima', 'Woox'] },
-      { slot: 2, name: 'Steel', color: '#3d7eff', members: ['Settled'] },
+      { slot: 2, name: 'Steel', members: ['Iron, Man'] },
     ]);
-    const parsed = parseSeasonalTeamCsv(csv);
-    expect(parsed.errors).toEqual([]);
-    expect(parsed.teams).toEqual([
-      { slot: 1, name: 'Copper', color: '#e24f12', members: ['Zezima', 'Woox'] },
-      { slot: 2, name: 'Steel', color: '#3d7eff', members: ['Settled'] },
+    expect(csv).toBe('team_name,rsn\nCopper,Zezima\nCopper,Woox\nSteel,"Iron, Man"\n');
+    expect(parseSeasonalTeamCsv(csv).teams).toEqual([
+      { slot: 1, name: 'Copper', members: ['Zezima', 'Woox'] },
+      { slot: 2, name: 'Steel', members: ['Iron, Man'] },
     ]);
+  });
+
+  it('exports an empty team as a name-only row and names unnamed teams', () => {
+    const csv = buildSeasonalTeamCsv([
+      { slot: 1, name: 'Empty', members: [] },
+      { slot: 3, members: ['Solo'] },
+    ]);
+    expect(csv).toBe('team_name,rsn\nEmpty,\nTeam 3,Solo\n');
   });
 
   it('writes example rows when the roster is empty', () => {
     const csv = buildSeasonalTeamCsv([]);
-    expect(csv).toMatch(/slot,team_name,color,rsn/);
-    expect(csv).toMatch(/ExampleRsn/);
+    expect(csv.split('\n')[0]).toBe('team_name,rsn');
     const parsed = parseSeasonalTeamCsv(csv);
     expect(parsed.errors).toEqual([]);
     expect(parsed.teams).toHaveLength(2);
-    expect(parsed.teams[0].members).toEqual(['ExampleRsn']);
-    expect(parsed.teams[1].members).toEqual([]);
+  });
+
+  it('numbers teams 1..N in order of first appearance', () => {
+    const parsed = parseSeasonalTeamCsv(['team_name,rsn', 'Zed,A', 'Alpha,B', 'Zed,C'].join('\n'));
+    expect(parsed.teams).toEqual([
+      { slot: 1, name: 'Zed', members: ['A', 'C'] },
+      { slot: 2, name: 'Alpha', members: ['B'] },
+    ]);
+  });
+
+  it('still imports the old 4-column format', () => {
+    const parsed = parseSeasonalTeamCsv(
+      ['# note', 'slot,team_name,color,rsn', '2,Steel,#3d7eff,Bob', '1,Copper,#e24f12,Alice'].join(
+        '\n',
+      ),
+    );
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.teams).toEqual([
+      { slot: 1, name: 'Copper', color: '#e24f12', members: ['Alice'] },
+      { slot: 2, name: 'Steel', color: '#3d7eff', members: ['Bob'] },
+    ]);
   });
 
   it('groups name-only rows onto the next free slots', () => {
@@ -81,13 +107,19 @@ describe('buildSeasonalTeamCsv / parseSeasonalTeamCsv', () => {
     ]);
   });
 
-  it('dedupes the same RSN inside one team and keeps cross-team duplicates', () => {
-    const parsed = parseSeasonalTeamCsv(
-      ['slot,rsn', '1,Zezima', '1,zezima', '2,Zezima'].join('\n'),
-    );
+  it('dedupes the same RSN inside one team', () => {
+    const parsed = parseSeasonalTeamCsv(['team_name,rsn', 'A,Zezima', 'A,zezima'].join('\n'));
     expect(parsed.errors).toEqual([]);
     expect(parsed.teams[0].members).toEqual(['Zezima']);
-    expect(parsed.teams[1].members).toEqual(['Zezima']);
+  });
+
+  it('errors on an RSN in two teams, naming both, and imports nothing', () => {
+    const parsed = parseSeasonalTeamCsv(['team_name,rsn', 'Red,Zezima', 'Blue,zezima'].join('\n'));
+    expect(parsed.teams).toEqual([]);
+    expect(parsed.errors).toHaveLength(1);
+    expect(parsed.errors[0]).toMatch(/zezima/i);
+    expect(parsed.errors[0]).toMatch(/Red/);
+    expect(parsed.errors[0]).toMatch(/Blue/);
   });
 
   it('rejects more than 10 teams', () => {
@@ -107,5 +139,12 @@ describe('buildSeasonalTeamCsv / parseSeasonalTeamCsv', () => {
     const parsed = parseSeasonalTeamCsv('\uFEFFslot,rsn\n1,"Iron, Man"\n');
     expect(parsed.errors).toEqual([]);
     expect(parsed.teams[0].members).toEqual(['Iron, Man']);
+  });
+});
+
+describe('unknownRsns', () => {
+  it('lists drafted RSNs that are not clan members, case-insensitively', () => {
+    const teams = [{ slot: 1, members: ['Alice', 'ghost', 'Bob'] }];
+    expect(unknownRsns(teams, [{ rsn: 'alice' }, { rsn: 'Bob' }])).toEqual(['ghost']);
   });
 });

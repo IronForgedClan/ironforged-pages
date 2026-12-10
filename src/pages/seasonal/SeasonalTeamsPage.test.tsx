@@ -170,12 +170,30 @@ describe('SeasonalTeamsPage', () => {
     expect(screen.getByDisplayValue('Steel')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Remove Zezima from team 1/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Remove Woox from team 2/i })).toBeInTheDocument();
-    expect(screen.getByText(/Imported 2 teams \(2 players\) into the draft/i)).toBeInTheDocument();
+    expect(screen.getByText(/Imported 2 teams, 2 players into the draft/i)).toBeInTheDocument();
 
     const fetchMock = vi.mocked(fetch);
     expect(
       fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PUT'),
     ).toBe(false);
+  });
+
+  it('imports team_name,rsn and warns about RSNs that are not clan members', async () => {
+    stubApi([]);
+    renderPage();
+    await screen.findByText(/No teams configured/i);
+
+    const input = screen.getByLabelText(/Import roster CSV/i) as HTMLInputElement;
+    const file = new File(
+      [['team_name,rsn', 'Copper,Zezima', 'Copper,Stranger'].join(String.fromCharCode(10))],
+      'r.csv',
+    );
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    fireEvent.change(input);
+
+    expect(await screen.findByDisplayValue('Copper')).toBeInTheDocument();
+    expect(screen.getByText(/Imported 1 team, 2 players/i)).toBeInTheDocument();
+    expect(screen.getByText(/Not a clan member: Stranger/i)).toBeInTheDocument();
   });
 
   it('warns about a player on two teams but still allows publishing', async () => {
