@@ -1,5 +1,5 @@
 /** Homepage side panel tabs (profile quick view, events, seasonal, feeds). Used by HomeThemePage. */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 
 import { SeasonalTile } from '@/components/seasonal/SeasonalTile';
 import { API_URLS } from '@/lib/api-config';
@@ -12,8 +12,6 @@ import { ClanEventsList, RuneProfileFeed } from './Panels';
 import { StoneLink } from './Stone';
 import { FoldLayoutSwitch } from './FoldLayoutSwitch';
 import { ProfileLink } from '@/components/ProfileLink';
-import { IngotIcon } from '@/components/IngotIcon';
-import { TrophyIcon, XpBarsIcon } from '@/components/StatIcons';
 import { formatRelativeTime } from '@/components/ClanActivityFeedShared';
 import { pickDefaultAvatar } from '@/lib/defaultAvatars';
 import type { FeedItem } from '@/data/homepage.mock';
@@ -28,6 +26,8 @@ import type { FeedItem } from '@/data/homepage.mock';
 const MAP = '/osrs-assets/map';
 const TABS_DIR = '/osrs-assets/tabs';
 const OSRS = '/osrs-icons';
+// Vector copies of game sprites (pixel-exact, or traced from the wiki render) that scale cleanly.
+const SVG = `${OSRS}/svg`;
 const RUNEPROFILE_CLAN_URL = 'https://www.runeprofile.com/clan/Iron%20Forged';
 
 type SideTab = { id: string; label: string; icon: string };
@@ -127,34 +127,30 @@ export function xpThisMonth(a: QuickActivity): {
 const num = (n: number | undefined) =>
   typeof n === 'number' ? Math.floor(n).toLocaleString() : '—';
 
-/** One icon + label + value line, the shape the profile page uses. `icon` is an image URL or a drawn icon. */
+/** One icon + label + value line, the shape the profile page uses. */
 function Stat({
   icon,
   label,
   value,
   tone,
 }: {
-  icon: string | ReactNode;
+  icon: string;
   label: string;
   value: string;
   tone?: 'good' | 'warn';
 }) {
   return (
     <div className="if-stat">
-      {typeof icon === 'string' ? (
-        <img
-          className="if-ico"
-          src={icon}
-          alt=""
-          width={22}
-          height={22}
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).style.visibility = 'hidden';
-          }}
-        />
-      ) : (
-        icon
-      )}
+      <img
+        className="if-ico object-contain"
+        src={icon}
+        alt=""
+        width={22}
+        height={22}
+        onError={(e) => {
+          (e.currentTarget as HTMLImageElement).style.visibility = 'hidden';
+        }}
+      />
       <span className="if-small if-stat__label">{label}</span>
       <span className={`if-stat__value ${tone ? `if-stat__value--${tone}` : ''}`}>{value}</span>
     </div>
@@ -331,15 +327,14 @@ function ProfileQuickView({
       {profile.rank && points ? <RankMeter total={points.total} rank={profile.rank} /> : null}
 
       <div className="if-stats">
-        <Stat icon={<TrophyIcon />} label="Clan points" value={num(points?.total)} />
+        <Stat icon={`${SVG}/trophy.svg`} label="Clan points" value={num(points?.total)} />
         <Stat
-          // The row's gap already spaces the icon, so drop IngotIcon's own margin.
-          icon={<IngotIcon size={22} className="!mr-0" />}
+          icon={`${SVG}/silver-bar.svg`}
           label="Ingots"
           value={num(profile.ironforged_mirror?.ingots?.ingots)}
         />
         {activity ? (
-          <Stat icon={<XpBarsIcon />} label="XP this month" {...xpThisMonth(activity)} />
+          <Stat icon={`${SVG}/stats.svg`} label="XP this month" {...xpThisMonth(activity)} />
         ) : null}
       </div>
 
