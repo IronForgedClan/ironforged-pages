@@ -3,6 +3,7 @@
  * state colour, with the event strip above and ingots / invites side by side below.
  * Route /seasonal-signup: the route is public (site.home); signed-out visitors are asked to sign in.
  */
+import { IngotIcon } from '@/components/IngotIcon';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { StoneButton, StonePanel } from '@/components/if/Stone';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
@@ -112,7 +113,7 @@ function MemberIngots({ ingots, canPay }: { ingots?: number | null; canPay?: boo
       style={{ color: canPay ? 'var(--if-quest-done)' : 'var(--if-quest-none)' }}
       aria-label={canPay ? 'Covers the entry cost' : 'Short of the entry cost'}
     >
-      {`${ingots.toLocaleString()} ${canPay ? '✓' : 'short'}`}
+      <IngotIcon size={16} /> {`${ingots.toLocaleString()} ${canPay ? '✓' : 'short'}`}
     </span>
   );
 }
@@ -230,7 +231,9 @@ export default function SeasonalSignupPage() {
                   <StonePanel className="flex flex-col gap-3 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h1 className="if-title min-w-0 break-words text-3xl">{event.name}</h1>
-                      <Tag color="var(--if-osrs-yellow)">{`${event.cost.toLocaleString()} ingots`}</Tag>
+                      <Tag color="var(--if-osrs-yellow)">
+                        <IngotIcon size={16} /> {`${event.cost.toLocaleString()} ingots`}
+                      </Tag>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                       <WindowTag
@@ -353,7 +356,9 @@ export default function SeasonalSignupPage() {
 
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <StonePanel className="flex flex-col gap-3 p-4">
-                          <h2 className="if-title text-xl">Ingots</h2>
+                          <h2 className="if-title text-xl">
+                            <IngotIcon size={20} /> Ingots
+                          </h2>
                           <IngotMeter ingots={status.ingots} cost={status.cost} />
                         </StonePanel>
                         <StonePanel className="flex flex-col gap-3 p-4">

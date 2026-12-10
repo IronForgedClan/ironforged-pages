@@ -316,4 +316,27 @@ describe('SeasonalSignupPage polling before open', () => {
     expect(within(cell('Poor')).getByLabelText('Short of the entry cost')).toBeInTheDocument();
     expect(within(cell('Ghost')).getByLabelText('Ingots unknown')).toBeInTheDocument();
   });
+
+  it('shows a decorative ingot icon by the cost, the ingots panel and each member amount', async () => {
+    vi.mocked(api.fetchSignupMe).mockResolvedValue(
+      me({
+        signed_up_at: 'x',
+        group: {
+          id: 'g',
+          is_leader: true,
+          members: [
+            { rsn: 'Me', state: 'leader', ingots: 60000, can_pay: true },
+            { rsn: 'Poor', state: 'accepted', ingots: 1234, can_pay: false },
+          ],
+        },
+      }),
+    );
+    const { container } = render(<SeasonalSignupPage />);
+    const party = await screen.findByRole('list', { name: 'Your group' });
+    const icons = (el: Element) => el.querySelectorAll('img[src$="silver-bar-detail.png"][alt=""]');
+    expect(icons(within(party).getByText('Me').closest('li') as HTMLElement)).toHaveLength(1);
+    expect(icons(within(party).getByText('Poor').closest('li') as HTMLElement)).toHaveLength(1);
+    // cost tag + ingots meter + two members
+    expect(icons(container)).toHaveLength(4);
+  });
 });
