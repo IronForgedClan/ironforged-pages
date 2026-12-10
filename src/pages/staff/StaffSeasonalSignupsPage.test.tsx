@@ -296,4 +296,53 @@ describe('StaffSeasonalSignupsPage', () => {
     });
     expect(names()).toEqual(['No Sync', 'Old Sync', 'Rich One']);
   });
+
+  describe("can't pay", () => {
+    const names = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => r.querySelector('td')?.textContent);
+
+    it('labels why a player cannot pay: short by an amount, or no ingot data', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+      const row = (rsn: string) => screen.getByRole('row', { name: new RegExp(rsn) });
+      expect(within(row('Old Sync')).getByText(/Short by 49,900/)).toBeInTheDocument();
+      expect(within(row('No Sync')).getByText(/No ingot data/)).toBeInTheDocument();
+    });
+
+    it("the Can't pay toggle shows only them, together with search and sort", async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+      const toggle = screen.getByRole('button', { name: /Can't pay \(2\)/ });
+      expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      expect(names()).toEqual(['Old Sync', 'No Sync']);
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search sign-ups' }), {
+        target: { value: 'no s' },
+      });
+      expect(names()).toEqual(['No Sync']);
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search sign-ups' }), {
+        target: { value: '' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Sort by rsn' }));
+      expect(names()).toEqual(['No Sync', 'Old Sync']);
+      fireEvent.click(toggle);
+      expect(names()).toEqual(['No Sync', 'Old Sync', 'Rich One']);
+    });
+
+    it('copies the RSNs of everyone who cannot pay', async () => {
+      const write = vi.fn().mockResolvedValue(undefined);
+      Object.assign(navigator, { clipboard: { writeText: write } });
+      renderPage();
+      await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+      expect((screen.getByLabelText("Players who can't pay") as HTMLTextAreaElement).value).toBe(
+        'Old Sync, No Sync',
+      );
+      fireEvent.click(screen.getByRole('button', { name: "Copy players who can't pay" }));
+      await waitFor(() => expect(write).toHaveBeenCalledWith('Old Sync, No Sync'));
+    });
+  });
 });

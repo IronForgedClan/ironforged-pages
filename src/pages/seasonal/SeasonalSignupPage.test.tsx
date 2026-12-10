@@ -2,7 +2,7 @@
  * Tests for the seasonal sign-up page: sign-up states, groups and invites, ingots, and
  * the polling before sign-ups open.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SeasonalSignupPage from '@/pages/seasonal/SeasonalSignupPage';
 import * as api from '@/lib/seasonalSignups';
@@ -290,5 +290,30 @@ describe('SeasonalSignupPage polling before open', () => {
     await waitFor(() => expect(api.fetchSignupMe).toHaveBeenCalledTimes(1));
     await vi.advanceTimersByTimeAsync(61_000);
     expect(api.fetchSignupMe).toHaveBeenCalledTimes(2);
+  });
+
+  it('party members show their ingots and whether they cover the entry cost', async () => {
+    vi.mocked(api.fetchSignupMe).mockResolvedValue(
+      me({
+        signed_up_at: 'x',
+        group: {
+          id: 'g',
+          is_leader: true,
+          members: [
+            { rsn: 'Me', state: 'leader', ingots: 60000, can_pay: true },
+            { rsn: 'Poor', state: 'accepted', ingots: 1234, can_pay: false },
+            { rsn: 'Ghost', state: 'pending', ingots: null, can_pay: false },
+          ],
+        },
+      }),
+    );
+    render(<SeasonalSignupPage />);
+    const party = await screen.findByRole('list', { name: 'Your group' });
+    const cell = (rsn: string) => within(party).getByText(rsn).closest('li') as HTMLElement;
+    expect(within(cell('Me')).getByText(/60,000/)).toBeInTheDocument();
+    expect(within(cell('Me')).getByLabelText('Covers the entry cost')).toBeInTheDocument();
+    expect(within(cell('Poor')).getByText(/1,234/)).toBeInTheDocument();
+    expect(within(cell('Poor')).getByLabelText('Short of the entry cost')).toBeInTheDocument();
+    expect(within(cell('Ghost')).getByLabelText('Ingots unknown')).toBeInTheDocument();
   });
 });

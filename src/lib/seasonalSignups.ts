@@ -14,6 +14,10 @@ export type MemberState = 'leader' | 'accepted' | 'pending' | 'declined' | 'not_
 export interface SignupMember {
   rsn: string;
   state: MemberState;
+  /** Latest synced balance; null when unknown. Only `/me` carries it, and only for your own party and invites. */
+  ingots?: number | null;
+  /** True when `ingots` covers the entry cost; false when it does not or is unknown. */
+  can_pay?: boolean;
 }
 
 export interface SignupStatus {

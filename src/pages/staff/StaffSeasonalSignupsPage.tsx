@@ -114,8 +114,9 @@ export default function StaffSeasonalSignupsPage() {
   const [busy, setBusy] = useState(false);
   const [adds, setAdds] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
-  const [copied, setCopied] = useState<number | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [unpaidOnly, setUnpaidOnly] = useState(false);
   const [sort, setSort] = useState<Sort>(null);
 
   const load = useCallback(async () => {
@@ -165,7 +166,9 @@ export default function StaffSeasonalSignupsPage() {
     s.group_id ? (report.groups.find((g) => g.id === s.group_id)?.leader_rsn ?? null) : null;
   const needle = query.trim().toLowerCase();
   const shown = sortSignups(
-    needle ? report.signups.filter((s) => s.rsn.toLowerCase().includes(needle)) : report.signups,
+    report.signups.filter(
+      (s) => (!unpaidOnly || !s.can_pay) && (!needle || s.rsn.toLowerCase().includes(needle)),
+    ),
     sort,
     leaderOf,
   );
@@ -177,10 +180,14 @@ export default function StaffSeasonalSignupsPage() {
   const payers = report.signups.filter((s) => s.can_pay).map((s) => s.rsn);
   const commands = payoutCommands(payers, report.cost, report.event.name);
   const leftOut = report.signups.length - payers.length;
-  const copy = async (i: number) => {
+  const cantPay = report.signups.filter((s) => !s.can_pay).map((s) => s.rsn);
+  // can_pay is false for unknown ingots too, so say which it is.
+  const whyNot = (s: ReportSignup) =>
+    s.ingots === null ? 'No ingot data' : `Short by ${(report.cost - s.ingots).toLocaleString()}`;
+  const copy = async (text: string, key: string) => {
     try {
-      await navigator.clipboard.writeText(commands[i]);
-      setCopied(i);
+      await navigator.clipboard.writeText(text);
+      setCopied(key);
     } catch {
       setError('Could not copy; select the text and copy it by hand.');
     }
@@ -255,9 +262,9 @@ export default function StaffSeasonalSignupsPage() {
               <StaffButton
                 size="sm"
                 aria-label={`Copy payout command ${i + 1}`}
-                onClick={() => void copy(i)}
+                onClick={() => void copy(commands[i], `cmd${i}`)}
               >
-                {copied === i ? 'Copied' : 'Copy'}
+                {copied === `cmd${i}` ? 'Copied' : 'Copy'}
               </StaffButton>
             </div>
             <textarea
@@ -270,6 +277,28 @@ export default function StaffSeasonalSignupsPage() {
             />
           </div>
         ))}
+        {cantPay.length > 0 ? (
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className={staffSurface.mono}>{`Can't pay (${cantPay.length})`}</span>
+              <StaffButton
+                size="sm"
+                aria-label="Copy players who can't pay"
+                onClick={() => void copy(cantPay.join(', '), 'cantpay')}
+              >
+                {copied === 'cantpay' ? 'Copied' : 'Copy'}
+              </StaffButton>
+            </div>
+            <textarea
+              readOnly
+              aria-label="Players who can't pay"
+              value={cantPay.join(', ')}
+              rows={2}
+              className={`${staffSurface.input} resize-y`}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          </div>
+        ) : null}
       </section>
 
       <section className={`${staffSurface.panel} space-y-3 p-4`}>
@@ -282,6 +311,11 @@ export default function StaffSeasonalSignupsPage() {
             onChange={(e) => setQuery(e.target.value)}
             className={`${staffSurface.input} min-h-[44px] w-full min-w-0 sm:w-64`}
           />
+          <StaffButton
+            variant={unpaidOnly ? 'primary' : 'secondary'}
+            aria-pressed={unpaidOnly}
+            onClick={() => setUnpaidOnly((v) => !v)}
+          >{`Can't pay (${cantPay.length})`}</StaffButton>
           {/* Phones get the cards, which have no headers to click. */}
           <select
             aria-label="Sort sign-ups"
@@ -298,7 +332,7 @@ export default function StaffSeasonalSignupsPage() {
               <option key={`${k}:desc`} value={`${k}:desc`}>{`${h} ↓`}</option>,
             ])}
           </select>
-          {needle ? (
+          {needle || unpaidOnly ? (
             <p
               className={staffSurface.prose}
             >{`${shown.length} of ${report.signups.length} shown`}</p>
@@ -349,7 +383,7 @@ export default function StaffSeasonalSignupsPage() {
                 <td className="px-2 py-1">
                   <Synced iso={s.ingots_synced_at} />
                 </td>
-                <td className="px-2 py-1">{s.can_pay ? 'Can pay ✓' : '✗'}</td>
+                <td className="px-2 py-1">{s.can_pay ? 'Can pay ✓' : `✗ ${whyNot(s)}`}</td>
                 <td className="px-2 py-1">
                   <Problem s={s} />
                 </td>
@@ -373,14 +407,14 @@ export default function StaffSeasonalSignupsPage() {
                 Ingots {s.ingots?.toLocaleString() ?? '—'} · <Synced iso={s.ingots_synced_at} />
               </p>
               <p>
-                {s.can_pay ? 'Can pay ✓' : 'Can pay ✗'} <Problem s={s} />
+                {s.can_pay ? 'Can pay ✓' : `Can pay ✗ ${whyNot(s)}`} <Problem s={s} />
               </p>
               <p>Group: {groupOf(s)}</p>
               {removeBtn(s)}
             </li>
           ))}
         </ul>
-        {needle && shown.length === 0 ? (
+        {(needle || unpaidOnly) && shown.length === 0 ? (
           <p className={staffSurface.prose}>No sign-ups match.</p>
         ) : null}
       </section>

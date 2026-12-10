@@ -98,6 +98,25 @@ function IngotMeter({ ingots, cost }: { ingots: number | null; cost: number }) {
   );
 }
 
+/** A party member's ingots with a mark for covering the entry cost; "—" when the balance is unknown. */
+function MemberIngots({ ingots, canPay }: { ingots?: number | null; canPay?: boolean }) {
+  if (ingots == null)
+    return (
+      <span className="text-sm" style={{ color: 'var(--if-text-dim)' }} aria-label="Ingots unknown">
+        —
+      </span>
+    );
+  return (
+    <span
+      className="max-w-full break-words text-sm"
+      style={{ color: canPay ? 'var(--if-quest-done)' : 'var(--if-quest-none)' }}
+      aria-label={canPay ? 'Covers the entry cost' : 'Short of the entry cost'}
+    >
+      {`${ingots.toLocaleString()} ${canPay ? '✓' : 'short'}`}
+    </span>
+  );
+}
+
 /** @returns The sign-up page for the active seasonal event. */
 export default function SeasonalSignupPage() {
   const { login } = useAuth();
@@ -277,6 +296,7 @@ export default function SeasonalSignupPage() {
                                 <span className="text-sm" style={{ ...UI, color: s.color }}>
                                   {s.label}
                                 </span>
+                                {group && <MemberIngots ingots={m.ingots} canPay={m.can_pay} />}
                                 {open && isLeader && m.state !== 'leader' && (
                                   <button
                                     type="button"
