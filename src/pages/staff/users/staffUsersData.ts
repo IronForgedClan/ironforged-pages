@@ -28,6 +28,12 @@ export interface StaffUser {
   /** First seen on the site (ISO); the users route's `created_at`. */
   created_at?: string | null;
   roles?: Role[];
+  /** Clan roster rank, null when not on the roster. */
+  rank?: string | null;
+  last_login_at?: string | null;
+  login_count?: number | null;
+  /** Role ids the rank implies they lack / hold without it; null when rank and roles agree. */
+  rank_mismatch?: { missing: string[]; extra: string[] } | null;
 }
 
 /** A normalized user record ready for the bulk-import endpoint. */

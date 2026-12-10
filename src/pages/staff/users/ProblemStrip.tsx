@@ -17,7 +17,11 @@ interface ProblemStripProps {
  */
 export function ProblemStrip({ counts, active, rosterKnown, onPick }: ProblemStripProps) {
   return (
-    <div role="group" aria-label="Problems" className="grid grid-cols-3 gap-2 sm:gap-3">
+    <div
+      role="group"
+      aria-label="Problems"
+      className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
+    >
       {BUCKET_ORDER.map((id) => {
         const meta = BUCKET_META[id];
         const unknown = id === 'off_roster' && !rosterKnown;

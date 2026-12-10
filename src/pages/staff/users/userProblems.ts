@@ -5,11 +5,10 @@
 import { cleanDisplayName, userHasSlagRole, type Role, type StaffUser } from './staffUsersData';
 
 /** Problem buckets shown as filter tiles. */
-export type BucketId = 'off_roster' | 'banned' | 'new_week';
+export type BucketId = 'off_roster' | 'rank_mismatch' | 'banned' | 'new_week';
 
-/** A clan roster entry, keyed by Discord id in {@link RosterMap}. */
+/** A clan roster entry, keyed by Discord id in {@link RosterMap}. The rank comes on the user row. */
 export interface RosterEntry {
-  rank: string | null;
   rsn: string | null;
 }
 
@@ -37,6 +36,12 @@ const WEEK_MS = 7 * 86_400_000;
 export function bucketsFor(user: StaffUser, roster: RosterMap | null, now: number): BucketId[] {
   const found: BucketId[] = [];
   if (roster && !roster.has(user.discord_id)) found.push('off_roster');
+  if (
+    user.rank_mismatch &&
+    (user.rank_mismatch.missing.length || user.rank_mismatch.extra.length)
+  ) {
+    found.push('rank_mismatch');
+  }
   if (user.is_banned || userHasSlagRole(user)) found.push('banned');
   const created = user.created_at ? Date.parse(user.created_at) : NaN;
   if (Number.isFinite(created) && now - created < WEEK_MS) found.push('new_week');
@@ -56,7 +61,12 @@ export function countBuckets(
   roster: RosterMap | null,
   now: number,
 ): Record<BucketId, number> {
-  const counts: Record<BucketId, number> = { off_roster: 0, banned: 0, new_week: 0 };
+  const counts: Record<BucketId, number> = {
+    off_roster: 0,
+    rank_mismatch: 0,
+    banned: 0,
+    new_week: 0,
+  };
   for (const user of users) for (const id of bucketsFor(user, roster, now)) counts[id] += 1;
   return counts;
 }
@@ -117,9 +127,10 @@ export function effectivePermissions(user: StaffUser, roles: Role[]): string[] {
 /** Tile label, list tag and state colour for each bucket. */
 export const BUCKET_META: Record<BucketId, { label: string; tag: string; color: string }> = {
   off_roster: { label: 'Not on the roster', tag: 'Off roster', color: '#e6b450' },
+  rank_mismatch: { label: 'Rank and roles disagree', tag: 'Rank/roles', color: '#c792ea' },
   banned: { label: 'Banned', tag: 'Banned', color: '#f07178' },
   new_week: { label: 'New this week', tag: 'New', color: '#59c2ff' },
 };
 
 /** Bucket ids in tile order. */
-export const BUCKET_ORDER: BucketId[] = ['off_roster', 'banned', 'new_week'];
+export const BUCKET_ORDER: BucketId[] = ['off_roster', 'rank_mismatch', 'banned', 'new_week'];

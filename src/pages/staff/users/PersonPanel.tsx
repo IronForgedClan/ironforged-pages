@@ -7,6 +7,9 @@ import { StaffSheet } from '@/components/staff/StaffSheet';
 import { StaffStatusBadge } from '@/components/staff/StaffRoleBadge';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { PersonRoles } from './PersonRoles';
+import { RecentActivity } from './RecentActivity';
+import { lastSeen, mismatchLines } from './userActivity';
+import { BUCKET_META } from './userProblems';
 import {
   cleanDisplayName,
   rankIconSrc,
@@ -23,6 +26,8 @@ interface PersonPanelProps {
   rosterEntry: RosterEntry | null | undefined;
   canManage: boolean;
   busy: string | null;
+  /** Epoch ms for relative times. */
+  now: number;
   onBack: () => void;
   onToggleRole: (discordId: string, roleId: string, assign: boolean) => void;
   onBan: (person: StaffUser, banned: boolean, reason?: string) => void;
@@ -70,6 +75,7 @@ export function PersonPanel({
   rosterEntry,
   canManage,
   busy,
+  now,
   onBack,
   onToggleRole,
   onBan,
@@ -89,6 +95,10 @@ export function PersonPanel({
   const rosterRsn = rosterEntry?.rsn?.trim() || '';
   const held = (person.roles || []).filter((role) => !['member', 'prospect'].includes(role.id));
   const joined = person.created_at ? new Date(person.created_at).toLocaleDateString() : null;
+  const seen = lastSeen(person.last_login_at, person.login_count, now);
+  const mismatch = person.rank_mismatch
+    ? mismatchLines(person.rank_mismatch, person.rank, roles)
+    : [];
   const banBusy = busy === `ban:${person.discord_id}`;
 
   return (
@@ -125,6 +135,9 @@ export function PersonPanel({
           <Cell title="Discord" ok>
             <p className="break-words">@{person.username || 'unknown'}</p>
             {joined ? <p className={staffSurface.mono}>First seen {joined}</p> : null}
+            <p className={staffSurface.mono} title={seen.title || undefined}>
+              {seen.text}
+            </p>
           </Cell>
           <Cell title="Roster" ok={rosterEntry === undefined ? null : rosterEntry !== null}>
             {rosterEntry === undefined ? (
@@ -134,10 +147,10 @@ export function PersonPanel({
             ) : (
               <>
                 <p className="flex items-center gap-2">
-                  {rosterEntry.rank ? (
-                    <img src={rankIconSrc(rosterEntry.rank)} alt="" className="h-5 w-5" />
+                  {person.rank ? (
+                    <img src={rankIconSrc(person.rank)} alt="" className="h-5 w-5" />
                   ) : null}
-                  {rosterEntry.rank || 'No rank'}
+                  {person.rank || 'No rank'}
                 </p>
                 <p className={`break-words ${staffSurface.mono}`}>{rosterRsn || 'No RSN'}</p>
               </>
@@ -149,6 +162,26 @@ export function PersonPanel({
             </p>
           </Cell>
         </div>
+
+        {mismatch.length > 0 ? (
+          <div
+            role="note"
+            className="space-y-1 border p-3 text-sm text-[#f3e8df]"
+            style={{ borderColor: BUCKET_META.rank_mismatch.color }}
+          >
+            <p
+              className="staff-mono text-[11px] font-bold uppercase tracking-wide"
+              style={{ color: BUCKET_META.rank_mismatch.color }}
+            >
+              {BUCKET_META.rank_mismatch.label}
+            </p>
+            {mismatch.map((line) => (
+              <p key={line} className="break-words">
+                {line}
+              </p>
+            ))}
+          </div>
+        ) : null}
 
         <section className="space-y-2" aria-label="RSN">
           <label htmlFor="person-rsn" className="staff-section-code">
@@ -199,6 +232,8 @@ export function PersonPanel({
           busy={busy}
           onToggle={onToggleRole}
         />
+
+        <RecentActivity discordId={person.discord_id} now={now} />
 
         <section className="space-y-3 border-t border-[#3a2a22] pt-4" aria-label="Actions">
           <h3 className="staff-section-code flex">Actions</h3>

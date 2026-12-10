@@ -72,7 +72,7 @@ export function PeopleList({
       >
         {people.slice(0, shown).map((person) => {
           const problems = bucketsFor(person, roster, now);
-          const rank = roster?.get(person.discord_id)?.rank;
+          const rank = person.rank;
           const selected = person.discord_id === selectedId;
           return (
             <li key={person.discord_id}>

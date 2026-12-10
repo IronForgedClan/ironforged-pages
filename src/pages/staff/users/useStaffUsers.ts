@@ -4,34 +4,9 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { API_URLS } from '@/lib/api-config';
-import { jsonAuthHeaders } from '@/lib/apiClient';
 import { MAX_USER_PAGES, USERS_PAGE_SIZE, type Role, type StaffUser } from './staffUsersData';
+import { call } from './staffUsersApi';
 import type { RosterMap } from './userProblems';
-
-/** Reads a JSON body, tolerating empty or non-JSON replies. */
-async function readJson(response: Response): Promise<Record<string, unknown>> {
-  return (await response.json().catch(() => ({}))) as Record<string, unknown>;
-}
-
-/**
- * Calls an auth-admin route and throws the server's message when it answers an error.
- *
- * @param path - Route under the auth base, e.g. `/auth/admin/roles`.
- * @param fallback - Message used when the server gives none.
- * @param init - Method and body for writes.
- * @returns The parsed JSON body.
- */
-async function call(path: string, fallback: string, init?: RequestInit) {
-  const response = await fetch(`${API_URLS.AUTH}${path}`, {
-    credentials: 'include',
-    headers: jsonAuthHeaders(),
-    ...init,
-  });
-  const payload = await readJson(response);
-  if (!response.ok) throw new Error(String(payload.error || fallback));
-  return payload;
-}
 
 /**
  * Loads and edits staff user data.
@@ -75,12 +50,12 @@ export function useStaffUsers() {
         setRoles((Array.isArray(rolesPayload.roles) ? rolesPayload.roles : []) as Role[]);
         try {
           const members = ((await call('/clan/members', 'Failed to load the roster.')).members ||
-            []) as { discord_id: string | null; rank: string | null; rsn: string | null }[];
+            []) as { discord_id: string | null; rsn: string | null }[];
           setRoster(
             new Map(
               members
                 .filter((m) => m.discord_id)
-                .map((m) => [String(m.discord_id), { rank: m.rank, rsn: m.rsn }]),
+                .map((m) => [String(m.discord_id), { rsn: m.rsn }]),
             ),
           );
         } catch {

@@ -48,6 +48,7 @@ const names = [
   'Wren',
   'Xander',
 ];
+const offRosterIdx = new Set([0, 5, 8, 13, 19, 22]);
 const users = names.map((name, i) => {
   const id = `2000000000000000${String(i).padStart(2, '0')}`;
   return {
@@ -58,6 +59,16 @@ const users = names.map((name, i) => {
     rsn: i % 5 === 4 ? null : `${name.split(' ')[0]}RS`,
     is_banned: i === 9 || i === 17,
     created_at: i === 3 || i === 11 || i === 20 ? ago(2) : ago(60 + i),
+    rank: offRosterIdx.has(i) ? null : ['Iron', 'Mithril', 'Adamant', 'Rune', 'Dragon'][i % 5],
+    last_login_at: i === 0 ? ago(3) : i === 1 ? null : ago(i),
+    login_count: i === 0 ? 27 : i === 1 ? 0 : i,
+    // Person 0 (Ada) is also off the roster, so the panel shows the mismatch and the roster note together.
+    rank_mismatch:
+      i === 0
+        ? { missing: ['events_team'], extra: ['staff'] }
+        : i === 2 || i === 14
+          ? { missing: ['staff'], extra: [] }
+          : null,
     roles: [
       i < 6 ? roles[1] : roles[0],
       ...(i % 7 === 0 ? [roles[2]] : []),
@@ -66,14 +77,24 @@ const users = names.map((name, i) => {
   };
 });
 // Roster: everyone except a few signed-in people who never joined.
-const offRoster = new Set([0, 5, 8, 13, 19, 22]);
 const members = users
-  .filter((_, i) => !offRoster.has(i))
-  .map((u, i) => ({
-    discord_id: u.discord_id,
-    rsn: u.rsn,
-    rank: ['Iron', 'Mithril', 'Adamant', 'Rune', 'Dragon'][i % 5],
-  }));
+  .filter((_, i) => !offRosterIdx.has(i))
+  .map((u) => ({ discord_id: u.discord_id, rsn: u.rsn }));
+const audit = [
+  {
+    at: '2026-12-10 09:12:00',
+    action: 'role_assigned',
+    actor: 'Marshal Kay',
+    details: { role: 'events_team', target: '200000000000000000' },
+  },
+  {
+    at: '2026-12-09 18:40:00',
+    action: 'rsn_updated',
+    actor: 'Marshal Kay',
+    details: { rsn: 'AdaRS' },
+  },
+  { at: '2026-12-02 07:05:00', action: 'login', actor: 'ada', details: null },
+];
 
 async function mockApi(page: Page) {
   await page.route('**/auth-proxy/**', (r) => r.abort());
@@ -92,6 +113,9 @@ async function mockApi(page: Page) {
   await page.route('**/auth/admin/roles', (r) => r.fulfill({ json: { roles } }));
   await page.route('**/auth/admin/users?*', (r) =>
     r.fulfill({ json: { users, total: users.length } }),
+  );
+  await page.route('**/auth/admin/users/*/audit', (r) =>
+    r.fulfill({ json: { success: true, entries: audit } }),
   );
   await page.route('**/clan/members', (r) => r.fulfill({ json: { members } }));
 }
@@ -116,6 +140,7 @@ for (const [label, viewport] of [
     await mockApi(page);
     await page.goto('/staff/users');
     await expect(page.getByRole('button', { name: /Not on the roster/ })).toContainText('6');
+    await expect(page.getByRole('button', { name: /Rank and roles disagree/ })).toContainText('3');
     expect(await noSideScroll(page)).toBe(true);
     // The shell can clip overflow, so also check the list stays inside the tile strip's width.
     const list = await page.getByRole('list', { name: 'People' }).boundingBox();
@@ -133,7 +158,11 @@ for (const [label, viewport] of [
     } else {
       await expect(page.getByRole('list', { name: 'People' })).toBeVisible();
     }
-    await shot(page, viewport, `users-${label}-person`);
+    await expect(page.getByText('Last seen 3 days ago · 27 logins')).toBeVisible();
+    await expect(page.getByText(/implies roles they lack: Events team/)).toBeVisible();
+    await expect(page.getByText('role assigned')).toBeVisible();
+    expect(await noSideScroll(page)).toBe(true);
+    await shot(page, viewport, `users-${label}-person-v2`);
     if (label === '390') {
       await page.getByRole('button', { name: 'Back to list' }).click();
       await expect(page.getByRole('list', { name: 'People' })).toBeVisible();

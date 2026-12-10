@@ -24,8 +24,8 @@ const make = (id: string, over: Partial<StaffUser> = {}): StaffUser => ({
 });
 
 const roster: RosterMap = new Map([
-  ['1', { rank: 'Gold', rsn: 'Alpha' }],
-  ['2', { rank: 'Iron', rsn: 'Beta' }],
+  ['1', { rsn: 'Alpha' }],
+  ['2', { rsn: 'Beta' }],
 ]);
 
 describe('bucketsFor', () => {
@@ -50,6 +50,16 @@ describe('bucketsFor', () => {
     expect(bucketsFor(make('1', { created_at: null }), roster, NOW)).toEqual([]);
   });
 
+  it('flags a rank and roles mismatch only when something is missing or extra', () => {
+    const f = (rank_mismatch: StaffUser['rank_mismatch']) =>
+      bucketsFor(make('1', { rank_mismatch }), roster, NOW);
+    expect(f({ missing: ['staff'], extra: [] })).toEqual(['rank_mismatch']);
+    expect(f({ missing: [], extra: ['events_team'] })).toEqual(['rank_mismatch']);
+    expect(f({ missing: [], extra: [] })).toEqual([]);
+    expect(f(null)).toEqual([]);
+    expect(f(undefined)).toEqual([]);
+  });
+
   it('can put one person in several buckets', () => {
     expect(bucketsFor(make('9', { is_banned: true, created_at: day(1) }), roster, NOW)).toEqual([
       'off_roster',
@@ -67,7 +77,27 @@ describe('countBuckets', () => {
       make('8', { is_banned: true }),
       make('2', { created_at: day(2) }),
     ];
-    expect(countBuckets(users, roster, NOW)).toEqual({ off_roster: 2, banned: 1, new_week: 1 });
+    expect(countBuckets(users, roster, NOW)).toEqual({
+      off_roster: 2,
+      rank_mismatch: 0,
+      banned: 1,
+      new_week: 1,
+    });
+  });
+});
+
+describe('mismatch filter', () => {
+  it('counts and filters the mismatch bucket', () => {
+    const users = [
+      make('1', { rank_mismatch: { missing: ['staff'], extra: [] } }),
+      make('2', { rank_mismatch: null }),
+    ];
+    expect(countBuckets(users, roster, NOW).rank_mismatch).toBe(1);
+    expect(
+      filterUsers(users, { search: '', bucket: 'rank_mismatch', roleId: 'all' }, roster, NOW).map(
+        (u) => u.discord_id,
+      ),
+    ).toEqual(['1']);
   });
 });
 

@@ -137,6 +137,7 @@ export function StaffUsersPage() {
               rosterEntry={data.roster ? (data.roster.get(selected.discord_id) ?? null) : undefined}
               canManage={data.canManageUsers}
               busy={data.busy}
+              now={now}
               onBack={() => select(null)}
               onToggleRole={data.toggleRole}
               onBan={data.setBan}
