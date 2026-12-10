@@ -189,11 +189,11 @@ export default function StaffSeasonalSignupsPage() {
         </p>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <section className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <section className="min-w-0 space-y-4">
           <div className={`${staffSurface.panel} space-y-3 p-4`}>
             <h2 className={`${staffSurface.title} text-lg`}>Sign-ups for {report.event.name}</h2>
-            <p className="text-4xl font-bold leading-tight text-[var(--if-osrs-white)]">
+            <p className="text-5xl font-bold leading-tight text-[var(--if-osrs-white)]">
               {`${canPay} of ${total} can pay`}
             </p>
             <div className="h-3 w-full bg-[var(--if-button-lo)]" aria-hidden="true">
@@ -206,7 +206,7 @@ export default function StaffSeasonalSignupsPage() {
               Entry cost {report.cost.toLocaleString()} <IngotIcon /> each
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Tile
               label="Parties"
               value={parties.total}

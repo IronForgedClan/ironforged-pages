@@ -11,6 +11,7 @@ import { StaffSheet } from '@/components/staff/StaffSheet';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { API_URLS } from '@/lib/api-config';
 import { jsonAuthHeaders } from '@/lib/apiClient';
+import { relativeAge, statsSummary } from './ironforgedSyncFormat';
 
 type SyncJobState = {
   job?: string;
@@ -27,6 +28,10 @@ type SyncStatus = {
   memberCount?: number;
   mirrorRunning?: boolean;
   jobs?: Record<string, SyncJobState>;
+  /** False on staging, which runs no crons. */
+  cronsEnabled?: boolean;
+  /** Prod's mirror health, sent on staging only; null when the API could not read it. */
+  prodMirror?: { status?: string; newest_synced_at?: string | null } | null;
 };
 
 /**
@@ -251,30 +256,41 @@ export function StaffIronforgedSyncPage() {
       </div>
 
       <StaffSheet title="Mirror job status">
-        <div className="yk-table space-y-0">
-          <div className="grid grid-cols-[100px_1fr_1fr_1fr] gap-2 border-b border-[#5c4037] pb-2 text-xs uppercase tracking-wide text-[#7d6c60]">
-            <span>job</span>
-            <span>last ok</span>
-            <span>last run</span>
-            <span>error</span>
-          </div>
+        {status?.cronsEnabled === false ? (
+          <p className="mb-3 border border-[#e8a060] bg-[#e8a060]/10 p-3 text-sm text-[#e8a060]">
+            {`Staging runs no mirror cron, so these jobs never run here. Prod's mirror: ${
+              status.prodMirror
+                ? `${status.prodMirror.status ?? 'unknown'}, newest score synced ${relativeAge(status.prodMirror.newest_synced_at)}`
+                : 'unavailable'
+            }.`}
+          </p>
+        ) : null}
+        <ul className="divide-y divide-[#3a2a22]">
           {['members', 'scores', 'breakdowns', 'ingots'].map((job) => {
             const row = jobs[job] || {};
             return (
-              <div
+              <li
                 key={job}
-                className="grid grid-cols-[100px_1fr_1fr_1fr] gap-2 border-b border-[#3a2a22] py-2 text-sm"
+                className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 py-3 text-sm sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]"
               >
-                <span className="text-[#e8a060]">{job}</span>
-                <span className="text-[#b9a89a]">{fmtTs(row.last_ok_at)}</span>
-                <span className="text-[#b9a89a]">{fmtTs(row.last_run_at)}</span>
-                <span className="truncate text-[#f07178]" title={row.last_error || ''}>
-                  {row.last_error || '—'}
+                <span className="font-semibold text-[#e8a060]">{job}</span>
+                <span className="text-[#f3e8df]">{statsSummary(row.stats_json)}</span>
+                <span className="col-span-2 text-[#b9a89a] sm:col-span-1">
+                  <span className="text-[#7d6c60]">last ok </span>
+                  <span title={fmtTs(row.last_ok_at)}>{relativeAge(row.last_ok_at)}</span>
+                  <span className="text-[#7d6c60]"> · last run </span>
+                  <span title={fmtTs(row.last_run_at)}>{relativeAge(row.last_run_at)}</span>
                 </span>
-              </div>
+                <span
+                  className="col-span-2 break-words text-[#f07178] sm:col-span-1"
+                  title={row.last_error || ''}
+                >
+                  {row.last_error || ''}
+                </span>
+              </li>
             );
           })}
-        </div>
+        </ul>
         <p className="mt-3 text-xs text-[#7d6c60]">
           Profile refresh on ironforged.gg also re-queries IF for that player (score + ingots).
         </p>
