@@ -26,6 +26,43 @@ function pendingRsns(report: SignupReport): Set<string> {
   );
 }
 
+/** A pending invite, whether or not the invitee has a sign-up row of their own. */
+export interface Invite {
+  /** Unique per party and invitee. */
+  key: string;
+  rsn: string;
+  leader: string | null;
+  /** From the party member data; null when the API did not send it. */
+  ingots: number | null;
+}
+
+/**
+ * Every pending invite, one per party and invitee: an RSN invited to two parties counts twice.
+ * The Pending invites tile shows this count. A signed-up invitee still gets a single table row,
+ * so the filter chip and the tile differ by one only when a signed-up player holds two invites.
+ */
+export function pendingInvites(report: SignupReport): Invite[] {
+  return report.groups.flatMap((g) =>
+    g.members
+      .filter((m) => PENDING.has(m.state))
+      .map((m) => ({
+        key: `${g.id}:${m.rsn.toLowerCase()}`,
+        rsn: m.rsn,
+        leader: g.leader_rsn,
+        ingots: m.ingots ?? null,
+      })),
+  );
+}
+
+/** Invites for people with no sign-up row; the sign-up table cannot show them, so the filter adds them. */
+export function unsignedInvites(report: SignupReport): Invite[] {
+  const signed = new Set(report.signups.map((s) => s.rsn.toLowerCase()));
+  return pendingInvites(report).filter((i) => !signed.has(i.rsn.toLowerCase()));
+}
+
+/** A date-only string from an ISO timestamp, or a dash. */
+export const dateOnly = (iso: string | null) => (iso ? iso.slice(0, 10) : '—');
+
 /** Whether a sign-up belongs under a filter chip. */
 export function makeFilterTest(report: SignupReport): (s: ReportSignup, f: Filter) => boolean {
   const pending = pendingRsns(report);

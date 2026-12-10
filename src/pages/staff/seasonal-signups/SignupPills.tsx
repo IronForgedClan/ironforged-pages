@@ -45,3 +45,6 @@ export function ProblemPill({ s }: { s: ReportSignup }) {
   const p = problemOf(s);
   return p ? <span className={`${pill} ${TONE.red}`}>{p}</span> : null;
 }
+
+/** Grey pill for an invitee who has no sign-up of their own. */
+export const NotSignedUpPill = () => <span className={`${pill} ${TONE.grey}`}>Not signed up</span>;

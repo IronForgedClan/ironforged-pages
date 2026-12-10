@@ -20,18 +20,27 @@ import {
 } from '@/lib/seasonalSignups';
 import { buildSignupsCsv, signupsCsvFilename } from './seasonal-signups/signupCsv';
 import { GroupsSection } from './seasonal-signups/GroupsSection';
-import { PayPill, ProblemPill, Synced } from './seasonal-signups/SignupPills';
+import { NotSignedUpPill, PayPill, ProblemPill, Synced } from './seasonal-signups/SignupPills';
 import {
   COLUMNS,
-  PENDING,
   type Filter,
+  type Invite,
   type Sort,
   type SortKey,
+  dateOnly,
   makeFilterTest,
   partyReadiness,
+  pendingInvites,
+  unsignedInvites,
   sortSignups,
 } from './seasonal-signups/signupModel';
 
+const ROW = 'border-t border-[var(--if-button-lo)]';
+const CELL = 'whitespace-nowrap px-2 py-1';
+/** Long group labels and rank names truncate inside their cell; the title attribute carries the full text. */
+const CLIP = 'block max-w-[10rem] truncate';
+const GROUP_CLIP = 'block max-w-[16rem] truncate';
+const inviteText = (i: Invite) => `Invited to ${i.leader ? `${i.leader}'s` : 'a'} party`;
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'Request failed');
 const LEADER_REPLACEMENT =
   ' Their group passes to the next member who accepted, or disbands if nobody has.';
@@ -54,12 +63,48 @@ function Tile({
     <button
       type="button"
       onClick={onClick}
-      className={`staff-sheet flex min-h-[64px] flex-col items-start justify-center px-3 py-2 text-left hover:bg-[var(--if-button-lo)] ${staffSurface.focusRing}`}
+      className={`staff-sheet flex min-h-[84px] min-w-0 flex-col items-start justify-start px-3 py-2 text-left hover:bg-[var(--if-button-lo)] ${staffSurface.focusRing}`}
     >
-      <span className={staffSurface.mono}>{label}</span>{' '}
-      <span className={`text-2xl font-bold tabular-nums ${tone}`}>{value}</span>{' '}
-      {note ? <span className={staffSurface.mono}>{note}</span> : null}
+      <span className={staffSurface.mono}>{label}</span>
+      <span className={`text-2xl font-bold tabular-nums ${tone}`}>{value}</span>
+      {/* Always rendered so every tile's number sits on the same line. */}
+      <span className={`${staffSurface.mono} min-h-4`}>{note}</span>
     </button>
+  );
+}
+
+/** One copyable text: a title, a Copy button, and the full text wrapped (never clipped in a box). */
+function CopyBlock({
+  title,
+  label,
+  copyLabel,
+  text,
+  copied,
+  onCopy,
+}: {
+  title: string;
+  label: string;
+  copyLabel: string;
+  text: string;
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className={staffSurface.mono}>{title}</span>
+        <StaffButton size="sm" className="min-h-[44px]" aria-label={copyLabel} onClick={onCopy}>
+          {copied ? 'Copied' : 'Copy'}
+        </StaffButton>
+      </div>
+      <p
+        role="group"
+        aria-label={label}
+        className={`${staffSurface.input} whitespace-pre-wrap break-words`}
+      >
+        {text}
+      </p>
+    </div>
   );
 }
 
@@ -118,14 +163,13 @@ export default function StaffSeasonalSignupsPage() {
   }
 
   const matches = makeFilterTest(report);
-  const count = (f: Filter) => report.signups.filter((s) => matches(s, f)).length;
+  const invites = pendingInvites(report);
+  const unsigned = unsignedInvites(report);
+  const count = (f: Filter) =>
+    report.signups.filter((s) => matches(s, f)).length + (f === 'pending' ? unsigned.length : 0);
   const total = report.signups.length;
   const canPay = total - count('cantpay');
   const parties = partyReadiness(report);
-  const pendingInvites = report.groups.reduce(
-    (n, g) => n + g.members.filter((m) => PENDING.has(m.state)).length,
-    0,
-  );
   const leaderOf = (s: ReportSignup) =>
     s.group_id ? (report.groups.find((g) => g.id === s.group_id)?.leader_rsn ?? null) : null;
   const groupOf = (s: ReportSignup) => {
@@ -141,6 +185,13 @@ export default function StaffSeasonalSignupsPage() {
     sort,
     leaderOf,
   );
+  // Invitees with no sign-up row only appear under the Pending invites filter. Sorting is by
+  // sign-up column, so they trail the sorted rows.
+  const shownInvites =
+    filter === 'pending'
+      ? unsigned.filter((i) => !needle || i.rsn.toLowerCase().includes(needle))
+      : [];
+  const shownCount = shown.length + shownInvites.length;
   const toggleSort = (key: SortKey) =>
     setSort((cur) =>
       cur?.key === key && cur.dir === 'asc' ? { key, dir: 'desc' } : { key, dir: 'asc' },
@@ -184,7 +235,7 @@ export default function StaffSeasonalSignupsPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[96rem] space-y-6">
       {error ? (
         <p role="alert" className="border border-[#f07178] px-3 py-2 text-sm text-[#f07178]">
           {error}
@@ -218,8 +269,9 @@ export default function StaffSeasonalSignupsPage() {
             />
             <Tile
               label="Pending invites"
-              value={pendingInvites}
-              tone={pendingInvites ? 'text-amber-300' : ''}
+              value={invites.length}
+              note={unsigned.length ? `${unsigned.length} not signed up` : undefined}
+              tone={invites.length ? 'text-amber-300' : ''}
               onClick={() => setFilter('pending')}
             />
             <Tile
@@ -266,68 +318,50 @@ export default function StaffSeasonalSignupsPage() {
               {notice}
             </p>
           ) : null}
-          <h3 className="font-semibold">Entry fee commands</h3>
-          <p className={staffSurface.prose}>
-            {`${payers.length} players who can pay, ${BATCH} per command.`}
-            {leftOut > 0
-              ? ` ${leftOut} can't cover the cost and ${leftOut === 1 ? 'is' : 'are'} left out.`
-              : ''}
-          </p>
-          {commands.length === 0 ? (
-            <p className={staffSurface.prose}>Nobody to charge yet.</p>
-          ) : null}
-          {commands.map((c, i) => (
-            <div key={i} className="space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  className={staffSurface.mono}
-                >{`Command ${i + 1} of ${commands.length}`}</span>
-                <StaffButton
-                  size="sm"
-                  className="min-h-[44px]"
-                  aria-label={`Copy payout command ${i + 1}`}
-                  onClick={() => void copy(commands[i], `cmd${i}`)}
-                >
-                  {copied === `cmd${i}` ? 'Copied' : 'Copy'}
-                </StaffButton>
-              </div>
-              <textarea
-                readOnly
-                aria-label={`Payout command ${i + 1} of ${commands.length}`}
-                value={c}
-                rows={3}
-                className={`${staffSurface.input} resize-y`}
-                onFocus={(e) => e.currentTarget.select()}
+          <details className="space-y-2">
+            <summary className="cursor-pointer font-semibold">
+              {`Entry fee commands (${commands.length})`}
+            </summary>
+            <p className={`${staffSurface.prose} mt-2`}>
+              {`${payers.length} players who can pay, ${BATCH} per command.`}
+              {leftOut > 0
+                ? ` ${leftOut} can't cover the cost and ${leftOut === 1 ? 'is' : 'are'} left out.`
+                : ''}
+            </p>
+            {commands.length === 0 ? (
+              <p className={staffSurface.prose}>Nobody to charge yet.</p>
+            ) : null}
+            {commands.map((c, i) => (
+              <CopyBlock
+                key={i}
+                title={`Command ${i + 1} of ${commands.length}`}
+                label={`Payout command ${i + 1} of ${commands.length}`}
+                copyLabel={`Copy payout command ${i + 1}`}
+                text={c}
+                copied={copied === `cmd${i}`}
+                onCopy={() => void copy(c, `cmd${i}`)}
               />
-            </div>
-          ))}
+            ))}
+          </details>
           {cantPay.length > 0 ? (
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className={staffSurface.mono}>{`Can't pay (${cantPay.length})`}</span>
-                <StaffButton
-                  size="sm"
-                  className="min-h-[44px]"
-                  aria-label="Copy players who can't pay"
-                  onClick={() => void copy(cantPay.join(', '), 'cantpay')}
-                >
-                  {copied === 'cantpay' ? 'Copied' : 'Copy'}
-                </StaffButton>
+            <details>
+              <summary className="cursor-pointer font-semibold">{`Can't pay (${cantPay.length})`}</summary>
+              <div className="mt-2">
+                <CopyBlock
+                  title="Players who can't pay"
+                  label="Players who can't pay"
+                  copyLabel="Copy players who can't pay"
+                  text={cantPay.join(', ')}
+                  copied={copied === 'cantpay'}
+                  onCopy={() => void copy(cantPay.join(', '), 'cantpay')}
+                />
               </div>
-              <textarea
-                readOnly
-                aria-label="Players who can't pay"
-                value={cantPay.join(', ')}
-                rows={2}
-                className={`${staffSurface.input} resize-y`}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-            </div>
+            </details>
           ) : null}
         </aside>
       </div>
 
-      <section className={`${staffSurface.panel} space-y-3 p-4`}>
+      <section data-testid="signups-panel" className={`${staffSurface.panel} space-y-3 p-4`}>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="search"
@@ -363,68 +397,103 @@ export default function StaffSeasonalSignupsPage() {
             ])}
           </select>
           {needle || filter !== 'all' ? (
-            <p className={staffSurface.prose}>{`${shown.length} of ${total} shown`}</p>
+            <p
+              className={staffSurface.prose}
+            >{`${shownCount} of ${total + (filter === 'pending' ? unsigned.length : 0)} shown`}</p>
           ) : null}
         </div>
-        <table className="hidden w-full text-left text-sm sm:table">
-          {/* No staff-section-code on thead/tr: its display:inline-flex pulls the header out of the columns. */}
-          <thead>
-            <tr>
-              {COLUMNS.map(([h, key], i) => (
-                <th
-                  key={i}
-                  aria-sort={
-                    key && sort?.key === key
-                      ? sort.dir === 'asc'
-                        ? 'ascending'
-                        : 'descending'
-                      : undefined
-                  }
-                  className={`${staffSurface.mono} px-2 py-1 font-bold lowercase tracking-[0.08em]`}
-                >
-                  {key ? (
-                    <button
-                      type="button"
-                      aria-label={`Sort by ${h.toLowerCase()}`}
-                      onClick={() => toggleSort(key)}
-                      className="inline-flex min-h-[44px] items-center gap-1 lowercase hover:text-[var(--if-osrs-yellow)]"
-                    >
-                      {h}
-                      <span aria-hidden="true">
-                        {sort?.key === key ? (sort.dir === 'asc' ? '▲' : '▼') : ''}
-                      </span>
-                    </button>
-                  ) : (
-                    h
-                  )}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((s) => (
-              <tr key={s.discord_id} className="border-t border-[var(--if-button-lo)]">
-                <td className="px-2 py-1 font-semibold">{s.rsn}</td>
-                <td className="px-2 py-1">{s.rank ?? '—'}</td>
-                <td className="px-2 py-1">{s.joined_date ?? '—'}</td>
-                <td className="px-2 py-1 tabular-nums">
-                  <Ingots value={s.ingots} />
-                </td>
-                <td className="px-2 py-1">
-                  <Synced iso={s.ingots_synced_at} />
-                </td>
-                <td className="px-2 py-1">
-                  <PayPill s={s} cost={report.cost} />
-                </td>
-                <td className="px-2 py-1">
-                  <ProblemPill s={s} />
-                </td>
-                <td className="px-2 py-1">{groupOf(s)}</td>
-                <td className="px-2 py-1">{removeBtn(s)}</td>
+        {/* Below ~1100px the table is wider than the panel: it scrolls here instead of overlapping. */}
+        <div data-testid="signups-scroll" className="hidden overflow-x-auto sm:block">
+          <table className="w-full min-w-max text-left text-sm">
+            {/* No staff-section-code on thead/tr: its display:inline-flex pulls the header out of the columns. */}
+            <thead>
+              <tr>
+                {COLUMNS.map(([h, key], i) => (
+                  <th
+                    key={i}
+                    aria-sort={
+                      key && sort?.key === key
+                        ? sort.dir === 'asc'
+                          ? 'ascending'
+                          : 'descending'
+                        : undefined
+                    }
+                    className={`${staffSurface.mono} whitespace-nowrap px-2 py-1 font-bold lowercase tracking-[0.08em]`}
+                  >
+                    {key ? (
+                      <button
+                        type="button"
+                        aria-label={`Sort by ${h.toLowerCase()}`}
+                        onClick={() => toggleSort(key)}
+                        className="inline-flex min-h-[44px] items-center gap-1 lowercase hover:text-[var(--if-osrs-yellow)]"
+                      >
+                        {h}
+                        <span aria-hidden="true">
+                          {sort?.key === key ? (sort.dir === 'asc' ? '▲' : '▼') : ''}
+                        </span>
+                      </button>
+                    ) : (
+                      h
+                    )}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {shown.map((s) => (
+                <tr key={s.discord_id} className={ROW}>
+                  <td className={`${CELL} font-semibold`}>{s.rsn}</td>
+                  <td className={CELL}>
+                    <span className={CLIP} title={s.rank ?? undefined}>
+                      {s.rank ?? '—'}
+                    </span>
+                  </td>
+                  <td className={CELL}>{dateOnly(s.joined_date)}</td>
+                  <td className={`${CELL} tabular-nums`}>
+                    <Ingots value={s.ingots} />
+                  </td>
+                  <td className={CELL}>
+                    <Synced iso={s.ingots_synced_at} />
+                  </td>
+                  <td className={CELL}>
+                    <PayPill s={s} cost={report.cost} />
+                  </td>
+                  <td className={CELL}>
+                    <ProblemPill s={s} />
+                  </td>
+                  <td className={CELL}>
+                    <span className={GROUP_CLIP} title={groupOf(s)}>
+                      {groupOf(s)}
+                    </span>
+                  </td>
+                  <td className={CELL}>{removeBtn(s)}</td>
+                </tr>
+              ))}
+              {shownInvites.map((i) => (
+                <tr key={i.key} className={ROW}>
+                  <td className={`${CELL} font-semibold`}>{i.rsn}</td>
+                  <td className={CELL}>—</td>
+                  <td className={CELL}>—</td>
+                  <td className={`${CELL} tabular-nums`}>
+                    <Ingots value={i.ingots} />
+                  </td>
+                  <td className={CELL}>—</td>
+                  <td className={CELL}>
+                    <NotSignedUpPill />
+                  </td>
+                  <td className={CELL} />
+                  <td className={CELL}>
+                    <span className={GROUP_CLIP} title={inviteText(i)}>
+                      {inviteText(i)}
+                    </span>
+                  </td>
+                  {/* No sign-up, so nothing to remove. */}
+                  <td className={CELL} />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <ul className="space-y-3 sm:hidden">
           {shown.map((s) => (
             <li
@@ -432,7 +501,7 @@ export default function StaffSeasonalSignupsPage() {
               className="space-y-2 border border-[var(--if-button-lo)] p-3 text-sm"
             >
               <p className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold">{s.rsn}</span>
+                <span className="break-all font-semibold">{s.rsn}</span>
                 <PayPill s={s} cost={report.cost} />
                 <ProblemPill s={s} />
               </p>
@@ -444,8 +513,20 @@ export default function StaffSeasonalSignupsPage() {
               {removeBtn(s)}
             </li>
           ))}
+          {shownInvites.map((i) => (
+            <li key={i.key} className="space-y-2 border border-[var(--if-button-lo)] p-3 text-sm">
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="break-all font-semibold">{i.rsn}</span>
+                <NotSignedUpPill />
+              </p>
+              <p className="text-[var(--if-text-muted)]">
+                <Ingots value={i.ingots} />
+              </p>
+              <p className="text-[var(--if-text-muted)]">{inviteText(i)}</p>
+            </li>
+          ))}
         </ul>
-        {(needle || filter !== 'all') && shown.length === 0 ? (
+        {(needle || filter !== 'all') && shownCount === 0 ? (
           <p className={staffSurface.prose}>No sign-ups match.</p>
         ) : null}
       </section>

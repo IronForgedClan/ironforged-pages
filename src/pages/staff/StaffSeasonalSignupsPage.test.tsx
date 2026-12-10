@@ -264,13 +264,13 @@ describe('StaffSeasonalSignupsPage', () => {
     Object.assign(navigator, { clipboard: { writeText: write } });
     renderPage();
     const first = await screen.findByLabelText('Payout command 1 of 2');
-    expect((first as HTMLTextAreaElement).value).toBe(
+    expect(first.textContent).toBe(
       `/add_remove_ingots players: ${many
         .slice(0, 50)
         .map((s) => s.rsn)
         .join(', ')} ingots:-50,000 reason:Spring Titan entry fee`,
     );
-    expect((screen.getByLabelText('Payout command 2 of 2') as HTMLTextAreaElement).value).toBe(
+    expect(screen.getByLabelText('Payout command 2 of 2').textContent).toBe(
       '/add_remove_ingots players: P51 ingots:-50,000 reason:Spring Titan entry fee',
     );
     expect(screen.getByText(/1 can't cover the cost and is left out/)).toBeTruthy();
@@ -320,6 +320,95 @@ describe('StaffSeasonalSignupsPage', () => {
       target: { value: 'rsn:asc' },
     });
     expect(names()).toEqual(['No Sync', 'Old Sync', 'Rich One']);
+  });
+
+  describe('pending invites include people who have not signed up', () => {
+    const mixed = {
+      ...report,
+      groups: [
+        {
+          ...report.groups[0],
+          members: [
+            ...report.groups[0].members,
+            { rsn: 'Ghost One', state: 'not_signed_up', ingots: 1234567 },
+          ],
+        },
+        {
+          id: 'g2',
+          leader_rsn: 'Other Lead',
+          members: [
+            { rsn: 'Other Lead', state: 'leader' },
+            { rsn: 'Ghost One', state: 'not_signed_up' },
+          ],
+        },
+      ],
+    };
+    const renderMixed = async () => {
+      vi.mocked(fetch).mockImplementation(
+        async (u, init) =>
+          new Response(
+            JSON.stringify(
+              String(u).endsWith('/report') && !init?.method ? mixed : { success: true },
+            ),
+            { status: 200 },
+          ),
+      );
+      renderPage();
+      await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+    };
+
+    it('tile and filter chip count every invite, and the tile says how many are not signed up', async () => {
+      await renderMixed();
+      // Invites, not people: Ghost One is invited to two parties. 1 pending + 2 not signed up.
+      const tile = screen.getByRole('button', { name: /^Pending invites 3/ });
+      expect(tile).toHaveTextContent('2 not signed up');
+      expect(screen.getByRole('button', { name: /^Pending invites \(3\)/ })).toBeInTheDocument();
+    });
+
+    it('the filter lists one row per not-signed-up invite, with no Remove button', async () => {
+      await renderMixed();
+      fireEvent.click(screen.getByRole('button', { name: /^Pending invites 3/ }));
+      const rows = screen.getAllByRole('row').slice(1);
+      expect(rows).toHaveLength(3);
+      const ghosts = rows.filter((r) => /Ghost One/.test(r.textContent ?? ''));
+      expect(ghosts).toHaveLength(2);
+      expect(ghosts[0]).toHaveTextContent('Not signed up');
+      expect(ghosts[0]).toHaveTextContent("Invited to Rich One's party");
+      expect(ghosts[0]).toHaveTextContent('1,234,567');
+      expect(ghosts[1]).toHaveTextContent("Invited to Other Lead's party");
+      expect(within(ghosts[0]).queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.getByText('3 of 5 shown')).toBeInTheDocument();
+    });
+
+    it('search narrows the invitee rows too, and they stay out of other filters', async () => {
+      await renderMixed();
+      fireEvent.click(screen.getByRole('button', { name: /^Pending invites 3/ }));
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search sign-ups' }), {
+        target: { value: 'ghost' },
+      });
+      expect(screen.getAllByRole('row').slice(1)).toHaveLength(2);
+      fireEvent.click(screen.getByRole('button', { name: /^All \(/ }));
+      expect(screen.queryByText('Not signed up')).not.toBeInTheDocument();
+    });
+  });
+
+  it('formats the joined date and keeps the entry-fee commands collapsed by default', async () => {
+    const iso = {
+      ...report,
+      signups: [{ ...report.signups[0], joined_date: '2024-10-26T00:00:00Z' }],
+    };
+    vi.mocked(fetch).mockImplementation(
+      async (u, init) =>
+        new Response(JSON.stringify(String(u).endsWith('/report') && !init?.method ? iso : {}), {
+          status: 200,
+        }),
+    );
+    renderPage();
+    await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+    expect(screen.getAllByText('2024-10-26').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/2024-10-26T00/)).not.toBeInTheDocument();
+    const details = screen.getByText(/Entry fee commands/).closest('details');
+    expect(details).not.toHaveAttribute('open');
   });
 
   describe("can't pay", () => {
@@ -381,9 +470,7 @@ describe('StaffSeasonalSignupsPage', () => {
       Object.assign(navigator, { clipboard: { writeText: write } });
       renderPage();
       await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
-      expect((screen.getByLabelText("Players who can't pay") as HTMLTextAreaElement).value).toBe(
-        'Old Sync, No Sync',
-      );
+      expect(screen.getByLabelText("Players who can't pay").textContent).toBe('Old Sync, No Sync');
       fireEvent.click(screen.getByRole('button', { name: "Copy players who can't pay" }));
       await waitFor(() => expect(write).toHaveBeenCalledWith('Old Sync, No Sync'));
     });
