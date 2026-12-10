@@ -208,6 +208,11 @@
   background: rgba(10, 7, 6, 0.78);
 }
 
+/* Opaque, unlike the translucent .if-panel, so the page never shows through a dialog's text. */
+.if-panel.if-dialog {
+  background: rgb(36, 30, 24);
+}
+
 .if-dialog {
   display: flex;
   flex-direction: column;

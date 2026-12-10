@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { IngotIcon } from '@/components/IngotIcon';
+import { StoneDialog } from '@/components/if/Stone';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { downloadCsv } from '@/lib/downloadCsv';
@@ -125,6 +126,8 @@ export default function StaffSeasonalSignupsPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  // Long copy-paste lists open on top instead of stretching the actions column.
+  const [dialog, setDialog] = useState<'commands' | 'cantpay' | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>(null);
@@ -318,45 +321,67 @@ export default function StaffSeasonalSignupsPage() {
               {notice}
             </p>
           ) : null}
-          <details className="space-y-2">
-            <summary className="cursor-pointer font-semibold">
-              {`Entry fee commands (${commands.length})`}
-            </summary>
-            <p className={`${staffSurface.prose} mt-2`}>
-              {`${payers.length} players who can pay, ${BATCH} per command.`}
-              {leftOut > 0
-                ? ` ${leftOut} can't cover the cost and ${leftOut === 1 ? 'is' : 'are'} left out.`
-                : ''}
-            </p>
-            {commands.length === 0 ? (
-              <p className={staffSurface.prose}>Nobody to charge yet.</p>
-            ) : null}
-            {commands.map((c, i) => (
-              <CopyBlock
-                key={i}
-                title={`Command ${i + 1} of ${commands.length}`}
-                label={`Payout command ${i + 1} of ${commands.length}`}
-                copyLabel={`Copy payout command ${i + 1}`}
-                text={c}
-                copied={copied === `cmd${i}`}
-                onCopy={() => void copy(c, `cmd${i}`)}
-              />
-            ))}
-          </details>
+          <StaffButton
+            variant="secondary"
+            className="min-h-[44px]"
+            onClick={() => setDialog('commands')}
+          >
+            {`Entry fee commands (${commands.length})`}
+          </StaffButton>
           {cantPay.length > 0 ? (
-            <details>
-              <summary className="cursor-pointer font-semibold">{`Can't pay (${cantPay.length})`}</summary>
-              <div className="mt-2">
-                <CopyBlock
-                  title="Players who can't pay"
-                  label="Players who can't pay"
-                  copyLabel="Copy players who can't pay"
-                  text={cantPay.join(', ')}
-                  copied={copied === 'cantpay'}
-                  onCopy={() => void copy(cantPay.join(', '), 'cantpay')}
-                />
+            <StaffButton
+              variant="secondary"
+              className="min-h-[44px]"
+              onClick={() => setDialog('cantpay')}
+            >
+              {`Can't-pay list (${cantPay.length})`}
+            </StaffButton>
+          ) : null}
+          {dialog === 'commands' ? (
+            <StoneDialog
+              title="Entry fee commands"
+              onClose={() => setDialog(null)}
+              className="w-full max-w-3xl"
+            >
+              <div className="space-y-3">
+                <p className={staffSurface.prose}>
+                  {`${payers.length} players who can pay, ${BATCH} per command.`}
+                  {leftOut > 0
+                    ? ` ${leftOut} can't cover the cost and ${leftOut === 1 ? 'is' : 'are'} left out.`
+                    : ''}
+                </p>
+                {commands.length === 0 ? (
+                  <p className={staffSurface.prose}>Nobody to charge yet.</p>
+                ) : null}
+                {commands.map((c, i) => (
+                  <CopyBlock
+                    key={i}
+                    title={`Command ${i + 1} of ${commands.length}`}
+                    label={`Payout command ${i + 1} of ${commands.length}`}
+                    copyLabel={`Copy payout command ${i + 1}`}
+                    text={c}
+                    copied={copied === `cmd${i}`}
+                    onCopy={() => void copy(c, `cmd${i}`)}
+                  />
+                ))}
               </div>
-            </details>
+            </StoneDialog>
+          ) : null}
+          {dialog === 'cantpay' ? (
+            <StoneDialog
+              title={`Can't pay (${cantPay.length})`}
+              onClose={() => setDialog(null)}
+              className="w-full max-w-xl"
+            >
+              <CopyBlock
+                title="Players who can't pay"
+                label="Players who can't pay"
+                copyLabel="Copy players who can't pay"
+                text={cantPay.join(', ')}
+                copied={copied === 'cantpay'}
+                onCopy={() => void copy(cantPay.join(', '), 'cantpay')}
+              />
+            </StoneDialog>
           ) : null}
         </aside>
       </div>

@@ -263,7 +263,9 @@ describe('StaffSeasonalSignupsPage', () => {
     const write = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText: write } });
     renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Entry fee commands (2)' }));
     const first = await screen.findByLabelText('Payout command 1 of 2');
+    expect(screen.getByRole('dialog', { name: 'Entry fee commands' })).toBeTruthy();
     expect(first.textContent).toBe(
       `/add_remove_ingots players: ${many
         .slice(0, 50)
@@ -407,8 +409,9 @@ describe('StaffSeasonalSignupsPage', () => {
     await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
     expect(screen.getAllByText('2024-10-26').length).toBeGreaterThan(0);
     expect(screen.queryByText(/2024-10-26T00/)).not.toBeInTheDocument();
-    const details = screen.getByText(/Entry fee commands/).closest('details');
-    expect(details).not.toHaveAttribute('open');
+    // The commands open in a dialog on demand, so they never push the table down.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Payout command/)).not.toBeInTheDocument();
   });
 
   describe("can't pay", () => {
@@ -470,6 +473,7 @@ describe('StaffSeasonalSignupsPage', () => {
       Object.assign(navigator, { clipboard: { writeText: write } });
       renderPage();
       await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+      fireEvent.click(screen.getByRole('button', { name: "Can't-pay list (2)" }));
       expect(screen.getByLabelText("Players who can't pay").textContent).toBe('Old Sync, No Sync');
       fireEvent.click(screen.getByRole('button', { name: "Copy players who can't pay" }));
       await waitFor(() => expect(write).toHaveBeenCalledWith('Old Sync, No Sync'));

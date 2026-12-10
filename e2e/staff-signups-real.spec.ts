@@ -172,3 +172,21 @@ for (const width of [390, 768, 1024, 1280, 1440, 2480]) {
     expect(await findOverlaps(page)).toEqual([]);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`entry fee commands open in a dialog that fits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page);
+    await page.goto('/staff/seasonal/signups');
+    await page.getByRole('button', { name: /^Entry fee commands/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Entry fee commands' });
+    await expect(dialog).toBeVisible();
+    // The dialog must stay inside the viewport sideways, scrolling down if the commands are long.
+    const box = await dialog.boundingBox();
+    expect(box && box.x >= 0 && box.x + box.width <= width).toBe(true);
+    if (SHOTS_DIR)
+      await page.screenshot({ path: `${SHOTS_DIR}/signups-commands-dialog-${width}.png` });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+}

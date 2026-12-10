@@ -1,7 +1,7 @@
 {
   "name": "ironforged-pages",
   "private": true,
-  "version": "2.13.1",
+  "version": "2.13.2",
   "description": "Iron Forged clan website: public pages, member profiles, seasonal event and staff tools",
   "type": "module",
   "scripts": {
