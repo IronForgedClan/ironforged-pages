@@ -182,7 +182,7 @@ export function StaffWebAdminPage() {
   return (
     <div className={staffSurface.page}>
       <StaffPageHeader
-        sectionCode="staff.web_admin"
+        sectionCode="Web admin"
         title="Web Admin"
         description="Developer-only site controls."
         icon={<Code2 className="h-5 w-5" />}

@@ -1,6 +1,6 @@
 /**
  * Types, constants and pure helpers for the staff Users page (StaffUsersPage and its parts):
- * row shapes, auth headers, display-name cleanup, pagination window and Discord import parsing.
+ * row shapes, display-name cleanup, role groups and Discord import parsing.
  */
 
 /** An RBAC permission (id + display name). */
@@ -25,6 +25,8 @@ export interface StaffUser {
   rsn: string | null;
   is_banned: boolean;
   avatar?: string | null;
+  /** First seen on the site (ISO); the users route's `created_at`. */
+  created_at?: string | null;
   roles?: Role[];
 }
 
@@ -47,17 +49,6 @@ export interface ImportSummary {
   autoBanned: number;
   autoUnbanned: number;
 }
-
-/** Sortable table columns. */
-export type SortKey = 'name' | 'discord_id' | 'rsn' | 'status';
-
-/** Sort direction for table columns. */
-export type SortDir = 'asc' | 'desc';
-
-/** Page token used by numbered pagination (page index or ellipsis gap). */
-export type PageToken = number | 'ellipsis';
-
-export const ROWS_PER_PAGE_OPTIONS = [25, 50, 100] as const;
 
 // The server caps a single page at 500 rows, so we page through offsets to load everyone.
 // Without this, client-side search/filters silently miss any user past the first page.
@@ -116,34 +107,6 @@ export function cleanDisplayName(staffUser: StaffUser): string {
  */
 export function userHasSlagRole(staffUser: StaffUser): boolean {
   return (staffUser.roles || []).some((role) => role.id === 'slag');
-}
-
-/**
- * Builds a compact page-number window with ellipsis for large page counts.
- *
- * @param current - 1-based current page.
- * @param total - Total page count.
- * @param siblingCount - How many neighbors to keep on each side of the current page.
- * @returns Tokens to render as numbered buttons or ellipsis gaps.
- */
-export function buildPageWindow(current: number, total: number, siblingCount = 1): PageToken[] {
-  if (total <= 1) return [1];
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, index) => index + 1);
-  }
-
-  const tokens: PageToken[] = [];
-  const left = Math.max(2, current - siblingCount);
-  const right = Math.min(total - 1, current + siblingCount);
-
-  tokens.push(1);
-  if (left > 2) tokens.push('ellipsis');
-  for (let page = left; page <= right; page += 1) {
-    tokens.push(page);
-  }
-  if (right < total - 1) tokens.push('ellipsis');
-  tokens.push(total);
-  return tokens;
 }
 
 /**
@@ -254,4 +217,18 @@ export function normalizeImportedUsers(raw: unknown): ImportUserRecord[] {
       };
     })
     .filter((entry) => /^\d{17,20}$/.test(entry.discord_id));
+}
+
+/**
+ * Icon path for a clan rank, falling back to iron for names without an icon of their own.
+ *
+ * @param rank - Rank name from the roster (free text).
+ * @returns Public path of the rank icon.
+ */
+export function rankIconSrc(rank: string | null | undefined): string {
+  const key = String(rank || '').toLowerCase();
+  const known = ['god', 'myth', 'legend', 'dragon', 'rune', 'adamant', 'mithril', 'iron'].find(
+    (name) => key.includes(name),
+  );
+  return `/rank-icons/${known ?? 'iron'}.${known === 'god' ? 'gif' : 'png'}`;
 }

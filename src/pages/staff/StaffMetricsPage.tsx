@@ -444,7 +444,7 @@ export function StaffMetricsPage() {
   return (
     <div className={staffSurface.page}>
       <StaffPageHeader
-        sectionCode="staff.web_admin.metrics"
+        sectionCode="Web admin"
         title="Site Metrics"
         description="Outbound API budgets, site traffic and API health."
         icon={<Activity className="h-5 w-5" />}

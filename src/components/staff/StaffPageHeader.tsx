@@ -5,7 +5,7 @@ import { staffSurface } from './staffTheme';
 interface StaffPageHeaderProps {
   title: string;
   description?: string;
-  /** Ops path label, e.g. `staff.users`. */
+  /** Ops path label, e.g. "Discord team"; a readable label, not a route key. */
   sectionCode?: string;
   icon?: ReactNode;
   actions?: ReactNode;

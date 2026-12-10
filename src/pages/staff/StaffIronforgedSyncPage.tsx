@@ -152,7 +152,7 @@ export function StaffIronforgedSyncPage() {
   return (
     <div className={staffSurface.page}>
       <StaffPageHeader
-        sectionCode="staff.discord.if-sync"
+        sectionCode="Discord team"
         title="Iron Forged Sync"
         description="Pull roster, scores, and membership from the Iron Forged API into ironforged-services."
         icon={<Users className="h-5 w-5" />}

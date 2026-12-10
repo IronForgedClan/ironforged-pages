@@ -272,7 +272,7 @@ export function StaffDropCatalogPage() {
     <div className={staffSurface.page}>
       <StaffPageHeader
         title="Drop Catalog"
-        sectionCode="staff.seasonal.catalog"
+        sectionCode="Seasonal team"
         icon={<ListChecks className="h-5 w-5" />}
         description="Choose which boss/item pairs the plugin and website will accept into the inbox. This list is independent of any seasonal event sheet."
         actions={
