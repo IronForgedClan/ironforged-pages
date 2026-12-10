@@ -3,9 +3,10 @@
  * sync button, and the member's Wise Old Man competitions. Rendered by ProfilePage.
  */
 
+import { IngotIcon } from '@/components/IngotIcon';
 import { formatRelativeTime as formatCacheAge } from '@/components/ClanActivityFeedShared';
 import { StonePanel } from '@/components/if/Stone';
-import { CLAN_INGOTS_ICON, formatNumber, titleCase, type ProfileData } from './profileData';
+import { formatNumber, titleCase, type ProfileData } from './profileData';
 
 export function ProfileRail({
   profile,
@@ -75,7 +76,7 @@ export function ProfileRail({
           </button>
         </div>
         <div className="if-prof__big">
-          <img src={CLAN_INGOTS_ICON} alt="" width={28} height={28} />
+          <IngotIcon size={28} className="mr-0" />
           <span>
             {profile.ironforged_mirror?.ingots != null
               ? Number(profile.ironforged_mirror.ingots.ingots || 0).toLocaleString('en-US')

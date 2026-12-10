@@ -21,8 +21,6 @@ export const PROFILE_REFRESH_TIMEOUT_MS = 25_000;
  */
 export const OSRS_ICON_BASE = '/osrs-icons';
 
-/** Clan ingots panel icon (OSRS silver bar detail render). */
-export const CLAN_INGOTS_ICON = `${OSRS_ICON_BASE}/misc/silver-bar-detail.png`;
 // Rank icons are self-hosted from /public/rank-icons. API-provided iconUrls on external
 // image hosts are rewritten to these local paths below, so profiles need no external image host.
 const RANK_ICON_BASE = '/rank-icons';

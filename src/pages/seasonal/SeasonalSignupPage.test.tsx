@@ -336,7 +336,7 @@ describe('SeasonalSignupPage polling before open', () => {
     );
     const { container } = render(<SeasonalSignupPage />);
     const party = await screen.findByRole('list', { name: 'Your group' });
-    const icons = (el: Element) => el.querySelectorAll('img[src$="silver-bar-detail.png"][alt=""]');
+    const icons = (el: Element) => el.querySelectorAll('svg.if-ingot[aria-hidden="true"]');
     expect(icons(within(party).getByText('Me').closest('li') as HTMLElement)).toHaveLength(1);
     expect(icons(within(party).getByText('Poor').closest('li') as HTMLElement)).toHaveLength(1);
     // cost tag + ingots meter + two members
