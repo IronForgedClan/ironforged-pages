@@ -229,7 +229,7 @@ export function ChooseOptionMenu({
 const stack: symbol[] = [];
 
 /**
- * A centred stone dialog: Escape and the backdrop close it, focus moves to the
+ * A centred stone dialog: Escape and the backdrop close it, Tab stays inside it, focus moves to the
  * close button on open and returns to whatever opened it.
  */
 export function StoneDialog({
@@ -253,9 +253,30 @@ export function StoneDialog({
     closeRef.current?.focus();
 
     const onKey = (e: KeyboardEvent) => {
+      if (stack[stack.length - 1] !== id) return;
+      if (e.key === 'Tab') {
+        // Keep Tab inside the dialog: wrap from the last control to the first and back.
+        const items = closeRef.current
+          ?.closest('[role="dialog"]')
+          ?.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), a[href], input, select, textarea',
+          );
+        if (!items?.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const at = document.activeElement;
+        if (e.shiftKey && at === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && at === last) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
+      }
       // The calendar and an event opened from it are both mounted; without
       // this, one Escape would close both.
-      if (e.key !== 'Escape' || stack[stack.length - 1] !== id) return;
+      if (e.key !== 'Escape') return;
       e.preventDefault();
       onClose();
     };

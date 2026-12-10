@@ -46,7 +46,10 @@ const me = (over = {}, window = 'open') =>
   ({ window, event, status: { ...base, ...over } }) as never;
 
 describe('SeasonalSignupPage', () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    window.sessionStorage.clear();
+  });
 
   it('before open shows the event, with Sign up disabled until the server says open', async () => {
     vi.mocked(api.fetchSignupMe).mockResolvedValue(me({}, 'before'));
@@ -338,5 +341,44 @@ describe('SeasonalSignupPage polling before open', () => {
     expect(icons(within(party).getByText('Poor').closest('li') as HTMLElement)).toHaveLength(1);
     // cost tag + ingots meter + two members
     expect(icons(container)).toHaveLength(4);
+  });
+
+  describe('ingot shortfall notice after signing up', () => {
+    const signUpWith = async (ingots: number | null) => {
+      vi.mocked(api.fetchSignupMe)
+        .mockResolvedValueOnce(me({ ingots }))
+        .mockResolvedValue(me({ ingots, signed_up_at: '2026-12-02T10:00:00Z' }));
+      vi.mocked(api.signUp).mockResolvedValue({ status: base as never });
+      render(<SeasonalSignupPage />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Sign up' }));
+      await screen.findByText('Your party');
+    };
+
+    it('shows when the new sign-up is below the cost, keeps the sign-up, and marks the session', async () => {
+      await signUpWith(1200);
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog.textContent).toContain('48,800');
+      expect(screen.getByRole('button', { name: 'Withdraw' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(window.sessionStorage.getItem('ironforged_ingot_shortfall_seen')).toBe('1');
+    });
+
+    it('stays away when the balance covers the cost or is unknown', async () => {
+      await signUpWith(60000);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('stays away when the balance is unknown', async () => {
+      await signUpWith(null);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('does not appear for someone who was already signed up when the page loaded', async () => {
+      vi.mocked(api.fetchSignupMe).mockResolvedValue(me({ signed_up_at: 'x', ingots: 10 }));
+      render(<SeasonalSignupPage />);
+      await screen.findByText('Your party');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });

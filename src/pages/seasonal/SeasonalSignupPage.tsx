@@ -4,6 +4,8 @@
  * Route /seasonal-signup: the route is public (site.home); signed-out visitors are asked to sign in.
  */
 import { IngotIcon } from '@/components/IngotIcon';
+import { IngotShortfallDialog } from '@/components/seasonal/IngotShortfallDialog';
+import { ingotShortfall, markShortfallHandled } from '@/lib/ingotShortfall';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { StoneButton, StonePanel } from '@/components/if/Stone';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
@@ -126,6 +128,8 @@ export default function SeasonalSignupPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [rsn, setRsn] = useState('');
+  // True from a successful sign-up until the shortfall notice is dismissed.
+  const [justSignedUp, setJustSignedUp] = useState(false);
   const lastAsk = useRef(Date.now());
 
   const load = useCallback(async () => {
@@ -175,6 +179,12 @@ export default function SeasonalSignupPage() {
     }
   };
 
+  const onSignUp = async () => {
+    if (!(await act(signUp))) return;
+    // The sign-up stands either way; the notice only appears when `act` reloaded a balance below the cost.
+    markShortfallHandled();
+    setJustSignedUp(true);
+  };
   const onInvite = async (e: FormEvent) => {
     e.preventDefault();
     if (!rsn.trim()) return;
@@ -182,6 +192,7 @@ export default function SeasonalSignupPage() {
   };
 
   const status = me?.status;
+  const shortfall = justSignedUp ? ingotShortfall(me) : null;
   const event = me?.event;
   const open = me?.window === 'open';
   const signedUp = !!status?.signed_up_at;
@@ -199,6 +210,9 @@ export default function SeasonalSignupPage() {
 
   return (
     <div className="min-h-screen bg-transparent py-8">
+      {shortfall && (
+        <IngotShortfallDialog shortfall={shortfall} onClose={() => setJustSignedUp(false)} />
+      )}
       {/* Forge | sign-ups | Doom from 1280px; narrower screens get the page alone. */}
       <div className="mx-auto w-full max-w-[1800px] px-4">
         <SeasonalFrame>
@@ -256,7 +270,7 @@ export default function SeasonalSignupPage() {
                           variant="primary"
                           className={`${BTN} self-start text-lg`}
                           disabled={busy || !open}
-                          onClick={() => act(signUp)}
+                          onClick={onSignUp}
                         >
                           Sign up
                         </StoneButton>

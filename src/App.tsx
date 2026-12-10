@@ -19,6 +19,7 @@ import { ForgeThemeProvider } from '@/contexts/ForgeThemeContext';
 import { AnimatedForgeBackground } from '@/components/AnimatedForgeBackground';
 import { ThemedNavbar } from '@/components/if/ThemedNavbar';
 import { ThemedFooter } from '@/components/if/ThemedFooter';
+import { IngotShortfallGate } from '@/components/seasonal/IngotShortfallGate';
 import { ChunkErrorBoundary } from '@/components/ChunkErrorBoundary';
 import { lazyRoute, preloadRouteChunks } from '@/lib/chunkReload';
 import type { BackgroundState } from '@/components/ProfileLink';
@@ -360,7 +361,7 @@ function AppRoutes() {
   const isStaging = isStagingHost(hostname);
   // Resolves the seasonal visibility scope once for the whole app. Re-rendering here is what
   // lets the navbar and the /seasonal-event guard both react to the answer.
-  const { eventType } = useSeasonalVisibility();
+  const { eventType, signups } = useSeasonalVisibility();
   // Set by ProfileLink: render that page underneath and the profile as a dialog on top.
   const location = useLocation();
   const background = (location.state as BackgroundState | null)?.background;
@@ -368,6 +369,7 @@ function AppRoutes() {
   return (
     <div className={`h-full overflow-hidden ${isStaging ? 'pt-6' : ''}`}>
       <StagingBanner />
+      <IngotShortfallGate enabled={signups} />
       <AppLayout>
         {/* A rejected lazy import (stale chunk after a deploy) throws past Suspense; the
             boundary catches it and reloads for fresh assets instead of blanking the app. */}
