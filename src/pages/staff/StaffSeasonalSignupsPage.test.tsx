@@ -131,15 +131,40 @@ describe('StaffSeasonalSignupsPage', () => {
     expect(confirm).toHaveBeenCalledTimes(2);
   });
 
-  it('header counts pending invites and unpaid sign-ups as problems; pending members are flagged', async () => {
+  it('hero leads with how many can pay; tiles count parties, invites, problems and unpaid', async () => {
     renderPage();
-    expect(
-      await screen.findByText(
-        /3 signed up · 1 can pay \(50,000 ingots\) · 2 problems · 1 pending invites/,
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('1 of 3 can pay')).toBeInTheDocument();
+    const tile = (name: RegExp) => screen.getByRole('button', { name });
+    expect(tile(/^Parties 1/)).toHaveTextContent('0 ready');
+    expect(tile(/^Pending invites 1/)).toBeInTheDocument();
+    expect(tile(/^Problems 1/)).toBeInTheDocument();
+    expect(tile(/^Can't pay 2/)).toBeInTheDocument();
     expect(screen.getByText('pending').className).toMatch(/amber/);
     expect(screen.getByText('leader').className).not.toMatch(/amber/);
+  });
+
+  it('counts a party as ready only when every member signed up and can pay', async () => {
+    const rich = { ...report.signups[0], rsn: 'Rich Two', discord_id: 'd9', group_id: 'g2' };
+    const next = {
+      ...report,
+      signups: [...report.signups, rich],
+      groups: [
+        ...report.groups,
+        {
+          id: 'g2',
+          leader_rsn: 'Rich Two',
+          members: [{ rsn: 'rich two', state: 'leader' }],
+        },
+      ],
+    };
+    vi.mocked(fetch).mockImplementation(
+      async (u: RequestInfo | URL, init?: RequestInit) =>
+        new Response(JSON.stringify(String(u).endsWith('/report') && !init?.method ? next : {}), {
+          status: 200,
+        }),
+    );
+    renderPage();
+    expect(await screen.findByRole('button', { name: /^Parties 2/ })).toHaveTextContent('1 ready');
   });
 
   it('group column shows the leader name and state', async () => {
@@ -312,7 +337,7 @@ describe('StaffSeasonalSignupsPage', () => {
       expect(within(row('No Sync')).getByText(/No ingot data/)).toBeInTheDocument();
     });
 
-    it("the Can't pay toggle shows only them, together with search and sort", async () => {
+    it("the Can't pay chip shows only them, together with search and sort", async () => {
       renderPage();
       await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
       const toggle = screen.getByRole('button', { name: /Can't pay \(2\)/ });
@@ -329,8 +354,26 @@ describe('StaffSeasonalSignupsPage', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: 'Sort by rsn' }));
       expect(names()).toEqual(['No Sync', 'Old Sync']);
-      fireEvent.click(toggle);
+      fireEvent.click(screen.getByRole('button', { name: /^All \(3\)/ }));
       expect(names()).toEqual(['No Sync', 'Old Sync', 'Rich One']);
+    });
+
+    it('each stat tile applies its filter chip', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: /Sign-ups for Spring Titan/ });
+      const pressed = (re: RegExp) =>
+        expect(screen.getByRole('button', { name: re })).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(screen.getByRole('button', { name: /^Problems 1/ }));
+      expect(names()).toEqual(['No Sync']);
+      pressed(/^Problems \(1\)/);
+      fireEvent.click(screen.getByRole('button', { name: /^Can't pay 2/ }));
+      expect(names()).toEqual(['Old Sync', 'No Sync']);
+      pressed(/^Can't pay \(2\)/);
+      fireEvent.click(screen.getByRole('button', { name: /^Pending invites 1/ }));
+      expect(names()).toEqual(['Old Sync']);
+      pressed(/^Pending invites \(1\)/);
+      fireEvent.click(screen.getByRole('button', { name: /^Not in a party/ }));
+      expect(names()).toEqual(['Old Sync', 'No Sync']);
     });
 
     it('copies the RSNs of everyone who cannot pay', async () => {
