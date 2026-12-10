@@ -217,7 +217,7 @@ export function EventsCalendarDialog({
                   <button
                     key={`${event.title}-${i}`}
                     type="button"
-                    className="if-cal__chip"
+                    className="if-cal__chip if-hover-row"
                     style={{ color: eventState(event).colour }}
                     title={event.title}
                     onClick={() => setOpen(event)}

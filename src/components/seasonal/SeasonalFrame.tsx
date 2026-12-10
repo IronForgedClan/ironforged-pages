@@ -26,7 +26,7 @@ export function SeasonalFrame({ children }: { children: React.ReactNode }) {
             to={t.to}
             end={t.to !== '/seasonal-event'}
             className={({ isActive }) =>
-              `-mb-[2px] flex min-h-[44px] items-center border-2 px-5 text-lg [font-family:var(--if-font-ui)] transition-colors ${
+              `if-hover-tab -mb-[2px] flex min-h-[44px] items-center border-2 px-5 text-lg [font-family:var(--if-font-ui)] ${
                 isActive
                   ? 'text-[var(--if-osrs-yellow)]'
                   : 'text-[var(--if-text-muted)] hover:text-[var(--if-osrs-orange)]'

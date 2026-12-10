@@ -65,7 +65,7 @@ export function AttendanceEventList({
                       );
                     }
                   }}
-                  className={`grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-l-2 px-3 py-2.5 text-left ${
+                  className={`if-hover-row grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-l-2 px-3 py-2.5 text-left ${
                     on
                       ? 'border-[var(--if-osrs-orange)] bg-[rgba(255,152,31,0.08)]'
                       : 'border-transparent hover:bg-[rgba(255,178,92,0.04)]'

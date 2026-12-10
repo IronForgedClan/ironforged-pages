@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react';
 import { useForgeTheme } from '@/contexts/ForgeThemeContext';
 
 /** Upper bound; ambient.css shows fewer on phones and `--if-ambient-embers` scales their brightness. */
-const COUNT = 14;
+const COUNT = 20;
 
 /**
  * Per-ember path, spread by the golden ratio so embers never line up and the layout is the same

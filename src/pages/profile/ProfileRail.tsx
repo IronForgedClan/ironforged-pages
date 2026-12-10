@@ -100,7 +100,7 @@ export function ProfileRail({
             {profile.competitions.map((comp) => (
               <li key={comp.id}>
                 <a
-                  className="if-prof__comp"
+                  className="if-prof__comp if-hover-tile"
                   href={`https://wiseoldman.net/competitions/${comp.id}`}
                   target="_blank"
                   rel="noopener noreferrer"

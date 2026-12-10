@@ -78,7 +78,7 @@ export function PeopleList({
                 type="button"
                 onClick={() => onSelect(person.discord_id)}
                 aria-current={selected ? 'true' : undefined}
-                className={`flex min-h-[56px] w-full items-center gap-3 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--if-osrs-yellow)] ${
+                className={`if-hover-row flex min-h-[56px] w-full items-center gap-3 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--if-osrs-yellow)] ${
                   selected ? 'bg-[#e24f12]/15 shadow-[inset_3px_0_0_#e24f12]' : 'hover:bg-[#15110d]'
                 }`}
               >

@@ -1,12 +1,13 @@
 /* Ambient motion: drifting background embers (AmbientEmbers.tsx), the slow forge glow on accents
-   (.if-title, .if-breathe) and the hover warmth on buttons and links. Only opacity, transform and
-   filter move, so nothing reflows. The global reduced-motion block in forge-home.css stops all of
+   (.if-title, .if-breathe) and the hover warmth on every control (four types, see that section).
+   Only paint properties move (opacity, transform, filter, shadows, outline colour), so nothing
+   reflows. The global reduced-motion block in forge-home.css stops all of
    it, and AmbientEmbers does not render at all under reduced motion. */
 
 /* The knobs. The owner may want more life later: raise these, not the rules below. */
 :root {
   /* Peak brightness of a background ember, 0 to 1. */
-  --if-ambient-embers: 0.55;
+  --if-ambient-embers: 0.8;
   /* Peak opacity of the glow round an accent border, 0 to 1. */
   --if-ambient-glow: 0.45;
   /* Blur radius of the title glow at its peak. */
@@ -16,6 +17,15 @@
   /* Hover warmth: how fast a control heats, and how slowly it cools after. */
   --if-ambient-heat-in: 150ms;
   --if-ambient-cool-out: 700ms;
+  /* Hover warmth: the halo round a glowing control, how much it brightens, the warm edge on tabs,
+     rows and tiles, and how far a tile lifts. */
+  --if-hover-glow: rgba(255, 140, 40, 0.45);
+  --if-hover-glow-size: 5px;
+  --if-hover-brightness: 1.12;
+  --if-hover-edge: rgba(255, 140, 40, 0.65);
+  --if-hover-edge-width: 2px;
+  --if-hover-row-edge: 3px;
+  --if-hover-lift: 1px;
 }
 
 /* ---- background embers ------------------------------------------------- */
@@ -48,7 +58,7 @@
 
 /* A phone has a fifth of the area; the full set reads as busy there. */
 @media (max-width: 640px) {
-  .ambient-embers__ember:nth-child(n + 8) {
+  .ambient-embers__ember:nth-child(n + 11) {
     display: none;
   }
 }
@@ -118,81 +128,91 @@
 
 /* ---- hover warmth ------------------------------------------------------ */
 
-/* Heats quickly on hover or keyboard focus, then cools slowly: the slow fade-out is what reads
-   as warmth rather than a highlight. The Choose Option menu rows are left alone on purpose:
-   their instant response is what makes them read as the game client. */
+/* Every control heats quickly on hover, then cools slowly: the slow fade-out is what reads as
+   warmth rather than a highlight. There are four hover types; a control gets one by its role or
+   by one class, never by a rule of its own.
+
+     glow  stone buttons, icon buttons, text links: brightens with a halo.
+           .if-btn (StoneButton, StoneLink), .staff-btn (StaffButton), .if-link, or .if-hover-glow.
+     tab   one option of a set (tabs, segmented toggles, filter chips): the glow, plus a warm
+           inner edge while it is not the selected one. Automatic for [role='tab'] and
+           [aria-pressed]; .if-hover-tab for anything else (nav links).
+     row   a row in a list that opens or selects something: a warm left edge, so a column of
+           rows doesn't light up as one block. Automatic for [role='option']; else .if-hover-row.
+     tile  a card that is a link: a warm edge and a one-pixel lift. .if-hover-tile.
+
+   To opt a new component in, give it the role or the one class. Disabled controls stay cold.
+   The Choose Option menu rows (.if-menu__row) are left out on purpose: their instant response is
+   what makes them read as the game client. */
 .if-btn,
+.staff-btn,
 .if-link,
-.staff-btn {
-  transition-property: background-color, border-color, color, filter, transform;
+.if-hover-glow,
+[role='tab'],
+[aria-pressed],
+.if-hover-tab,
+[role='option'],
+.if-hover-row,
+.if-hover-tile {
+  transition-property:
+    background-color, border-color, color, filter, box-shadow, outline-color, transform;
   transition-duration: var(--if-ambient-cool-out);
   transition-timing-function: ease-out;
 }
 
-.if-btn:hover,
-.if-btn:focus-visible,
-.if-link:hover,
-.if-link:focus-visible,
-.staff-btn:hover,
-.staff-btn:focus-visible {
-  filter: brightness(1.12) drop-shadow(0 0 5px rgba(255, 140, 40, 0.45));
+/* The tab and tile edge is an outline drawn over the control's own border, so it never replaces
+   a bevel or a selected ring. Zero specificity: any focus outline a component sets still wins. */
+:where([role='tab'], [aria-pressed], .if-hover-tab, .if-hover-tile) {
+  outline: var(--if-hover-edge-width) solid transparent;
+  outline-offset: calc(-1 * var(--if-hover-edge-width));
+}
+
+/* glow, and the glow under tab */
+:is(.if-btn, .staff-btn, .if-link, .if-hover-glow, [role='tab'], [aria-pressed], .if-hover-tab):is(
+    :hover,
+    :focus-visible
+  ):not(:disabled, [aria-disabled='true'], .is-disabled) {
+  filter: brightness(var(--if-hover-brightness))
+    drop-shadow(0 0 var(--if-hover-glow-size) var(--if-hover-glow));
   transition-duration: var(--if-ambient-heat-in);
 }
 
 /* Pressing cools the glow at once, so the click reads as the bevel going in. */
-.if-btn:active,
-.staff-btn:active {
+:is(.if-btn, .staff-btn, .if-hover-glow, [role='tab'], [aria-pressed], .if-hover-tab):active {
   filter: none;
   transition-duration: 0ms;
 }
 
-/* Homepage controls get the same heat-in, cool-out: side panel tabs, feed filters, the calendar
-   button and pagers. A resting side tab's icon is dimmed, so hover also lifts it toward full. */
-.if-sidetab,
-.if-feed__tab,
-.if-calbtn,
-.if-pager,
-.if-search__go {
-  transition-property: background-color, color, filter, box-shadow;
-  transition-duration: var(--if-ambient-cool-out);
-  transition-timing-function: ease-out;
-}
-.if-sidetab:hover,
-.if-feed__tab:hover,
-.if-calbtn:hover,
-.if-pager:hover,
-.if-search__go:hover {
-  filter: brightness(1.12) drop-shadow(0 0 5px rgba(255, 140, 40, 0.45));
-  transition-duration: var(--if-ambient-heat-in);
-}
-/* Unselected tabs also take a warm inner edge, which reads at a glance; the selected tab keeps its
-   own inset ring. */
-.if-sidetab:hover:not([aria-selected='true']),
-.if-feed__tab:hover:not([aria-pressed='true']) {
-  box-shadow: inset 0 0 0 2px rgba(255, 140, 40, 0.55);
-}
-.if-sidetab img {
-  transition:
-    opacity var(--if-ambient-cool-out) ease-out,
-    transform var(--if-ambient-cool-out) ease-out;
-}
-.if-sidetab:hover img {
-  opacity: 0.9;
-  transform: translateY(-1px);
+/* tab and tile edge; the selected option keeps its own look, and keyboard focus keeps its ring */
+:is([role='tab'], [aria-pressed], .if-hover-tab, .if-hover-tile):hover:not(
+    :disabled,
+    [aria-disabled='true'],
+    .is-disabled,
+    :focus-visible,
+    [aria-selected='true'],
+    [aria-pressed='true'],
+    [aria-current='page'],
+    [aria-current='true'],
+    .is-active
+  ) {
+  outline-color: var(--if-hover-edge);
   transition-duration: var(--if-ambient-heat-in);
 }
 
-/* List rows (clan events, calendar chips) warm from the left edge instead of glowing all round,
-   so a column of rows doesn't light up as one block. */
-.if-events__row,
-.if-cal__chip {
-  transition:
-    background-color var(--if-ambient-cool-out) ease-out,
-    box-shadow var(--if-ambient-cool-out) ease-out;
+/* row */
+:is([role='option'], .if-hover-row):hover:not(
+    :disabled,
+    [aria-disabled='true'],
+    [aria-selected='true'],
+    [aria-current='true']
+  ) {
+  box-shadow: inset var(--if-hover-row-edge) 0 0 var(--if-hover-edge);
+  transition-duration: var(--if-ambient-heat-in);
 }
-.if-events__row:hover,
-.if-cal__chip:hover {
-  box-shadow: inset 3px 0 0 rgba(255, 140, 40, 0.7);
+
+/* tile */
+.if-hover-tile:hover:not([aria-disabled='true'], .is-disabled) {
+  transform: translateY(calc(-1 * var(--if-hover-lift)));
   transition-duration: var(--if-ambient-heat-in);
 }
 

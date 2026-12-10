@@ -258,6 +258,15 @@
 .if-sidetab img {
   image-rendering: pixelated;
   opacity: 0.55;
+  transition:
+    opacity var(--if-ambient-cool-out) ease-out,
+    transform var(--if-ambient-cool-out) ease-out;
+}
+/* A resting tab's icon is dimmed, so its hover warmth (ambient.css, tab type) also lifts the icon. */
+.if-sidetab:hover img {
+  opacity: 0.9;
+  transform: translateY(-1px);
+  transition-duration: var(--if-ambient-heat-in);
 }
 .if-sidetab[aria-selected='true'] {
   background: var(--if-stone);

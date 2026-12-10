@@ -469,7 +469,7 @@ export function StaffPage() {
                       end={Boolean(item.isLanding) || item.to === '/staff'}
                       className={({ isActive }) =>
                         [
-                          'staff-tool-link inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide',
+                          'staff-tool-link if-hover-tab inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide',
                           isActive ? 'is-active' : '',
                         ].join(' ')
                       }

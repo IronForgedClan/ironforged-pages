@@ -215,7 +215,7 @@ export function StaffTeamLandingPage({ teamKey }: { teamKey: StaffLandingTeamKey
               }
 
               return (
-                <Link key={tool.to} to={tool.to} className="if-tool">
+                <Link key={tool.to} to={tool.to} className="if-tool if-hover-tile">
                   <Icon className="if-tool__icon" aria-hidden />
                   <span className="if-tool__name">{tool.label}</span>
                 </Link>

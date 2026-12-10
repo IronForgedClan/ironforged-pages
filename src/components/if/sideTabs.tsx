@@ -225,7 +225,7 @@ function ProfileQuickView({
         spellCheck={false}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <button type="submit" className="if-search__go" aria-label="Search">
+      <button type="submit" className="if-search__go if-hover-glow" aria-label="Search">
         <img src={`${TABS_DIR}/World_map_icon.png`} alt="" width={20} height={20} />
       </button>
     </form>
@@ -379,7 +379,7 @@ function OpenCalendarButton() {
     <>
       <button
         type="button"
-        className="if-calbtn"
+        className="if-calbtn if-hover-glow"
         aria-label="Open the full calendar"
         title="Open the full calendar"
         aria-haspopup="dialog"
@@ -445,7 +445,7 @@ export function SidePanelTabs({ feed, feedError }: { feed: FeedItem[]; feedError
           {tab.id === 'events' ? <OpenCalendarButton /> : null}
           {tab.id === 'profile' ? (
             <ProfileLink
-              className="if-calbtn"
+              className="if-calbtn if-hover-glow"
               rsn={profileRsn}
               aria-label="Open the full profile"
               title="Open the full profile"

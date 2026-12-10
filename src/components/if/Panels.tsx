@@ -155,7 +155,7 @@ export function CompetitionsPanel({
           <div className="if-comp__pager">
             <button
               type="button"
-              className="if-pager"
+              className="if-pager if-hover-glow"
               aria-label="Previous competition"
               onClick={() => go(page - 1)}
             >
@@ -166,7 +166,7 @@ export function CompetitionsPanel({
             </span>
             <button
               type="button"
-              className="if-pager"
+              className="if-pager if-hover-glow"
               aria-label="Next competition"
               onClick={() => go(page + 1)}
             >
@@ -321,7 +321,11 @@ export function ClanEventsList() {
           const state = eventState(e);
           return (
             <li key={`${e.title}-${e.startTime}`}>
-              <button type="button" className="if-events__row" onClick={() => setOpen(e)}>
+              <button
+                type="button"
+                className="if-events__row if-hover-row"
+                onClick={() => setOpen(e)}
+              >
                 <span className="if-events__name">{e.title}</span>
                 <span
                   className="if-small"
