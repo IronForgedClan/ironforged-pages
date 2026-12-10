@@ -4,13 +4,14 @@
  */
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { RefreshCw, Upload, Users } from 'lucide-react';
+import { RefreshCw, Trash2, Upload, Users } from 'lucide-react';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { StaffPageHeader } from '@/components/staff/StaffPageHeader';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { ImportSheet } from './users/ImportSheet';
 import { PeopleList } from './users/PeopleList';
 import { PersonPanel } from './users/PersonPanel';
+import { PurgeDialog } from './users/PurgeDialog';
 import { ProblemStrip } from './users/ProblemStrip';
 import { countBuckets, filterUsers, type BucketId } from './users/userProblems';
 import { useStaffUsers } from './users/useStaffUsers';
@@ -30,16 +31,15 @@ export function StaffUsersPage() {
   const [roleId, setRoleId] = useState('all');
   const [bucket, setBucket] = useState<BucketId | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  // Candidate ids for the purge dialog; null when it is closed.
+  const [purgeIds, setPurgeIds] = useState<string[] | null>(null);
   // Fixed at mount: the "new this week" window need not tick while the page is open.
   const [now] = useState(Date.now);
 
-  const counts = useMemo(
-    () => countBuckets(data.users, data.roster, now),
-    [data.users, data.roster, now],
-  );
+  const counts = useMemo(() => countBuckets(data.users, now), [data.users, now]);
   const people = useMemo(
-    () => filterUsers(data.users, { search, bucket, roleId }, data.roster, now),
-    [data.users, data.roster, search, bucket, roleId, now],
+    () => filterUsers(data.users, { search, bucket, roleId }, now),
+    [data.users, search, bucket, roleId, now],
   );
 
   const selectedId = params.get('user');
@@ -104,12 +104,19 @@ export function StaffUsersPage() {
         </p>
       ) : null}
 
-      <ProblemStrip
-        counts={counts}
-        active={bucket}
-        rosterKnown={data.roster !== null}
-        onPick={setBucket}
-      />
+      <ProblemStrip counts={counts} active={bucket} onPick={setBucket} />
+
+      {bucket === 'off_roster' && people.length > 0 ? (
+        <StaffButton
+          variant="danger"
+          className="min-h-[44px] w-full sm:w-auto"
+          disabled={!data.canManageUsers}
+          onClick={() => setPurgeIds(people.map((p) => p.discord_id))}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden />
+          Purge {people.length.toLocaleString()} logins
+        </StaffButton>
+      ) : null}
 
       {data.loading ? (
         <p className={staffSurface.prose}>Loading people…</p>
@@ -119,7 +126,6 @@ export function StaffUsersPage() {
           <div className={selected ? 'hidden lg:block' : ''}>
             <PeopleList
               people={people}
-              roster={data.roster}
               roles={data.roles}
               now={now}
               search={search}
@@ -143,6 +149,7 @@ export function StaffUsersPage() {
               onBan={data.setBan}
               onSaveRsn={data.saveRsn}
               onSync={data.syncFromIronForged}
+              onRemoveLogin={(discordId) => setPurgeIds([discordId])}
             />
           ) : (
             <p
@@ -153,6 +160,19 @@ export function StaffUsersPage() {
           )}
         </div>
       )}
+
+      {purgeIds ? (
+        <PurgeDialog
+          discordIds={purgeIds}
+          users={data.users}
+          onClose={() => setPurgeIds(null)}
+          onDone={(message) => {
+            data.setSuccess(message);
+            select(null);
+            void data.reload();
+          }}
+        />
+      ) : null}
 
       {importOpen ? (
         <ImportSheet

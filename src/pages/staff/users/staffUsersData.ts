@@ -28,6 +28,8 @@ export interface StaffUser {
   /** First seen on the site (ISO); the users route's `created_at`. */
   created_at?: string | null;
   roles?: Role[];
+  /** False when no roster entry matches by Discord id or RSN (the API decides). */
+  on_roster?: boolean;
   /** Clan roster rank, null when not on the roster. */
   rank?: string | null;
   last_login_at?: string | null;

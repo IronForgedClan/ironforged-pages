@@ -47,3 +47,41 @@ export async function fetchUserAudit(discordId: string): Promise<AuditEntry[]> {
   );
   return (Array.isArray(payload.entries) ? payload.entries : []) as AuditEntry[];
 }
+
+/** The API accepts at most this many ids per purge request. */
+const PURGE_BATCH = 200;
+
+/** One person a purge removed (or, in a dry run, would remove). */
+export interface PurgedPerson {
+  discordId: string;
+  username: string | null;
+  globalName: string | null;
+  rsn: string | null;
+}
+
+/** Result of `POST /auth/admin/users/purge-off-roster`, merged across batches. */
+export interface PurgeResult {
+  purged: PurgedPerson[];
+  skipped: { discordId: string; reason: string }[];
+}
+
+/**
+ * Asks the API to purge off-roster logins. The server re-checks who is off the roster and who is
+ * protected, so `discordIds` is only a candidate list.
+ *
+ * @param discordIds - Candidates; sent in batches of 200.
+ * @param dryRun - True to preview without deleting.
+ * @returns Who was (or would be) purged and who was skipped, with reasons.
+ */
+export async function purgeOffRoster(discordIds: string[], dryRun: boolean): Promise<PurgeResult> {
+  const merged: PurgeResult = { purged: [], skipped: [] };
+  for (let i = 0; i < discordIds.length; i += PURGE_BATCH) {
+    const payload = await call('/auth/admin/users/purge-off-roster', 'Could not purge logins.', {
+      method: 'POST',
+      body: JSON.stringify({ discordIds: discordIds.slice(i, i + PURGE_BATCH), dryRun }),
+    });
+    merged.purged.push(...((payload.purged || []) as PurgedPerson[]));
+    merged.skipped.push(...((payload.skipped || []) as PurgeResult['skipped']));
+  }
+  return merged;
+}

@@ -1,6 +1,6 @@
 /** Right-hand panel of the staff Users page: how one person's Discord, roster entry and roles line up. */
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Loader2, RefreshCw, Save, UserX } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, RefreshCw, Save, Trash2, UserX } from 'lucide-react';
 import { getDiscordAvatarUrl } from '@/lib/discordAvatar';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { StaffSheet } from '@/components/staff/StaffSheet';
@@ -33,6 +33,7 @@ interface PersonPanelProps {
   onBan: (person: StaffUser, banned: boolean, reason?: string) => void;
   onSaveRsn: (discordId: string, rsn: string) => void;
   onSync: (discordId: string) => void;
+  onRemoveLogin: (discordId: string) => void;
 }
 
 /** One of the three identity cells: what we know, and whether it is in order. */
@@ -81,6 +82,7 @@ export function PersonPanel({
   onBan,
   onSaveRsn,
   onSync,
+  onRemoveLogin,
 }: PersonPanelProps) {
   const [rsn, setRsn] = useState(person.rsn ?? '');
   const [reason, setReason] = useState('');
@@ -139,11 +141,16 @@ export function PersonPanel({
               {seen.text}
             </p>
           </Cell>
-          <Cell title="Roster" ok={rosterEntry === undefined ? null : rosterEntry !== null}>
+          <Cell
+            title="Roster"
+            ok={person.on_roster ?? (rosterEntry === undefined ? null : rosterEntry !== null)}
+          >
             {rosterEntry === undefined ? (
               <p className="text-[#b9a89a]">Roster not loaded.</p>
             ) : rosterEntry === null ? (
-              <p>Not on the clan roster.</p>
+              <p>
+                {person.on_roster ? 'On the roster, matched by RSN.' : 'Not on the clan roster.'}
+              </p>
             ) : (
               <>
                 <p className="flex items-center gap-2">
@@ -272,6 +279,17 @@ export function PersonPanel({
             )}
             {person.is_banned ? 'Unban' : 'Ban'}
           </StaffButton>
+          {person.on_roster === false ? (
+            <StaffButton
+              variant="danger"
+              className="min-h-[44px] w-full sm:w-auto"
+              disabled={!canManage}
+              onClick={() => onRemoveLogin(person.discord_id)}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden />
+              Remove login
+            </StaffButton>
+          ) : null}
         </section>
       </div>
     </StaffSheet>

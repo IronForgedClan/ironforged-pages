@@ -4,14 +4,13 @@ import { AlertTriangle } from 'lucide-react';
 import { getDiscordAvatarUrl } from '@/lib/discordAvatar';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { cleanDisplayName, rankIconSrc, type Role, type StaffUser } from './staffUsersData';
-import { BUCKET_META, bucketsFor, type RosterMap } from './userProblems';
+import { BUCKET_META, bucketsFor } from './userProblems';
 
 /** Rows drawn before "Show more", so a roster of thousands stays quick to scroll. */
 const PAGE = 200;
 
 interface PeopleListProps {
   people: StaffUser[];
-  roster: RosterMap | null;
   roles: Role[];
   now: number;
   search: string;
@@ -30,7 +29,6 @@ interface PeopleListProps {
  */
 export function PeopleList({
   people,
-  roster,
   roles,
   now,
   search,
@@ -71,7 +69,7 @@ export function PeopleList({
         className="divide-y divide-[#2a221c] border border-[#2a221c] lg:max-h-[68vh] lg:overflow-y-auto"
       >
         {people.slice(0, shown).map((person) => {
-          const problems = bucketsFor(person, roster, now);
+          const problems = bucketsFor(person, now);
           const rank = person.rank;
           const selected = person.discord_id === selectedId;
           return (

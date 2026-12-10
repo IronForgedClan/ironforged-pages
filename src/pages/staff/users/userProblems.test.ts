@@ -1,12 +1,6 @@
 /** Tests for the staff Users page's problem buckets, list filtering and effective permissions. */
 import { describe, expect, it } from 'vitest';
-import {
-  bucketsFor,
-  countBuckets,
-  effectivePermissions,
-  filterUsers,
-  type RosterMap,
-} from './userProblems';
+import { bucketsFor, countBuckets, effectivePermissions, filterUsers } from './userProblems';
 import type { Role, StaffUser } from './staffUsersData';
 
 const NOW = Date.parse('2026-12-10T12:00:00Z');
@@ -20,39 +14,35 @@ const make = (id: string, over: Partial<StaffUser> = {}): StaffUser => ({
   is_banned: false,
   created_at: day(30),
   roles: [],
+  on_roster: true,
   ...over,
 });
 
-const roster: RosterMap = new Map([
-  ['1', { rsn: 'Alpha' }],
-  ['2', { rsn: 'Beta' }],
-]);
-
 describe('bucketsFor', () => {
   it('flags a signed-in user missing from the roster', () => {
-    expect(bucketsFor(make('9'), roster, NOW)).toEqual(['off_roster']);
-    expect(bucketsFor(make('1'), roster, NOW)).toEqual([]);
+    expect(bucketsFor(make('9', { on_roster: false }), NOW)).toEqual(['off_roster']);
+    expect(bucketsFor(make('1'), NOW)).toEqual([]);
   });
 
-  it('skips the roster bucket when the roster did not load', () => {
-    expect(bucketsFor(make('9'), null, NOW)).toEqual([]);
+  it('does not flag anyone when the API sends no on_roster', () => {
+    expect(bucketsFor(make('9', { on_roster: undefined }), NOW)).toEqual([]);
   });
 
   it('flags banned users, including the slag role', () => {
-    expect(bucketsFor(make('1', { is_banned: true }), roster, NOW)).toEqual(['banned']);
+    expect(bucketsFor(make('1', { is_banned: true }), NOW)).toEqual(['banned']);
     const slag: Role = { id: 'slag', name: 'Slag', color: '#f00' };
-    expect(bucketsFor(make('1', { roles: [slag] }), roster, NOW)).toEqual(['banned']);
+    expect(bucketsFor(make('1', { roles: [slag] }), NOW)).toEqual(['banned']);
   });
 
   it('flags first logins in the last 7 days only', () => {
-    expect(bucketsFor(make('1', { created_at: day(6) }), roster, NOW)).toEqual(['new_week']);
-    expect(bucketsFor(make('1', { created_at: day(8) }), roster, NOW)).toEqual([]);
-    expect(bucketsFor(make('1', { created_at: null }), roster, NOW)).toEqual([]);
+    expect(bucketsFor(make('1', { created_at: day(6) }), NOW)).toEqual(['new_week']);
+    expect(bucketsFor(make('1', { created_at: day(8) }), NOW)).toEqual([]);
+    expect(bucketsFor(make('1', { created_at: null }), NOW)).toEqual([]);
   });
 
   it('flags a rank and roles mismatch only when something is missing or extra', () => {
     const f = (rank_mismatch: StaffUser['rank_mismatch']) =>
-      bucketsFor(make('1', { rank_mismatch }), roster, NOW);
+      bucketsFor(make('1', { rank_mismatch }), NOW);
     expect(f({ missing: ['staff'], extra: [] })).toEqual(['rank_mismatch']);
     expect(f({ missing: [], extra: ['events_team'] })).toEqual(['rank_mismatch']);
     expect(f({ missing: [], extra: [] })).toEqual([]);
@@ -61,11 +51,9 @@ describe('bucketsFor', () => {
   });
 
   it('can put one person in several buckets', () => {
-    expect(bucketsFor(make('9', { is_banned: true, created_at: day(1) }), roster, NOW)).toEqual([
-      'off_roster',
-      'banned',
-      'new_week',
-    ]);
+    expect(
+      bucketsFor(make('9', { on_roster: false, is_banned: true, created_at: day(1) }), NOW),
+    ).toEqual(['off_roster', 'banned', 'new_week']);
   });
 });
 
@@ -73,11 +61,11 @@ describe('countBuckets', () => {
   it('counts each bucket across users', () => {
     const users = [
       make('1'),
-      make('9'),
-      make('8', { is_banned: true }),
+      make('9', { on_roster: false }),
+      make('8', { on_roster: false, is_banned: true }),
       make('2', { created_at: day(2) }),
     ];
-    expect(countBuckets(users, roster, NOW)).toEqual({
+    expect(countBuckets(users, NOW)).toEqual({
       off_roster: 2,
       rank_mismatch: 0,
       banned: 1,
@@ -92,9 +80,9 @@ describe('mismatch filter', () => {
       make('1', { rank_mismatch: { missing: ['staff'], extra: [] } }),
       make('2', { rank_mismatch: null }),
     ];
-    expect(countBuckets(users, roster, NOW).rank_mismatch).toBe(1);
+    expect(countBuckets(users, NOW).rank_mismatch).toBe(1);
     expect(
-      filterUsers(users, { search: '', bucket: 'rank_mismatch', roleId: 'all' }, roster, NOW).map(
+      filterUsers(users, { search: '', bucket: 'rank_mismatch', roleId: 'all' }, NOW).map(
         (u) => u.discord_id,
       ),
     ).toEqual(['1']);
@@ -109,20 +97,16 @@ describe('filterUsers', () => {
       roles: [{ id: 'staff', name: 'Staff', color: '' }],
     }),
     make('2', { username: 'bravo', rsn: 'Beta' }),
-    make('9', { username: 'ghost', is_banned: true }),
+    make('9', { username: 'ghost', on_roster: false, is_banned: true }),
   ];
 
   it('returns everyone with no filters', () => {
-    expect(
-      filterUsers(users, { search: '', bucket: null, roleId: 'all' }, roster, NOW),
-    ).toHaveLength(3);
+    expect(filterUsers(users, { search: '', bucket: null, roleId: 'all' }, NOW)).toHaveLength(3);
   });
 
   it('searches name, rsn and discord id, ignoring case', () => {
     const f = (search: string) =>
-      filterUsers(users, { search, bucket: null, roleId: 'all' }, roster, NOW).map(
-        (u) => u.discord_id,
-      );
+      filterUsers(users, { search, bucket: null, roleId: 'all' }, NOW).map((u) => u.discord_id);
     expect(f('PRIME')).toEqual(['1']);
     expect(f('beta')).toEqual(['2']);
     expect(f('9')).toEqual(['9']);
@@ -130,17 +114,17 @@ describe('filterUsers', () => {
 
   it('filters by bucket and by role together with search', () => {
     expect(
-      filterUsers(users, { search: '', bucket: 'banned', roleId: 'all' }, roster, NOW).map(
+      filterUsers(users, { search: '', bucket: 'banned', roleId: 'all' }, NOW).map(
         (u) => u.discord_id,
       ),
     ).toEqual(['9']);
     expect(
-      filterUsers(users, { search: '', bucket: null, roleId: 'staff' }, roster, NOW).map(
+      filterUsers(users, { search: '', bucket: null, roleId: 'staff' }, NOW).map(
         (u) => u.discord_id,
       ),
     ).toEqual(['1']);
     expect(
-      filterUsers(users, { search: 'ghost', bucket: 'off_roster', roleId: 'all' }, roster, NOW),
+      filterUsers(users, { search: 'ghost', bucket: 'off_roster', roleId: 'all' }, NOW),
     ).toHaveLength(1);
   });
 });

@@ -59,6 +59,7 @@ const users = names.map((name, i) => {
     rsn: i % 5 === 4 ? null : `${name.split(' ')[0]}RS`,
     is_banned: i === 9 || i === 17,
     created_at: i === 3 || i === 11 || i === 20 ? ago(2) : ago(60 + i),
+    on_roster: !offRosterIdx.has(i),
     rank: offRosterIdx.has(i) ? null : ['Iron', 'Mithril', 'Adamant', 'Rune', 'Dragon'][i % 5],
     last_login_at: i === 0 ? ago(3) : i === 1 ? null : ago(i),
     login_count: i === 0 ? 27 : i === 1 ? 0 : i,
@@ -117,6 +118,16 @@ async function mockApi(page: Page) {
   await page.route('**/auth/admin/users/*/audit', (r) =>
     r.fulfill({ json: { success: true, entries: audit } }),
   );
+  await page.route('**/auth/admin/users/purge-off-roster', (r) => {
+    const { discordIds } = r.request().postDataJSON() as { discordIds: string[] };
+    // Pretend the first off-roster person holds a staff role, so the skipped list shows.
+    r.fulfill({
+      json: {
+        purged: discordIds.slice(1).map((discordId) => ({ discordId })),
+        skipped: [{ discordId: discordIds[0], reason: 'holds a staff or team role' }],
+      },
+    });
+  });
   await page.route('**/clan/members', (r) => r.fulfill({ json: { members } }));
 }
 
@@ -172,5 +183,24 @@ for (const [label, viewport] of [
     await expect(page.getByRole('dialog', { name: 'Import from Discord' })).toBeVisible();
     expect(await noSideScroll(page)).toBe(true);
     if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/users-${label}-import.png` });
+  });
+}
+
+for (const [label, viewport] of [
+  ['390', { width: 390, height: 844 }],
+  ['1280', { width: 1280, height: 800 }],
+] as const) {
+  test(`purge confirm dialog fits at ${label}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await mockApi(page);
+    await page.goto('/staff/users');
+    await page.getByRole('button', { name: /Not on the roster/ }).click();
+    await page.getByRole('button', { name: 'Purge 6 logins' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Purge logins' });
+    await expect(dialog.getByText('Will be purged (5)')).toBeVisible();
+    await expect(dialog.getByText('Skipped (1)')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Purge 5' })).toBeVisible();
+    expect(await noSideScroll(page)).toBe(true);
+    if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/purge-${label}.png` });
   });
 }

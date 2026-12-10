@@ -4,8 +4,6 @@ import { BUCKET_META, BUCKET_ORDER, type BucketId } from './userProblems';
 interface ProblemStripProps {
   counts: Record<BucketId, number>;
   active: BucketId | null;
-  /** False when the roster did not load, so the roster tile says so instead of showing 0. */
-  rosterKnown: boolean;
   onPick: (bucket: BucketId | null) => void;
 }
 
@@ -15,7 +13,7 @@ interface ProblemStripProps {
  * @param props - Counts per bucket, the pressed tile and the pick handler.
  * @returns The tile group.
  */
-export function ProblemStrip({ counts, active, rosterKnown, onPick }: ProblemStripProps) {
+export function ProblemStrip({ counts, active, onPick }: ProblemStripProps) {
   return (
     <div
       role="group"
@@ -24,16 +22,14 @@ export function ProblemStrip({ counts, active, rosterKnown, onPick }: ProblemStr
     >
       {BUCKET_ORDER.map((id) => {
         const meta = BUCKET_META[id];
-        const unknown = id === 'off_roster' && !rosterKnown;
         const count = counts[id];
-        const lit = count > 0 && !unknown;
+        const lit = count > 0;
         const pressed = active === id;
         return (
           <button
             key={id}
             type="button"
             aria-pressed={pressed}
-            disabled={unknown}
             onClick={() => onPick(pressed ? null : id)}
             style={
               lit
@@ -43,7 +39,7 @@ export function ProblemStrip({ counts, active, rosterKnown, onPick }: ProblemStr
                   }
                 : undefined
             }
-            className={`flex min-h-[88px] min-w-0 flex-col justify-between border !bg-[#0e0c0a] p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--if-osrs-yellow)] disabled:opacity-60 ${
+            className={`flex min-h-[88px] min-w-0 flex-col justify-between border !bg-[#0e0c0a] p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--if-osrs-yellow)] ${
               lit ? '' : '!border-[#3a2a22]'
             } ${pressed ? '!bg-[#2a1a10]' : 'hover:!bg-[#15110d]'}`}
           >
@@ -51,10 +47,10 @@ export function ProblemStrip({ counts, active, rosterKnown, onPick }: ProblemStr
               className="staff-serif text-3xl leading-none tabular-nums sm:text-4xl"
               style={{ color: lit ? meta.color : '#7d6c60' }}
             >
-              {unknown ? '–' : count.toLocaleString()}
+              {count.toLocaleString()}
             </span>
             <span className="staff-mono mt-2 text-[11px] font-bold uppercase leading-tight tracking-wide text-[#b9a89a]">
-              {unknown ? 'Roster not loaded' : meta.label}
+              {meta.label}
             </span>
           </button>
         );
