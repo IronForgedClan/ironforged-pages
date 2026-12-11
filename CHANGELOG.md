@@ -6,6 +6,11 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.17.3
+
+- Seasonal: if you joined the clan after sign-ups opened, you can still sign up
+- Staff Users: fixed "Not found" when changing roles; ranks and membership are shown read-only, team roles can be changed
+
 ## Website v2.17.1
 
 - Fixed the staff pages failing to load after a site update
