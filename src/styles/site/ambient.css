@@ -154,9 +154,14 @@
 [role='option'],
 .if-hover-row,
 .if-hover-tile {
+  /* Colours carry the selected state (a toggle switching), so they change fast; only the hover
+     warmth (glow, edge, lift) takes the slow cool-out. */
   transition-property:
     background-color, border-color, color, filter, box-shadow, outline-color, transform;
-  transition-duration: var(--if-ambient-cool-out);
+  transition-duration:
+    var(--if-ambient-heat-in), var(--if-ambient-heat-in), var(--if-ambient-heat-in),
+    var(--if-ambient-cool-out), var(--if-ambient-cool-out), var(--if-ambient-cool-out),
+    var(--if-ambient-cool-out);
   transition-timing-function: ease-out;
 }
 

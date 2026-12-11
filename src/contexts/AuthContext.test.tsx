@@ -153,3 +153,40 @@ describe('AuthContext access view behavior', () => {
     });
   });
 });
+
+describe('AuthContext sign-in token from the URL', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('keeps a prod sign-in for the API clients page, not as the staging token', async () => {
+    mockAuthFetch({ isSuperAdmin: true });
+    window.history.replaceState(
+      {},
+      '',
+      '/staff/web-admin/api-clients?prod_keys=1&auth_token=prodtok',
+    );
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+    expect(localStorage.getItem('staging_auth_token')).toBeNull();
+    expect(sessionStorage.getItem('ironforged_prod_keys_token')).toBe('prodtok');
+    expect(window.location.search).toBe('');
+  });
+
+  it('still stores a plain staging sign-in', async () => {
+    mockAuthFetch({ isSuperAdmin: true });
+    window.history.replaceState({}, '', '/?auth_token=stagetok');
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+    expect(localStorage.getItem('staging_auth_token')).toBe('stagetok');
+  });
+});

@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { API_URLS } from '@/lib/api-config';
 import { authHeaders } from '@/lib/apiClient';
+import { captureProdKeysToken } from '@/lib/prodKeys';
 
 /** Signed-in Discord user as returned by the auth gateway's `/auth/me`. */
 interface User {
@@ -470,11 +471,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessViewEnabledState(true);
     }
 
-    // Handle auth token from URL (after OAuth redirect)
+    // Handle auth token from URL (after OAuth redirect). A prod sign-in for the API clients page
+    // (prod_keys marker) belongs to that page only, never to this site's own session.
     const urlParams = new URLSearchParams(window.location.search);
     const urlToken = urlParams.get('auth_token');
     if (urlToken) {
-      localStorage.setItem('staging_auth_token', urlToken);
+      if (!captureProdKeysToken(urlParams)) localStorage.setItem('staging_auth_token', urlToken);
       window.history.replaceState({}, '', window.location.pathname);
     }
 

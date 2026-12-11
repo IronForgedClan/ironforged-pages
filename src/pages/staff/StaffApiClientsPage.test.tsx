@@ -55,7 +55,10 @@ const list = (clients: unknown[], target = 'staging', targets = [target]) =>
 const writes = (fn: ReturnType<typeof stub>) =>
   fn.mock.calls.filter(([, init]) => init?.method && init.method !== 'GET');
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+});
 
 describe('StaffApiClientsPage', () => {
   it('lists clients, marks revoked ones and shows expiry and holder', async () => {
@@ -155,12 +158,13 @@ describe('StaffApiClientsPage', () => {
 });
 
 describe('StaffApiClientsPage target switch', () => {
-  it('hides the switch with one target, shows it with two', async () => {
+  it('shows the switch on staging (Production through prod) and on prod', async () => {
     stub(() => list([active]));
     const one = render(<StaffApiClientsPage />);
     await screen.findByText('Discord bot');
     expect(screen.getByText('Managing: Staging')).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'Environment' })).toBeNull();
+    const group = screen.getByRole('group', { name: 'Environment' });
+    expect(within(group).getByRole('button', { name: 'Production' })).toBeTruthy();
     one.unmount();
 
     stub(() => list([active], 'prod', ['prod', 'staging']));
@@ -369,5 +373,78 @@ describe('API clients nav', () => {
     expect(
       (SITE_ACCESS_POLICY[item.accessKey] as { requiredRolesAny?: string[] }).requiredRolesAny,
     ).toEqual(['super_admin']);
+  });
+});
+
+describe('StaffApiClientsPage: prod keys from staging', () => {
+  const PROD = 'https://api.ironforged.gg/admin/api-clients';
+
+  it('asks for a prod sign-in before Production loads, and calls nothing on prod', async () => {
+    const fetchFn = stub(() => list([active]));
+    render(<StaffApiClientsPage />);
+    await screen.findByText('Discord bot');
+    fireEvent.click(screen.getByRole('button', { name: 'Production' }));
+    const link = (await screen.findByRole('link', {
+      name: 'Sign in to production',
+    })) as HTMLAnchorElement;
+    const login = new URL(link.href);
+    expect(login.origin + login.pathname).toBe('https://api.ironforged.gg/auth/login');
+    const back = new URL(login.searchParams.get('return_url')!);
+    expect(back.pathname).toBe('/staff/web-admin/api-clients');
+    expect(back.searchParams.get('prod_keys')).toBe('1');
+    expect(screen.queryByText('Discord bot')).toBeNull();
+    expect(
+      fetchFn.mock.calls.some(([u]) => String(u).startsWith('https://api.ironforged.gg')),
+    ).toBe(false);
+  });
+
+  it('with a prod sign-in, loads and writes Production on prod with that token only', async () => {
+    sessionStorage.setItem('ironforged_prod_keys_token', 'prodtok');
+    sessionStorage.setItem('ironforged_keys_target', 'prod');
+    const fetchFn = stub((url, init) =>
+      init?.method === 'POST'
+        ? reply(200, { client: { ...active, name: 'New' }, key: 'ifk_p' })
+        : url.startsWith(PROD)
+          ? list([{ ...active, name: 'Prod bot' }], 'prod', ['prod', 'staging'])
+          : list([active]),
+    );
+    render(<StaffApiClientsPage />);
+    expect(await screen.findByText('Prod bot')).toBeTruthy();
+    expect(screen.getByText('Managing: Production')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'New' } });
+    fireEvent.click(screen.getByLabelText('events:read'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create client' }));
+    await screen.findByLabelText('API key');
+    const [url, init] = writes(fetchFn)[0];
+    expect(url).toBe(`${PROD}?target=prod`);
+    expect((init!.headers as Record<string, string>).Authorization).toBe('Bearer prodtok');
+    expect(init!.credentials).toBe('omit');
+    const holderCall = fetchFn.mock.calls.find(([u]) => String(u).includes('/holders'));
+    expect(String(holderCall![0])).toBe(`${PROD}/holders`);
+  });
+
+  it('forgets an expired prod sign-in (401) and asks again', async () => {
+    sessionStorage.setItem('ironforged_prod_keys_token', 'old');
+    sessionStorage.setItem('ironforged_keys_target', 'prod');
+    stub((url) => (url.startsWith(PROD) ? reply(401, { error: 'Unauthorized' }) : list([active])));
+    render(<StaffApiClientsPage />);
+    expect(await screen.findByRole('link', { name: 'Sign in to production' })).toBeTruthy();
+    expect(sessionStorage.getItem('ironforged_prod_keys_token')).toBeNull();
+  });
+
+  it('switching back to Staging uses the staging API again', async () => {
+    sessionStorage.setItem('ironforged_prod_keys_token', 'prodtok');
+    sessionStorage.setItem('ironforged_keys_target', 'prod');
+    const fetchFn = stub((url) =>
+      url.startsWith(PROD) ? list([{ ...active, name: 'Prod bot' }], 'prod') : list([active]),
+    );
+    render(<StaffApiClientsPage />);
+    await screen.findByText('Prod bot');
+    fireEvent.click(screen.getByRole('button', { name: 'Staging' }));
+    await screen.findByText('Managing: Staging');
+    const loads = fetchFn.mock.calls.filter(([u]) => !String(u).includes('/holders'));
+    const last = loads[loads.length - 1];
+    expect(String(last[0]).startsWith('https://api.ironforged.gg')).toBe(false);
+    expect(sessionStorage.getItem('ironforged_keys_target')).toBe('staging');
   });
 });

@@ -5,14 +5,23 @@
  * Data: /admin/api-clients (list, create, PATCH, renew, DELETE) and /admin/api-clients/holders
  * (ironforged-services src/routes/admin.js). The key comes back once, from POST or renew, and is
  * never listed again. Every client request carries `?target=` so prod and staging never mix.
+ * On staging, Production goes straight to prod's API with a separate prod sign-in
+ * (src/lib/prodKeys.ts); the staging API never touches prod keys.
  */
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Check, Copy, Loader2 } from 'lucide-react';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { StaffSegmented } from '@/components/staff/StaffSegmented';
 import { staffSurface } from '@/components/staff/staffTheme';
-import { API_URLS, publicPluginApiOrigin } from '@/lib/api-config';
-import { authHeaders, jsonAuthHeaders } from '@/lib/apiClient';
+import { isNonProductionSiteHost, publicPluginApiOrigin } from '@/lib/api-config';
+import {
+  forgetProdKeysToken,
+  keysEndpoint,
+  prodKeysLoginUrl,
+  prodKeysToken,
+  rememberTarget,
+  rememberedTarget,
+} from '@/lib/prodKeys';
 import { ClientRow, type RowMode } from './api-clients/ClientRow';
 import { EditClientSheet } from './api-clients/EditClientSheet';
 import { HolderPicker, ScopeCheckboxes, ValidForSelect } from './api-clients/formFields';
@@ -48,49 +57,92 @@ export function StaffApiClientsPage() {
   const [editing, setEditing] = useState<ApiClient | null>(null);
   const [holderFilter, setHolderFilter] = useState('');
   const [confirmingAll, setConfirmingAll] = useState(false);
+  const [needsProdLogin, setNeedsProdLogin] = useState(false);
 
   const latestLoad = useRef(0);
   const loadedTarget = useRef<string | null>(null);
+  /** Targets this site's own API offers; null until it has answered once. */
+  const localTargets = useRef<string[] | null>(null);
+
+  /** On staging, whose API can't manage prod keys, Production is offered through prod itself. */
+  const prodThroughProd = () =>
+    isNonProductionSiteHost() && !localTargets.current?.includes('prod');
+  const viaProd = (t?: string) => t === 'prod' && prodThroughProd();
 
   /** One API call on a client route; always carries the loaded target. */
-  const send = (path: string, method: string, body?: unknown) =>
-    fetch(
-      `${API_URLS.API}/admin/api-clients${path}${target ? `?target=${encodeURIComponent(target)}` : ''}`,
-      {
-        method,
-        credentials: 'include',
-        headers: body === undefined ? authHeaders() : jsonAuthHeaders(),
-        body: body === undefined ? undefined : JSON.stringify(body),
-      },
-    );
+  const send = (path: string, method: string, body?: unknown) => {
+    const { base, init } = keysEndpoint(viaProd(target ?? undefined), body !== undefined);
+    return fetch(`${base}${path}${target ? `?target=${encodeURIComponent(target)}` : ''}`, {
+      ...init,
+      method,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  };
+
+  /** Clears anything open when the page moves to another environment, and loads its holders. */
+  const enter = (next: string, remote: boolean, signedIn: boolean) => {
+    if (next === loadedTarget.current) return;
+    // Anything open belongs to the environment we just left.
+    setNewKey(null);
+    setEditing(null);
+    setRowMode(null);
+    setConfirmingAll(false);
+    setHolderFilter('');
+    setHolders([]);
+    loadedTarget.current = next;
+    if (!signedIn) return;
+    const { base, init } = keysEndpoint(remote, false);
+    void (async () => {
+      try {
+        const res = await fetch(`${base}/holders`, init);
+        if (!res.ok) throw await failure(res, 'Could not load holders');
+        if (loadedTarget.current === next)
+          setHolders(((await res.json()).holders ?? []) as Holder[]);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not load holders.');
+      }
+    })();
+  };
 
   /**
-   * Loads the list. The first call passes no target, so the Worker answers for its own.
+   * Loads the list. With no target the Worker answers for its own. Production through prod
+   * without a prod sign-in shows the sign-in prompt instead of calling anything.
    * @returns Whether the list loaded; on failure the error banner already says why.
    */
   const loadFor = useCallback(async (forTarget?: string) => {
     const mine = ++latestLoad.current;
+    const remote = viaProd(forTarget);
+    const askProdLogin = () => {
+      enter('prod', true, false);
+      setClients(null);
+      setTarget('prod');
+      setNeedsProdLogin(true);
+      setError(null);
+      rememberTarget('prod');
+      return false;
+    };
+    if (remote && !prodKeysToken()) return askProdLogin();
     try {
+      const { base, init } = keysEndpoint(remote, false);
       const res = await fetch(
-        `${API_URLS.API}/admin/api-clients${forTarget ? `?target=${encodeURIComponent(forTarget)}` : ''}`,
-        { credentials: 'include', headers: authHeaders() },
+        `${base}${forTarget ? `?target=${encodeURIComponent(forTarget)}` : ''}`,
+        init,
       );
+      if (remote && res.status === 401) {
+        forgetProdKeysToken();
+        return mine === latestLoad.current ? askProdLogin() : false;
+      }
       if (!res.ok) throw await failure(res, 'Could not load API clients');
       const body = await res.json();
       // A newer load (a target switch) owns the page; this answer is for the old one.
       if (mine !== latestLoad.current) return false;
-      if (body.target !== loadedTarget.current) {
-        // Anything open belongs to the environment we just left.
-        setNewKey(null);
-        setEditing(null);
-        setRowMode(null);
-        setConfirmingAll(false);
-        setHolderFilter('');
-        loadedTarget.current = body.target;
-      }
+      if (!remote) localTargets.current = body.targets as string[];
+      enter(body.target, remote, true);
+      setNeedsProdLogin(false);
       setClients(body.clients as ApiClient[]);
       setTarget(body.target as string);
       setTargets(body.targets as string[]);
+      rememberTarget(body.target);
       setError(null);
       return true;
     } catch (e) {
@@ -98,24 +150,14 @@ export function StaffApiClientsPage() {
         setError(e instanceof Error ? e.message : 'Could not load API clients.');
       return false;
     }
+    // viaProd and enter read only refs and state setters, so the callback never goes stale.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const reload = () => loadFor(target ?? undefined);
 
   useEffect(() => {
-    void loadFor();
-    void (async () => {
-      try {
-        const res = await fetch(`${API_URLS.API}/admin/api-clients/holders`, {
-          credentials: 'include',
-          headers: authHeaders(),
-        });
-        if (!res.ok) throw await failure(res, 'Could not load holders');
-        setHolders(((await res.json()).holders ?? []) as Holder[]);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not load holders.');
-      }
-    })();
+    void loadFor(rememberedTarget());
   }, [loadFor]);
 
   /** Runs one write with the busy flag and the error banner around it. */
@@ -133,6 +175,7 @@ export function StaffApiClientsPage() {
 
   const switchTarget = (next: string) =>
     void act(async () => {
+      rememberTarget(next);
       await loadFor(next);
     }, 'Could not switch environment.');
 
@@ -235,6 +278,9 @@ export function StaffApiClientsPage() {
   const filterName = holderOptions.find(([id]) => id === holderFilter)?.[1] ?? holderFilter;
   const liveOfHolder = shown.filter((c) => !c.revoked_at).map((c) => c.id);
   const btn = 'min-h-[44px]';
+  const shownTargets = prodThroughProd()
+    ? ['prod', ...(localTargets.current ?? ['staging']).filter((t) => t !== 'prod')]
+    : targets;
 
   return (
     <div className="w-full min-w-0 space-y-3 py-6">
@@ -251,13 +297,13 @@ export function StaffApiClientsPage() {
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {targets.length > 1 && target ? (
+          {shownTargets.length > 1 && target ? (
             <StaffSegmented
               label="Environment"
               value={target}
               onChange={switchTarget}
               disabled={busy}
-              options={targets.map((t) => ({
+              options={shownTargets.map((t) => ({
                 value: t,
                 label: TARGET_LABEL[t] ?? t,
                 danger: t === 'prod',
@@ -279,6 +325,18 @@ export function StaffApiClientsPage() {
         >
           {error}
         </div>
+      ) : null}
+
+      {needsProdLogin ? (
+        <section className="staff-sheet space-y-2 p-4" aria-label="Production sign-in">
+          <p className="text-sm text-[var(--if-text)]">
+            Production keys live on the production site. Sign in there once for this tab; you come
+            back here.
+          </p>
+          <StaffButton variant="primary" className={btn} asChild>
+            <a href={prodKeysLoginUrl()}>Sign in to production</a>
+          </StaffButton>
+        </section>
       ) : null}
 
       {newKey ? (
@@ -321,122 +379,126 @@ export function StaffApiClientsPage() {
         </section>
       ) : null}
 
-      <form onSubmit={create} className="staff-sheet space-y-3 p-4">
-        <h2 className={`${staffSurface.mono} uppercase tracking-wide`}>New client</h2>
-        <label className="block space-y-1">
-          <span className="text-sm text-[var(--if-text)]">Name</span>
-          <input
-            value={name}
-            maxLength={80}
-            onChange={(e) => setName(e.target.value)}
-            className={staffSurface.input}
-          />
-        </label>
-        <ScopeCheckboxes picked={picked} onToggle={toggle} />
-        <ValidForSelect value={validFor} onChange={setValidFor} />
-        <HolderPicker holders={holders} value={issuedTo} onChange={setIssuedTo} />
-        <StaffButton
-          type="submit"
-          variant="primary"
-          className={btn}
-          disabled={busy || !name.trim() || !picked.length}
-        >
-          Create client
-        </StaffButton>
-      </form>
+      {needsProdLogin ? null : (
+        <form onSubmit={create} className="staff-sheet space-y-3 p-4">
+          <h2 className={`${staffSurface.mono} uppercase tracking-wide`}>New client</h2>
+          <label className="block space-y-1">
+            <span className="text-sm text-[var(--if-text)]">Name</span>
+            <input
+              value={name}
+              maxLength={80}
+              onChange={(e) => setName(e.target.value)}
+              className={staffSurface.input}
+            />
+          </label>
+          <ScopeCheckboxes picked={picked} onToggle={toggle} />
+          <ValidForSelect value={validFor} onChange={setValidFor} />
+          <HolderPicker holders={holders} value={issuedTo} onChange={setIssuedTo} />
+          <StaffButton
+            type="submit"
+            variant="primary"
+            className={btn}
+            disabled={busy || !name.trim() || !picked.length}
+          >
+            Create client
+          </StaffButton>
+        </form>
+      )}
 
-      <section aria-label="Clients" className="staff-sheet p-1">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-1 pt-2">
-          <h2 className={`${staffSurface.mono} uppercase tracking-wide`}>Clients</h2>
-          {holderOptions.length ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Filter by holder"
-                value={holderFilter}
-                onChange={(e) => {
-                  setHolderFilter(e.target.value);
-                  setConfirmingAll(false);
-                }}
-                className={`${staffSurface.select} ${btn} w-auto`}
-              >
-                <option value="">All holders</option>
-                {holderOptions.map(([id, holderName]) => (
-                  <option key={id} value={id}>
-                    {holderName ?? id}
-                  </option>
-                ))}
-              </select>
-              {holderFilter && liveOfHolder.length && !confirmingAll ? (
-                <StaffButton
-                  variant="danger"
-                  className={btn}
-                  aria-label={`Revoke all for ${filterName}`}
-                  onClick={() => setConfirmingAll(true)}
+      {needsProdLogin ? null : (
+        <section aria-label="Clients" className="staff-sheet p-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-1 pt-2">
+            <h2 className={`${staffSurface.mono} uppercase tracking-wide`}>Clients</h2>
+            {holderOptions.length ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Filter by holder"
+                  value={holderFilter}
+                  onChange={(e) => {
+                    setHolderFilter(e.target.value);
+                    setConfirmingAll(false);
+                  }}
+                  className={`${staffSurface.select} ${btn} w-auto`}
                 >
-                  Revoke all for {filterName}
-                </StaffButton>
-              ) : null}
-              {confirmingAll ? (
-                <>
+                  <option value="">All holders</option>
+                  {holderOptions.map(([id, holderName]) => (
+                    <option key={id} value={id}>
+                      {holderName ?? id}
+                    </option>
+                  ))}
+                </select>
+                {holderFilter && liveOfHolder.length && !confirmingAll ? (
                   <StaffButton
                     variant="danger"
                     className={btn}
-                    disabled={busy}
-                    aria-label={`Confirm revoke all for ${filterName}`}
-                    onClick={() => revokeAll(liveOfHolder)}
+                    aria-label={`Revoke all for ${filterName}`}
+                    onClick={() => setConfirmingAll(true)}
                   >
-                    Confirm revoke all ({liveOfHolder.length})
+                    Revoke all for {filterName}
                   </StaffButton>
-                  <StaffButton
-                    variant="ghost"
-                    className={btn}
-                    onClick={() => setConfirmingAll(false)}
-                  >
-                    Cancel
-                  </StaffButton>
-                </>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-        {clients === null ? (
-          !error ? (
-            <p className={`flex items-center gap-2 px-3 py-2 ${staffSurface.prose}`}>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
-            </p>
-          ) : null
-        ) : shown.length === 0 ? (
-          <p className={`px-3 py-2 ${staffSurface.prose}`}>No API clients yet.</p>
-        ) : (
-          <ul>
-            {shown.map((c) => (
-              <Fragment key={c.id}>
-                <ClientRow
-                  c={c}
-                  now={now}
-                  busy={busy}
-                  mode={rowMode?.id === c.id ? rowMode.mode : null}
-                  onMode={(mode) => setRowMode(mode && { id: c.id, mode })}
-                  onEdit={() => setEditing(c)}
-                  onRevoke={() => revoke(c.id)}
-                  onRenew={(days) => renew(c, days)}
-                />
-                {editing?.id === c.id ? (
-                  <li className="px-1 py-2">
-                    <EditClientSheet
-                      client={editing}
-                      holders={holders}
-                      busy={busy}
-                      onSave={(patch) => save(editing, patch)}
-                      onCancel={() => setEditing(null)}
-                    />
-                  </li>
                 ) : null}
-              </Fragment>
-            ))}
-          </ul>
-        )}
-      </section>
+                {confirmingAll ? (
+                  <>
+                    <StaffButton
+                      variant="danger"
+                      className={btn}
+                      disabled={busy}
+                      aria-label={`Confirm revoke all for ${filterName}`}
+                      onClick={() => revokeAll(liveOfHolder)}
+                    >
+                      Confirm revoke all ({liveOfHolder.length})
+                    </StaffButton>
+                    <StaffButton
+                      variant="ghost"
+                      className={btn}
+                      onClick={() => setConfirmingAll(false)}
+                    >
+                      Cancel
+                    </StaffButton>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          {clients === null ? (
+            !error ? (
+              <p className={`flex items-center gap-2 px-3 py-2 ${staffSurface.prose}`}>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
+              </p>
+            ) : null
+          ) : shown.length === 0 ? (
+            <p className={`px-3 py-2 ${staffSurface.prose}`}>No API clients yet.</p>
+          ) : (
+            <ul>
+              {shown.map((c) => (
+                <Fragment key={c.id}>
+                  <ClientRow
+                    c={c}
+                    now={now}
+                    busy={busy}
+                    mode={rowMode?.id === c.id ? rowMode.mode : null}
+                    onMode={(mode) => setRowMode(mode && { id: c.id, mode })}
+                    onEdit={() => setEditing(c)}
+                    onRevoke={() => revoke(c.id)}
+                    onRenew={(days) => renew(c, days)}
+                  />
+                  {editing?.id === c.id ? (
+                    <li className="px-1 py-2">
+                      <EditClientSheet
+                        client={editing}
+                        holders={holders}
+                        busy={busy}
+                        onSave={(patch) => save(editing, patch)}
+                        onCancel={() => setEditing(null)}
+                      />
+                    </li>
+                  ) : null}
+                </Fragment>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }

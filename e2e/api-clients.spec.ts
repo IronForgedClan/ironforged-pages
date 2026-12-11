@@ -95,3 +95,22 @@ for (const [label, viewport] of [
     if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/api-clients-${label}-key.png` });
   });
 }
+
+test('on staging, Production asks for a prod sign-in and fits at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page);
+  // The staging API only manages staging keys.
+  await page.route(/\/api-proxy\/admin\/api-clients(\?|$)/, (r) =>
+    r.fulfill({ json: { clients, target: 'staging', targets: ['staging'] } }),
+  );
+  await page.goto('/staff/web-admin/api-clients');
+  await expect(page.getByText('Managing: Staging')).toBeVisible();
+  await page.getByRole('button', { name: 'Production' }).click();
+  const signIn = page.getByRole('link', { name: 'Sign in to production' });
+  await expect(signIn).toBeVisible();
+  expect(await signIn.getAttribute('href')).toMatch(
+    /^https:\/\/api\.ironforged\.gg\/auth\/login\?/,
+  );
+  expect(await noSideScroll(page)).toBe(true);
+  if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/api-clients-prod-signin-390.png` });
+});
