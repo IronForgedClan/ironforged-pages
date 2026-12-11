@@ -6,6 +6,19 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.17.0
+
+- The site feels a little more alive: embers drift behind every page, titles and gold highlights glow softly, and buttons, tabs, links and list rows warm up when you hover them
+- Ingot, clan points and XP icons stay sharp at any size
+- Seasonal sign-ups: your party view now shows each member's ingots and whether they cover the entry cost
+  - Ingot icon next to ingot amounts on the sign-up page
+  - A reminder when you're signed up but short on ingots
+- Staff: the sign-ups page shows how ready the event is, with filters, a can't-pay list, entry fee commands, CSV export and a team roster import
+- Staff: the drop inbox shows Claude's suggestion on each submission (staff still decide)
+- Staff: the Users page flags problems (rank mismatches, people not on the roster), shows last seen and recent activity per person, and can clear out logins of people who left
+- Staff: new Metrics and Health dashboards for the website, API and crons
+- Staff: bot API keys for the clan bot, with expiry, holders, renew and a staging/production switch
+
 ## Website v2.2.2
 
 - The site now runs on Iron Forged's own GitHub and Cloudflare. Everyone needs to log in with Discord once
