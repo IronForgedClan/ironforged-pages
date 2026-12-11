@@ -79,6 +79,21 @@ export const MANAGE_ROLE_GROUPS: { title: string; ids: string[] }[] = [
   },
 ];
 
+/**
+ * Roles the panel shows but cannot change. Ranks and membership follow the Iron Forged roster (the
+ * API's sync would undo an edit); super admin comes from the SUPER_ADMIN_IDS secret.
+ */
+export const READ_ONLY_ROLE_IDS = new Set([
+  'staff',
+  'brigadier',
+  'admirals',
+  'marshal',
+  'owners',
+  'member',
+  'prospect',
+  'super_admin',
+]);
+
 // Matches emoji/pictographs, regional-indicator flag letters, variation selectors and ZWJ.
 // Deliberately avoids \p{Emoji} because that also matches plain digits 0-9.
 // The variation selector (\uFE0F) and ZWJ (\u200D) are kept as separate alternatives
