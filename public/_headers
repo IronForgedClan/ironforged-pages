@@ -7,13 +7,9 @@
   Cache-Control: public, max-age=60, must-revalidate
 
 #
-# Deliberately NOT `immutable`: the SPA fallback (_redirects) serves index.html with a 200 for a
-# *missing* /assets/ hash (an old chunk requested by a tab left open across a deploy). Because that
-# response also matches /assets/*, the browser would cache HTML under the .js URL. With `immutable`
-# a plain reload skips revalidation, so that poisoned entry could never heal (chunk loads as HTML
-# forever -> "missing export" / MIME errors). Without it, the chunk-reload guard's location.reload()
-# revalidates /assets/* (cheap 304s) and the edge returns the correct JS, self-healing the cache.
-# Normal in-app navigation still uses the cache fully; only explicit reloads revalidate.
+# Deliberately NOT `immutable`. A missing chunk is a 404 now (public/assets/404.html), but a
+# browser that cached HTML under a .js URL before that fix only heals when a reload revalidates,
+# which `immutable` would skip. The chunk-reload guard's location.reload() does that revalidation.
 /assets/*
   Cache-Control: public, max-age=31536000
 

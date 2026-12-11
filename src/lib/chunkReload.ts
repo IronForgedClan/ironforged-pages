@@ -4,8 +4,8 @@
  * The app lazy-loads every route (`lazy(() => import(...))`). When a new version deploys,
  * chunk filenames are re-hashed and the old ones stop existing. A browser that had the site
  * open across the deploy then navigates to a route whose chunk changed, requests the old hash,
- * and — because Cloudflare Pages' SPA fallback rewrites unknown paths to `index.html` — receives
- * HTML instead of JS. The dynamic import rejects, and with no recovery it crashes the render
+ * and gets a 404 (public/assets/404.html; before 2026-12-11 it got index.html as HTML, which some
+ * browsers may still have cached). The dynamic import rejects, and with no recovery it crashes the render
  * (blank page). These helpers detect that specific failure and reload once to pull fresh assets.
  */
 

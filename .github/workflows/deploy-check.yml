@@ -1,0 +1,29 @@
+name: Deploy check
+
+# Cloudflare Pages builds main itself, so this waits for the pushed version to go live on
+# ironforged.gg, then checks every JS/CSS chunk loads as JS/CSS (scripts/check-deploy.mjs).
+# The schedule re-checks prod every 6 hours, since a bad edge cache entry can appear later.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  prod:
+    name: ironforged.gg assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Check live assets
+        run: |
+          if [ "${{ github.event_name }}" = push ]; then
+            node scripts/check-deploy.mjs https://ironforged.gg --wait-version "$(node -p "require('./version.json').version")"
+          else
+            node scripts/check-deploy.mjs https://ironforged.gg
+          fi

@@ -18,7 +18,7 @@ interface ChunkErrorBoundaryState {
  * Error boundary around the lazily-loaded route tree.
  *
  * `Suspense` only handles the pending state of a dynamic import — it does NOT catch an import
- * that *rejects*. After a deploy, a stale chunk hash 404s (served as HTML by the SPA fallback),
+ * that *rejects*. After a deploy, a stale chunk hash 404s,
  * the import rejects, and without a boundary the throw propagates to the root and unmounts the
  * whole app — a blank white page. This boundary catches that: for a chunk-load error it triggers
  * a one-time reload to fetch fresh assets; for any other error it shows a recoverable card

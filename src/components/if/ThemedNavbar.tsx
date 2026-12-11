@@ -186,13 +186,7 @@ export function ThemedNavbar() {
           ))}
 
           {user ? null : (
-            <StoneButton
-              variant="primary"
-              className="if-navlink"
-              title="Login"
-              aria-label="Login"
-              onClick={login}
-            >
+            <StoneButton className="if-navlink" title="Login" aria-label="Login" onClick={login}>
               <img
                 className="if-ico"
                 src={`${TABS}/Stats_icon.png`}

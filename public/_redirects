@@ -1,10 +1,8 @@
-# SPA fallback: serve index.html for any path that isn't a real static asset so
-# client-side routes (e.g. /seasonal-event/overview) resolve on hard refresh and
-# direct links. Existing files under public/ (icons, models, titan art) take
-# precedence over this rewrite, so assets are unaffected.
+# No catch-all rewrite here, on purpose. Pages already serves index.html for unknown paths
+# (SPA mode: there is no top-level 404.html), so client routes like /staff resolve on refresh.
 #
-# NOTE: a request for a *missing* /assets/ hash (an old chunk from a tab open across a deploy)
-# also matches this rule and is served index.html with a 200. That's why /assets/* is NOT cached
-# `immutable` (see _headers): so the chunk-reload guard's location.reload() can revalidate and
-# heal a cache entry that got poisoned with HTML during a deploy transition.
-/*    /index.html   200
+# A `/* /index.html 200` rule used to sit here. It also answered a *missing* /assets/ chunk with
+# index.html and a 200, which the edge then cached under the chunk's URL for a year. During the
+# 2026-12-11 release that broke /staff on ironforged.gg until the cache was purged.
+# public/assets/404.html makes missing chunks a real 404 (Pages sends it with no-store).
+# scripts/check-deploy.mjs verifies this on the live site.
