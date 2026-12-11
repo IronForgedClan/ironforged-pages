@@ -7,9 +7,8 @@ import type { ReportSignup, SignupReport } from '@/lib/seasonalSignups';
 export const STALE_MS = 2 * 3600e3;
 export const PENDING = new Set(['pending', 'not_signed_up']);
 
-/** Roster problem, or a missing join date, as a short label; null when the sign-up is clean. */
-export const problemOf = (s: ReportSignup) =>
-  s.roster_problem ?? (s.join_date_unknown ? 'join date unknown' : null);
+/** Roster problem as a short label; null when the sign-up is clean. */
+export const problemOf = (s: ReportSignup) => s.roster_problem;
 
 /** Why a sign-up cannot pay: can_pay is false for unknown ingots too, so say which it is. */
 export const whyNot = (s: ReportSignup, cost: number) =>

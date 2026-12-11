@@ -31,7 +31,6 @@ const signups = Array.from({ length: 127 }, (_, i) => {
     discord_id: `d${i}`,
     rank: RANKS[i % RANKS.length],
     joined_date: '2025-01-01',
-    join_date_unknown: i % 17 === 0,
     ingots,
     ingots_synced_at: ingots === null ? null : ago(600e3),
     can_pay: ingots !== null && ingots >= 50_000,

@@ -76,7 +76,6 @@ export interface ReportSignup {
   discord_id: string;
   rank: string | null;
   joined_date: string | null;
-  join_date_unknown: boolean;
   ingots: number | null;
   ingots_synced_at: string | null;
   can_pay: boolean;

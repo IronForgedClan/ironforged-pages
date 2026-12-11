@@ -185,7 +185,7 @@ const FAQ: Array<[string, React.ReactNode]> = [
   ],
   [
     'I joined the clan after sign-ups opened.',
-    'Then you can’t take part in this one. You need to be in the clan, as a prospect or above, before sign-ups open.',
+    'You can still sign up, as long as sign-ups haven’t closed. Once you’re on the clan roster, the sign-up page lets you in.',
   ],
   [
     'What counts as proof for a tile?',

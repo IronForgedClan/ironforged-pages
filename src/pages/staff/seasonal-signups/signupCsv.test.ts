@@ -8,7 +8,6 @@ const su = (rsn: string, rank: string | null, group_id: string | null): ReportSi
   discord_id: rsn,
   rank,
   joined_date: null,
-  join_date_unknown: false,
   ingots: null,
   ingots_synced_at: null,
   can_pay: true,

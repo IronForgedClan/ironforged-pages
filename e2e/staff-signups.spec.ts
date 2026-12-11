@@ -13,7 +13,6 @@ const signup = (i: number, over = {}) => ({
   discord_id: `d${i}`,
   rank: ['Gold', 'Iron', 'Mithril', null][i % 4],
   joined_date: '2025-01-01',
-  join_date_unknown: false,
   ingots: i % 3 === 0 ? null : i % 3 === 1 ? 60000 : 1200,
   ingots_synced_at: i % 3 === 0 ? null : ago(600e3),
   can_pay: i % 3 === 1,
