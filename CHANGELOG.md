@@ -6,6 +6,11 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.17.1
+
+- Fixed the staff pages failing to load after a site update
+- Login button in the header no longer shows highlighted red when you are signed out
+
 ## Website v2.17.0
 
 - The site feels a little more alive: embers drift behind every page, titles and gold highlights glow softly, and buttons, tabs, links and list rows warm up when you hover them
