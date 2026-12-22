@@ -6,6 +6,11 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.19.1
+
+- Seasonal: new Teams tab shows your team up front, with every other team beside it
+- Seasonal: sign-ups are closed, so the Sign-ups tab is greyed out
+
 ## Website v2.17.3
 
 - Seasonal: if you joined the clan after sign-ups opened, you can still sign up
