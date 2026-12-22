@@ -1,9 +1,8 @@
-/** Tests SeasonalFrame's Board / Sign-ups / How to play tabs and when Board and How to play show. */
+/** Tests SeasonalFrame's Board / Teams / Sign-ups / How to play tabs and when each shows. */
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
-import { HOW_TO_PLAY_ENABLED } from '@/lib/features';
 
 let boardAllowed = true;
 vi.mock('@/hooks/useSiteAccess', () => ({
@@ -31,12 +30,28 @@ describe('SeasonalFrame', () => {
     );
   });
 
-  it('shows How to play only while the feature flag is on', () => {
+  it('shows How to play on staging hosts (tests run on localhost)', () => {
     boardAllowed = true;
     at('/seasonal-signup');
-    const link = screen.queryByRole('link', { name: 'How to play' });
-    if (HOW_TO_PLAY_ENABLED) expect(link?.getAttribute('href')).toBe('/seasonal-how-to-play');
-    else expect(link).toBeNull();
+    expect(screen.getByRole('link', { name: 'How to play' }).getAttribute('href')).toBe(
+      '/seasonal-how-to-play',
+    );
+  });
+
+  it('shows Teams only while the event is visible', () => {
+    boardAllowed = true;
+    at('/seasonal-signup').unmount();
+    boardAllowed = false;
+    at('/seasonal-signup');
+    expect(screen.queryByRole('link', { name: 'Teams' })).toBeNull();
+  });
+
+  it('links Teams to the teams page', () => {
+    boardAllowed = true;
+    at('/seasonal-signup');
+    expect(screen.getByRole('link', { name: 'Teams' }).getAttribute('href')).toBe(
+      '/seasonal-teams',
+    );
   });
 
   it('wraps the page in the container under the tabs', () => {

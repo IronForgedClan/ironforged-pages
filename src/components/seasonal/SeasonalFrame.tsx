@@ -1,4 +1,4 @@
-/** Shared frame with Board / Sign-ups folder tabs for the seasonal pages (Delve board, sign-up, how to play). */
+/** Shared frame with folder tabs for the seasonal pages (Delve board, teams, sign-up, how to play). */
 import { NavLink } from 'react-router-dom';
 import { useSiteAccess } from '@/hooks/useSiteAccess';
 import { HOW_TO_PLAY_ENABLED } from '@/lib/features';
@@ -7,13 +7,18 @@ const EDGE = 'rgba(255, 178, 92, 0.22)';
 const FILL = 'rgba(20, 16, 12, 0.72)';
 
 /**
- * One container for the seasonal pages with Board / Sign-ups as folder tabs on its top edge; the active tab
- * merges into the container. Board only shows while the event itself is visible to the viewer.
+ * One container for the seasonal pages with folder tabs on its top edge; the active tab merges into the
+ * container. Board and Teams only show while the event itself is visible to the viewer.
  */
 export function SeasonalFrame({ children }: { children: React.ReactNode }) {
   const { canAccessRoute } = useSiteAccess();
   const tabs = [
-    ...(canAccessRoute('site.seasonal-event') ? [{ to: '/seasonal-event', label: 'Board' }] : []),
+    ...(canAccessRoute('site.seasonal-event')
+      ? [
+          { to: '/seasonal-event', label: 'Board' },
+          { to: '/seasonal-teams', label: 'Teams' },
+        ]
+      : []),
     { to: '/seasonal-signup', label: 'Sign-ups' },
     ...(HOW_TO_PLAY_ENABLED ? [{ to: '/seasonal-how-to-play', label: 'How to play' }] : []),
   ];

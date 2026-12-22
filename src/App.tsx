@@ -52,6 +52,10 @@ const SeasonalSignupPage = lazyRoute(
   () => import('@/pages/seasonal/SeasonalSignupPage'),
   'default',
 );
+const SeasonalTeamsDashboardPage = lazyRoute(
+  () => import('@/pages/seasonal/SeasonalTeamsDashboardPage'),
+  'default',
+);
 const SeasonalHowToPlayPage = lazyRoute(
   () => import('@/pages/seasonal/SeasonalHowToPlayPage'),
   'default',
@@ -413,6 +417,14 @@ function AppRoutes() {
                 element={
                   <ProtectedRoute routeKey="site.seasonal-event" fallbackPath="/">
                     {eventType === 'delve' ? <DelveBoardPage /> : <SeasonalOffseasonPage />}
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/seasonal-teams"
+                element={
+                  <ProtectedRoute routeKey="site.seasonal-event" fallbackPath="/">
+                    <SeasonalTeamsDashboardPage />
                   </ProtectedRoute>
                 }
               />
