@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { StoneLink, StonePanel } from '@/components/if/Stone';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
+import { SIGNUPS_ENABLED } from '@/lib/features';
 import { DELVE_ALLOWED_PETS, DELVE_DENIED_PETS } from '@/data/seasonal/delvePets';
 import { localSeasonalIcon, wikiItemFilePath } from '@/lib/seasonalIcons';
 
@@ -290,16 +291,30 @@ export default function SeasonalHowToPlayPage() {
             </Tile>
 
             <Tile title="Sign up" className="lg:col-span-2">
-              <p>
-                Sign up while sign-ups are open. Be in the clan, prospect or above, before they
-                open.
-              </p>
-              <p>
-                Entry <span style={GOLD}>50,000 ingots</span>, taken when sign-ups close.
-              </p>
-              <StoneLink href="/seasonal-signup" className="mt-auto min-h-[44px] self-start px-4">
-                Go to sign-ups
-              </StoneLink>
+              {SIGNUPS_ENABLED ? (
+                <>
+                  <p>
+                    Sign up while sign-ups are open. Join the clan any time before they close, as a
+                    prospect or above.
+                  </p>
+                  <p>
+                    Entry <span style={GOLD}>50,000 ingots</span>, taken when sign-ups close.
+                  </p>
+                  <StoneLink
+                    href="/seasonal-signup"
+                    className="mt-auto min-h-[44px] self-start px-4"
+                  >
+                    Go to sign-ups
+                  </StoneLink>
+                </>
+              ) : (
+                <>
+                  <p>Sign-ups are closed. Staff are building teams from everyone who signed up.</p>
+                  <p style={MUTED}>
+                    Entry was <span style={GOLD}>50,000 ingots</span>, taken when sign-ups closed.
+                  </p>
+                </>
+              )}
             </Tile>
 
             <Tile title="Group up" className="lg:col-span-2">

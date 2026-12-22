@@ -1,9 +1,16 @@
 /** Tests for the Delve how-to-play page: the rules it states and the FAQ. */
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SeasonalHowToPlayPage from '@/pages/seasonal/SeasonalHowToPlayPage';
 
+let signupsOn = true;
+vi.mock('@/lib/features', async (orig) => ({
+  ...(await orig<typeof import('@/lib/features')>()),
+  get SIGNUPS_ENABLED() {
+    return signupsOn;
+  },
+}));
 vi.mock('@/components/seasonal/SeasonalFrame', () => ({
   SeasonalFrame: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -16,6 +23,23 @@ const show = () =>
   );
 
 describe('SeasonalHowToPlayPage', () => {
+  beforeEach(() => {
+    signupsOn = true;
+  });
+
+  it('while sign-ups are open, lets late joiners in and links to sign-ups', () => {
+    show();
+    expect(screen.getByText(/Join the clan any time before they close/)).toBeTruthy();
+    expect(screen.queryByText(/before they open/)).toBeNull();
+  });
+
+  it('once sign-ups are closed, says so and drops the sign-up link', () => {
+    signupsOn = false;
+    show();
+    expect(screen.getByText(/Sign-ups are closed/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Go to sign-ups' })).toBeNull();
+  });
+
   it('walks through sign-ups, groups, the board, claims and pets', () => {
     show();
     for (const h of [
