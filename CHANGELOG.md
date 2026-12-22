@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.20.0
+
+- Seasonal: How to play is back, as a tab next to Teams and Sign-ups
+
 ## Website v2.19.1
 
 - Seasonal: new Teams tab shows your team up front, with every other team beside it
