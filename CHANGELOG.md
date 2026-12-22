@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.20.1
+
+- Seasonal: How to play now says sign-ups are closed instead of linking to them
+
 ## Website v2.20.0
 
 - Seasonal: How to play is back, as a tab next to Teams and Sign-ups
