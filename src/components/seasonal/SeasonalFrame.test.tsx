@@ -49,7 +49,7 @@ describe('SeasonalFrame', () => {
     );
   });
 
-  it('shows How to play on staging hosts (tests run on localhost)', () => {
+  it('links How to play', () => {
     boardAllowed = true;
     at('/seasonal-signup');
     expect(screen.getByRole('link', { name: 'How to play' }).getAttribute('href')).toBe(
