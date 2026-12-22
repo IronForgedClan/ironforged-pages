@@ -44,7 +44,6 @@ export const DELVE_ALLOWED_PETS: DelvePet[] = [
   {
     name: 'Nid',
     source: 'Araxxor',
-    note: 'Counts on the destroy route',
   },
   {
     name: 'Quetzin',
@@ -85,7 +84,6 @@ export const DELVE_ALLOWED_PETS: DelvePet[] = [
   {
     name: 'Bran',
     source: 'Royal Titans',
-    note: 'Counts on the sacrifice route',
   },
   {
     name: 'Hellpuppy',
@@ -116,7 +114,6 @@ export const DELVE_ALLOWED_PETS: DelvePet[] = [
   {
     name: 'Scurry',
     source: 'Scurrius',
-    note: 'MVP only',
   },
   {
     name: 'Baby mole',
