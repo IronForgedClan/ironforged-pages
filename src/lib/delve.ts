@@ -126,8 +126,13 @@ export interface DelveTeam {
   members: string[];
 }
 
-export const fetchDelveTeams = (): Promise<DelveTeam[]> =>
-  request<{ teams: DelveTeam[] }>(`${BASE}/teams`).then((b) => b.teams);
+/** Every team, plus the viewer's own slot (null when they aren't on one). */
+export interface DelveTeams {
+  teams: DelveTeam[];
+  your_slot: number | null;
+}
+
+export const fetchDelveTeams = (): Promise<DelveTeams> => request<DelveTeams>(`${BASE}/teams`);
 
 /** `usePet` sends the claim as the row's pet, which completes the tile on approval. */
 export function submitDelveClaim(

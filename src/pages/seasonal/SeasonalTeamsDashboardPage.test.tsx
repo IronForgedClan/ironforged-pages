@@ -1,13 +1,23 @@
-/** Tests for the public seasonal teams page: every published team with its members, and the empty state. */
+/** Tests for the seasonal Teams page: your own team leads, the rest sit beside it, and the empty state. */
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/seasonal/SeasonalFrame', () => ({
   SeasonalFrame: ({ children }: { children: React.ReactNode }) => children,
 }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { rsn: 'lynx_titan' } }),
+}));
 
-function roster(teams: unknown[]) {
-  const fetch = vi.fn(async (_url: RequestInfo | URL) => new Response(JSON.stringify({ teams })));
+const TEAMS = [
+  { slot: 1, name: 'Ember', color: '#ff0000', members: ['Zezima', 'B0aty'] },
+  { slot: 2, name: null, color: null, members: ['Lynx Titan', 'Woox', 'Framed'] },
+];
+
+function roster(yourSlot: number | null, teams: unknown[] = TEAMS) {
+  const fetch = vi.fn(
+    async (_url: RequestInfo | URL) => new Response(JSON.stringify({ teams, your_slot: yourSlot })),
+  );
   vi.stubGlobal('fetch', fetch);
   return fetch;
 }
@@ -22,24 +32,34 @@ async function show() {
 }
 
 describe('SeasonalTeamsDashboardPage', () => {
-  it('lists every team with its members, naming unnamed teams by slot', async () => {
-    const fetch = roster([
-      { slot: 1, name: 'Ember', color: '#ff0000', members: ['Zezima', 'Lynx Titan'] },
-      { slot: 2, name: null, color: null, members: ['B0aty'] },
-    ]);
+  it('leads with your team, marks you, and lists the others beside it', async () => {
+    const fetch = roster(2);
     await show();
-    const ember = await screen.findByRole('region', { name: 'Ember' });
-    expect(within(ember).getByText('Zezima')).toBeTruthy();
-    expect(within(ember).getByText('2 players')).toBeTruthy();
-    const second = screen.getByRole('region', { name: 'Team 2' });
-    expect(within(second).getByText('B0aty')).toBeTruthy();
-    expect(within(second).getByText('1 player')).toBeTruthy();
+    const mine = await screen.findByRole('region', { name: 'Your team' });
+    expect(within(mine).getByRole('heading', { name: 'Team 2' })).toBeTruthy();
+    expect(within(mine).getByText('3 players')).toBeTruthy();
+    // RSNs match loosely, as in game: case, spaces and underscores don't matter.
+    expect(within(mine).getByText('Lynx Titan').closest('li')?.textContent).toContain('You');
+    const others = screen.getByRole('region', { name: 'Other teams' });
+    expect(within(others).getByRole('heading', { name: 'Ember' })).toBeTruthy();
+    expect(within(others).getByText('Zezima · B0aty')).toBeTruthy();
+    expect(within(others).queryByText(/Woox/)).toBeNull();
     // The members route, not the plugin roster, which needs the event key.
     expect(String(fetch.mock.calls[0][0])).toContain('/clan/seasonal-event/delve/teams');
   });
 
+  it('shows every team when you are not on one', async () => {
+    roster(null);
+    await show();
+    expect(await screen.findByText(/You’re not on a team/)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Your team' })).toBeNull();
+    const all = screen.getByRole('region', { name: 'Teams' });
+    expect(within(all).getByRole('heading', { name: 'Ember' })).toBeTruthy();
+    expect(within(all).getByRole('heading', { name: 'Team 2' })).toBeTruthy();
+  });
+
   it('says when no teams are published yet', async () => {
-    roster([]);
+    roster(null, []);
     await show();
     expect(await screen.findByText(/haven’t been announced/)).toBeTruthy();
   });
