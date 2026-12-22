@@ -6,6 +6,7 @@ import { type BackgroundState } from '@/components/ProfileLink';
 import { useAuth, type AccessViewRank, type AccessViewTeam } from '@/contexts/AuthContext';
 import { useSiteAccess } from '@/hooks/useSiteAccess';
 import type { SiteAccessKey } from '@/lib/siteAccessPolicy';
+import { SIGNUPS_ENABLED } from '@/lib/features';
 import { readCachedSeasonalSignups, seasonalNavTarget } from '@/lib/seasonalVisibilityScope';
 import { ChooseOptionMenu, StoneButton, StoneLink, StonePanel, type MenuItem } from './Stone';
 
@@ -72,8 +73,8 @@ export function ThemedNavbar() {
 
   const seasonalTo = seasonalNavTarget({
     board: canAccessRoute('site.seasonal-event'),
-    signups: readCachedSeasonalSignups(),
-    seasonalStaff: canAccessRoute('staff.seasonal.config'),
+    signups: SIGNUPS_ENABLED && readCachedSeasonalSignups(),
+    seasonalStaff: SIGNUPS_ENABLED && canAccessRoute('staff.seasonal.config'),
   });
   const entries: NavEntry[] = [
     { to: '/', label: 'Home', icon: `${MAP}/House_portal_icon.png`, accessKey: 'site.home' },

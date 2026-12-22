@@ -1,10 +1,17 @@
 /** Tests SeasonalFrame's Board / Teams / Sign-ups / How to play tabs and when each shows. */
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
 
 let boardAllowed = true;
+let signupsOn = true;
+vi.mock('@/lib/features', async (orig) => ({
+  ...(await orig<typeof import('@/lib/features')>()),
+  get SIGNUPS_ENABLED() {
+    return signupsOn;
+  },
+}));
 vi.mock('@/hooks/useSiteAccess', () => ({
   useSiteAccess: () => ({ canAccessRoute: () => boardAllowed }),
 }));
@@ -19,6 +26,18 @@ const at = (path: string) =>
   );
 
 describe('SeasonalFrame', () => {
+  beforeEach(() => {
+    signupsOn = true;
+  });
+
+  it('greys out Sign-ups, not a link, while sign-ups are switched off', () => {
+    signupsOn = false;
+    boardAllowed = true;
+    at('/seasonal-event');
+    expect(screen.queryByRole('link', { name: 'Sign-ups' })).toBeNull();
+    expect(screen.getByText('Sign-ups').getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('links the board and sign-ups, marking the current page', () => {
     boardAllowed = true;
     at('/seasonal-signup');

@@ -8,6 +8,7 @@ import { StoneLink } from '@/components/if/Stone';
 import { useSiteAccess } from '@/hooks/useSiteAccess';
 import { fetchSignupMe, type SignupMe } from '@/lib/seasonalSignups';
 import { fetchDelveBoard, type DelveBoard } from '@/lib/delve';
+import { SIGNUPS_ENABLED } from '@/lib/features';
 import { deepestReached, rockShade } from '@/pages/seasonal/delveBoardView';
 import { DelveMokiCanvas } from '@/pages/seasonal/DelveMokiCanvas';
 
@@ -131,7 +132,9 @@ export function SeasonalTile() {
   // The board is asked for when the overview is (or opens as) the view, and only when the event is visible to
   // this viewer. Sign-ups can still be open while the event is live, so the board's own state decides.
   const wantBoard =
-    boardAllowed && !!me?.event && (tab === 'overview' || (tab === null && me.window === 'closed'));
+    boardAllowed &&
+    !!me?.event &&
+    (!SIGNUPS_ENABLED || tab === 'overview' || (tab === null && me.window === 'closed'));
   useEffect(() => {
     if (!wantBoard || board) return;
     let live = true;
@@ -154,8 +157,10 @@ export function SeasonalTile() {
   const confirmed = status.group
     ? status.group.members.filter((m) => m.state === 'leader' || m.state === 'accepted').length
     : 1;
-  // Opens on Sign-ups until they close, then on the overview.
-  const view: View = tab ?? (me.window === 'closed' ? 'overview' : 'signups');
+  // Opens on Sign-ups until they close (or are switched off), then on the overview.
+  const view: View = SIGNUPS_ENABLED
+    ? (tab ?? (me.window === 'closed' ? 'overview' : 'signups'))
+    : 'overview';
   const left = me.window === 'open' ? timeLeft(event.signups_close_at) : null;
   const invites = status.invites.length;
 
@@ -301,8 +306,9 @@ export function SeasonalTile() {
       type="button"
       role="tab"
       aria-selected={view === id}
+      disabled={id === 'signups' && !SIGNUPS_ENABLED}
       onClick={() => setTab(id)}
-      className="min-h-[36px] flex-1 border-2 border-black px-2 text-sm"
+      className="min-h-[36px] flex-1 border-2 border-black px-2 text-sm disabled:cursor-not-allowed disabled:opacity-45"
       style={{
         fontFamily: 'var(--if-font-ui)',
         background: view === id ? 'var(--if-stone-hi)' : 'var(--if-void)',

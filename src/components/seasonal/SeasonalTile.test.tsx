@@ -7,6 +7,13 @@ import { fetchSignupMe } from '@/lib/seasonalSignups';
 import { DelveApiError, fetchDelveBoard } from '@/lib/delve';
 
 let boardAllowed = true;
+let signupsOn = true;
+vi.mock('@/lib/features', async (orig) => ({
+  ...(await orig<typeof import('@/lib/features')>()),
+  get SIGNUPS_ENABLED() {
+    return signupsOn;
+  },
+}));
 vi.mock('@/hooks/useSiteAccess', () => ({
   useSiteAccess: () => ({ canAccessRoute: () => boardAllowed }),
 }));
@@ -51,6 +58,21 @@ describe('SeasonalTile', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     boardAllowed = true;
+    signupsOn = true;
+  });
+
+  it('with sign-ups switched off: Sign-ups is greyed out and it opens on the overview', async () => {
+    signupsOn = false;
+    vi.mocked(fetchSignupMe).mockResolvedValue(me('open'));
+    vi.mocked(fetchDelveBoard).mockResolvedValue({
+      state: 'not_started',
+      starts_at: event.starts_at,
+    } as never);
+    show();
+    expect(await screen.findByText(/^Event starts /)).toBeTruthy();
+    const tab = screen.getByRole('tab', { name: 'Sign-ups' });
+    expect((tab as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('link', { name: /sign-ups/i })).toBeNull();
   });
 
   it('asks signed-out visitors to sign in', async () => {
