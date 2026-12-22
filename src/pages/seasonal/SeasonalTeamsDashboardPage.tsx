@@ -1,30 +1,16 @@
 /**
- * Every published seasonal team and its players, read from the same public roster the RuneLite plugin
- * syncs (GET /plugins/seasonal/teams), so the page and the game always agree.
+ * Every published seasonal team and its players (GET /clan/seasonal-event/delve/teams, the same roster the
+ * RuneLite plugin syncs). Names only: no team's progress is shown here.
  * Route /seasonal-teams, shown while the event is visible (site.seasonal-event).
  */
 import { StonePanel } from '@/components/if/Stone';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
-import { API_URLS } from '@/lib/api-config';
+import { fetchDelveTeams, type DelveTeam } from '@/lib/delve';
 import { useCached } from '@/lib/panelCache';
-
-interface Team {
-  slot: number;
-  name: string | null;
-  color: string | null;
-  members: string[];
-}
 
 const MUTED = { color: 'var(--if-text-muted)' } as const;
 
-async function fetchTeams(): Promise<Team[]> {
-  const res = await fetch(`${API_URLS.API}/plugins/seasonal/teams`);
-  if (!res.ok) throw new Error(`teams ${res.status}`);
-  const body = (await res.json()) as { teams?: Team[] };
-  return body.teams ?? [];
-}
-
-function TeamCard({ team }: { team: Team }) {
+function TeamCard({ team }: { team: DelveTeam }) {
   const name = team.name ?? `Team ${team.slot}`;
   const count = team.members.length;
   return (
@@ -50,7 +36,7 @@ function TeamCard({ team }: { team: Team }) {
 }
 
 export default function SeasonalTeamsDashboardPage() {
-  const { value: teams, error } = useCached('seasonal-teams', fetchTeams);
+  const { value: teams, error } = useCached('seasonal-teams', fetchDelveTeams);
   return (
     <SeasonalFrame>
       <div className="flex flex-col gap-4">

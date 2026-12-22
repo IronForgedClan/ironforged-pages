@@ -7,10 +7,9 @@ vi.mock('@/components/seasonal/SeasonalFrame', () => ({
 }));
 
 function roster(teams: unknown[]) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => new Response(JSON.stringify({ ok: true, event_id: 'secret', teams }))),
-  );
+  const fetch = vi.fn(async (_url: RequestInfo | URL) => new Response(JSON.stringify({ teams })));
+  vi.stubGlobal('fetch', fetch);
+  return fetch;
 }
 
 // The page's fetch cache lives at module level, so each test loads a fresh copy.
@@ -24,9 +23,9 @@ async function show() {
 
 describe('SeasonalTeamsDashboardPage', () => {
   it('lists every team with its members, naming unnamed teams by slot', async () => {
-    roster([
-      { slot: 1, key: 'a', name: 'Ember', color: '#ff0000', members: ['Zezima', 'Lynx Titan'] },
-      { slot: 2, key: null, name: null, color: null, members: ['B0aty'] },
+    const fetch = roster([
+      { slot: 1, name: 'Ember', color: '#ff0000', members: ['Zezima', 'Lynx Titan'] },
+      { slot: 2, name: null, color: null, members: ['B0aty'] },
     ]);
     await show();
     const ember = await screen.findByRole('region', { name: 'Ember' });
@@ -35,7 +34,8 @@ describe('SeasonalTeamsDashboardPage', () => {
     const second = screen.getByRole('region', { name: 'Team 2' });
     expect(within(second).getByText('B0aty')).toBeTruthy();
     expect(within(second).getByText('1 player')).toBeTruthy();
-    expect(screen.queryByText('secret')).toBeNull();
+    // The members route, not the plugin roster, which needs the event key.
+    expect(String(fetch.mock.calls[0][0])).toContain('/clan/seasonal-event/delve/teams');
   });
 
   it('says when no teams are published yet', async () => {

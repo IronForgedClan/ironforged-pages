@@ -118,6 +118,17 @@ export const jsonInit = (method: string, body?: unknown): RequestInit => ({
 
 export const fetchDelveBoard = (): Promise<DelveBoard> => request(`${BASE}/board`);
 
+/** One published team: who is on it, never how far it has got. */
+export interface DelveTeam {
+  slot: number;
+  name: string | null;
+  color: string | null;
+  members: string[];
+}
+
+export const fetchDelveTeams = (): Promise<DelveTeam[]> =>
+  request<{ teams: DelveTeam[] }>(`${BASE}/teams`).then((b) => b.teams);
+
 /** `usePet` sends the claim as the row's pet, which completes the tile on approval. */
 export function submitDelveClaim(
   taskId: string,

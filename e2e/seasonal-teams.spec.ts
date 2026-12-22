@@ -8,7 +8,6 @@ import { expect, test, type Page } from '@playwright/test';
 const SHOTS_DIR = process.env.SHOTS_DIR;
 const teams = Array.from({ length: 8 }, (_, i) => ({
   slot: i + 1,
-  key: null,
   name: i === 0 ? 'The Exceptionally Long Team Name Of Forge' : i % 3 ? `Team ${i + 1}` : null,
   color: ['#e24f12', '#3fa34d', '#3a7bd5', null][i % 4],
   members: Array.from({ length: 5 }, (_, j) => (j === 0 ? 'Averyveryverylong' : `Player ${i}${j}`)),
@@ -28,9 +27,7 @@ async function mockApi(page: Page) {
       },
     }),
   );
-  await page.route('**/plugins/seasonal/teams', (r) =>
-    r.fulfill({ json: { ok: true, event_id: 'e1', teams } }),
-  );
+  await page.route('**/clan/seasonal-event/delve/teams', (r) => r.fulfill({ json: { teams } }));
 }
 
 const noSideScroll = (page: Page) =>
