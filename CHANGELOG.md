@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.20.2
+
+- Seasonal: pet list no longer limits Scurry to MVP, or Nid and Bran to one route; they count either way
+
 ## Website v2.20.1
 
 - Seasonal: How to play now says sign-ups are closed instead of linking to them
