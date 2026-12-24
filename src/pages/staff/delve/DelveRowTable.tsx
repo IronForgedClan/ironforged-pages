@@ -3,11 +3,11 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { staffSurface } from '@/components/staff/staffTheme';
-import type { DelveTask } from '@/lib/delve';
+import { allowsAutoApprove, type DelveTask } from '@/lib/delve';
 import { DelveItemPicker } from './DelveItemPicker';
 
 const LOCKED = 'Locked: the event has started';
-type Field = 'title' | 'required_count' | 'proof_hint' | 'description' | 'item_id';
+type Field = 'title' | 'required_count' | 'proof_hint' | 'description' | 'item_id' | 'auto_approve';
 
 /** Click to edit; Enter or blur saves, Escape restores. Saving an unchanged value sends nothing. */
 function Cell({
@@ -170,6 +170,9 @@ export function DelveRowTable({
               <th className="px-2 font-normal">Needs</th>
               <th className="px-2 font-normal">Proof hint</th>
               <th className="px-2 font-normal">Description</th>
+              <th className="px-2 font-normal" title="Claude may approve claims for this tile">
+                Auto
+              </th>
               <th className="px-2 font-normal" aria-label="Actions" />
             </tr>
           </thead>
@@ -239,6 +242,19 @@ export function DelveRowTable({
                     label={`description of ${t.title}`}
                     onCommit={(v) => onSave(t, 'description', v)}
                   />
+                </td>
+                <td className="px-1 text-center">
+                  {/* Not locked by the start: staff switch off tiles Claude can't judge mid-event. */}
+                  <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                    <input
+                      type="checkbox"
+                      aria-label={`Auto-approve ${t.title}`}
+                      className="h-4 w-4 accent-[#e8a060]"
+                      checked={allowsAutoApprove(t)}
+                      disabled={busy}
+                      onChange={(e) => onSave(t, 'auto_approve', e.target.checked ? '1' : '0')}
+                    />
+                  </label>
                 </td>
                 <td className="whitespace-nowrap px-1">
                   <StaffButton

@@ -40,6 +40,7 @@ export function StaffSeasonalIntegrationPage() {
   const [dropLogWebhookUrl, setDropLogWebhookUrl] = useState('');
   const [seasonalEventPassphrase, setSeasonalEventPassphrase] = useState('');
   const [seasonalEventId, setSeasonalEventId] = useState('if_event_list_rl_v1');
+  const [autoApprove, setAutoApprove] = useState(false);
 
   const loadRelay = useCallback(async () => {
     setRelayLoading(true);
@@ -54,6 +55,7 @@ export function StaffSeasonalIntegrationPage() {
       setDropApiUrl(String(data?.api_url || ''));
       setDropLogWebhookUrl(String(data?.log_webhook_url || ''));
       setSeasonalEventPassphrase(String(data?.seasonal_event_passphrase || data?.passphrase || ''));
+      setAutoApprove(data?.auto_approve === true);
       setSeasonalEventId(
         String(data?.seasonal_event_id || data?.plugin_keyword || 'if_event_list_rl_v1'),
       );
@@ -99,6 +101,7 @@ export function StaffSeasonalIntegrationPage() {
           log_webhook_url: dropLogWebhookUrl.trim(),
           seasonal_event_id: seasonalEventId.trim(),
           seasonal_event_passphrase: seasonalEventPassphrase.trim(),
+          auto_approve: autoApprove,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -208,6 +211,19 @@ export function StaffSeasonalIntegrationPage() {
                 Enter the same phrase in Event List. The plugin shows it on the overlay and uses it
                 to authenticate submits. Leave blank to require a Discord login instead. Not
                 published on the public catalog GET.
+              </span>
+            </label>
+            <label className="flex min-h-11 cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 shrink-0 accent-[#e8a060]"
+                checked={autoApprove}
+                onChange={(event) => setAutoApprove(event.target.checked)}
+              />
+              <span className={staffSurface.prose}>
+                Let Claude approve Delve claims by itself when the screenshot shows the tile’s drop
+                and this passphrase. Anything it can’t confirm, and pet claims, wait for staff.
+                Tiles can be switched off one by one under Board.
               </span>
             </label>
             <StaffButton

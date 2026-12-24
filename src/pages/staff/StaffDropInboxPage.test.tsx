@@ -26,8 +26,8 @@ describe('StaffDropInboxPage suggestion filter', () => {
     await waitFor(() => expect(urls().length).toBeGreaterThan(0));
     expect(urls().every((u) => !u.includes('ai='))).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Likely invalid' }));
-    await waitFor(() => expect(urls().some((u) => u.includes('ai=likely_invalid'))).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Couldn’t verify' }));
+    await waitFor(() => expect(urls().some((u) => u.includes('ai=unverified'))).toBe(true));
 
     fireEvent.click(screen.getByRole('button', { name: 'Check failed' }));
     await waitFor(() => expect(urls().some((u) => u.includes('ai=error'))).toBe(true));

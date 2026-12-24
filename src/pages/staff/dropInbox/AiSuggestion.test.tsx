@@ -24,8 +24,8 @@ afterEach(() => {
 describe('AiSuggestion', () => {
   it.each([
     ['likely_valid', 'Likely valid'],
-    ['likely_invalid', 'Likely invalid'],
-    ['unsure', 'Unsure'],
+    ['likely_invalid', 'Couldn’t verify'],
+    ['unsure', 'Couldn’t verify'],
   ] as const)('shows the %s pill with reason and what was read', (verdict, label) => {
     render(
       <AiSuggestion
@@ -37,6 +37,16 @@ describe('AiSuggestion', () => {
     expect(screen.getByText(label)).toBeTruthy();
     expect(screen.getByText('Chat shows the drop.')).toBeTruthy();
     expect(screen.getByText('Read: A chest')).toBeTruthy();
+  });
+
+  it('shows Approved by Claude on a claim it approved itself', () => {
+    render(
+      <AiSuggestion
+        row={row({ ai_verdict: 'likely_valid', reviewed_by: 'Claude (auto)' })}
+        onUpdated={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Approved by Claude')).toBeTruthy();
   });
 
   it('shows Check failed with the error in the tooltip', () => {

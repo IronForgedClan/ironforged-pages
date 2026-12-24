@@ -19,7 +19,13 @@ export interface DelveTask {
   required_count: number;
   /** OSRS item whose icon the tile shows, or null. */
   item_id?: number | null;
+  /** Claude may approve this tile's claims by itself (when the event switch is on). The API sends 1/0. */
+  auto_approve?: boolean | 0 | 1;
 }
+
+/** Whether a task allows auto-approval; absent means on, as on the API. */
+export const allowsAutoApprove = (t: Pick<DelveTask, 'auto_approve'>): boolean =>
+  t.auto_approve == null || Boolean(t.auto_approve);
 
 /** Task as shown on a tile; absent on locked tiles in the member view. */
 export interface DelveTileTask {
@@ -88,6 +94,7 @@ interface DelveTaskInput {
   proof_hint?: string | null;
   required_count?: number;
   item_id?: number | null;
+  auto_approve?: boolean;
 }
 
 /** Thrown for any non-2xx response; `message` is the API's `error` string. */

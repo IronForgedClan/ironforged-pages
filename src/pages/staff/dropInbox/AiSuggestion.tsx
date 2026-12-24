@@ -1,6 +1,7 @@
 /**
- * Claude's suggestion for one drop inbox submission: a verdict pill, the reason, what it read,
- * and (super-admins only) a re-check button. Suggest only; Approve/Reject live in DropReview.
+ * Claude's check of one drop inbox submission: a pill, the reason, what it read, and (super-admins only) a
+ * re-check button. Anything short of likely valid reads "Couldn't verify" and waits for staff; a Delve claim
+ * Claude approved itself (reviewed by `Claude (auto)`) says so. Approve/Reject live in DropReview.
  */
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
@@ -11,19 +12,22 @@ import { jsonAuthHeaders } from '@/lib/apiClient';
 import type { DropInboxRow } from './DropReview';
 
 /** Colour is spent on the verdict only; failure and unchecked stay neutral. */
+const VALID = 'text-[#3dba7a] border-[#3dba7a]';
+const UNVERIFIED = { label: 'Couldn’t verify', tone: 'text-[#e8a060] border-[#e8a060]' };
 const PILLS = {
-  likely_valid: { label: 'Likely valid', tone: 'text-[#3dba7a] border-[#3dba7a]' },
-  likely_invalid: { label: 'Likely invalid', tone: 'text-[#f07178] border-[#f07178]' },
-  unsure: { label: 'Unsure', tone: 'text-[#e8a060] border-[#e8a060]' },
+  likely_valid: { label: 'Likely valid', tone: VALID },
+  likely_invalid: UNVERIFIED,
+  unsure: UNVERIFIED,
 } as const;
+/** reviewed_by the API writes when Claude approves a Delve claim by itself. */
+const AUTO_REVIEWER = 'Claude (auto)';
 const NEUTRAL = 'text-[#b9a89a] border-[#5c4037]';
 
 /** Filter chips for the list; `value` is the `ai` query param ('' = no filter). */
 export const AI_FILTERS = [
   { value: '', label: 'Any suggestion' },
   { value: 'likely_valid', label: 'Likely valid' },
-  { value: 'likely_invalid', label: 'Likely invalid' },
-  { value: 'unsure', label: 'Unsure' },
+  { value: 'unverified', label: 'Couldn’t verify' },
   { value: 'error', label: 'Check failed' },
 ] as const;
 
@@ -43,11 +47,14 @@ export function AiSuggestion({
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const pill = row.ai_verdict
-    ? PILLS[row.ai_verdict]
-    : row.ai_error
-      ? { label: 'Check failed', tone: NEUTRAL }
-      : { label: 'Not checked', tone: `${NEUTRAL} opacity-70` };
+  const pill =
+    row.reviewed_by === AUTO_REVIEWER
+      ? { label: 'Approved by Claude', tone: VALID }
+      : row.ai_verdict
+        ? PILLS[row.ai_verdict]
+        : row.ai_error
+          ? { label: 'Check failed', tone: NEUTRAL }
+          : { label: 'Not checked', tone: `${NEUTRAL} opacity-70` };
 
   const recheck = async () => {
     setChecking(true);

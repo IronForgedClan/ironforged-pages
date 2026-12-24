@@ -83,7 +83,7 @@ for (const [label, viewport] of [
     await page.setViewportSize(viewport);
     await mockApi(page);
     await page.goto('/staff/seasonal/drop-inbox');
-    await expect(page.getByText('Likely invalid').first()).toBeVisible();
+    await expect(page.getByText('Couldn’t verify').first()).toBeVisible();
     await expect(page.getByText('Check failed').first()).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

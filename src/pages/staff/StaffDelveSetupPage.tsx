@@ -18,6 +18,7 @@ import {
   resetDelveEvent,
   saveDelveTask,
   setDelveRowShuffle,
+  allowsAutoApprove,
 } from '@/lib/delve';
 import { DelveRowLadder } from './delve/DelveRowLadder';
 import { DelveRowTable } from './delve/DelveRowTable';
@@ -85,7 +86,7 @@ export default function StaffDelveSetupPage() {
 
   async function saveField(
     task: DelveTask,
-    field: 'title' | 'required_count' | 'proof_hint' | 'description' | 'item_id',
+    field: 'title' | 'required_count' | 'proof_hint' | 'description' | 'item_id' | 'auto_approve',
     value: string,
   ) {
     const fail = (text: string) => setErrors((m) => ({ ...m, [task.id]: text }));
@@ -94,13 +95,15 @@ export default function StaffDelveSetupPage() {
     if (!Number.isInteger(need) || need < 1 || need > 50)
       return fail('Needs must be a whole number from 1 to 50.');
     const parsed =
-      field === 'required_count'
-        ? need
-        : field === 'item_id'
-          ? value
-            ? Number(value)
-            : null
-          : value || null;
+      field === 'auto_approve'
+        ? value === '1'
+        : field === 'required_count'
+          ? need
+          : field === 'item_id'
+            ? value
+              ? Number(value)
+              : null
+            : value || null;
     const next = { ...task, [field]: parsed };
     // Show the change at once, so a second edit on this task builds on it instead of the old values.
     setTasks((ts) => ts.map((t) => (t.id === task.id ? next : t)));
@@ -113,6 +116,7 @@ export default function StaffDelveSetupPage() {
         proof_hint: next.proof_hint,
         required_count: next.required_count,
         item_id: next.item_id ?? null,
+        auto_approve: allowsAutoApprove(next),
       });
       setErrors((m) => {
         const rest = { ...m };

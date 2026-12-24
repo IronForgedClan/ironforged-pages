@@ -24,6 +24,7 @@ function seed(counts: number[]) {
       proof_hint: null,
       required_count: 1,
       position: k,
+      auto_approve: k === 1 ? 0 : 1,
     })),
   );
 }
@@ -145,6 +146,23 @@ describe('StaffDelveSetupPage', () => {
     fireEvent.keyDown(other, { key: 'Escape' });
     expect(screen.getByLabelText('Edit title of Task 1.1')).toHaveTextContent('Task 1.1');
     expect(sent('/tasks/t1-1', 'PUT')).toBeUndefined();
+  });
+
+  it('the Auto-approve box turns a tile off, even once the event has started', async () => {
+    startsAt = new Date(Date.now() - H).toISOString();
+    renderPage();
+    const box = await screen.findByLabelText('Auto-approve Task 1.0');
+    expect((box as HTMLInputElement).checked).toBe(true);
+    // The API sends 0 for a tile that's switched off.
+    expect((screen.getByLabelText('Auto-approve Task 1.1') as HTMLInputElement).checked).toBe(
+      false,
+    );
+    fireEvent.click(box);
+    await waitFor(() => {
+      const put = sent('/tasks/t1-0', 'PUT');
+      expect(put).toBeTruthy();
+      expect(JSON.parse(String(put!.init!.body))).toMatchObject({ auto_approve: false });
+    });
   });
 
   it('order buttons are off while shuffling; with shuffle off, Down sends the swapped order', async () => {
