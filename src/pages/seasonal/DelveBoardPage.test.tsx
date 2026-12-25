@@ -248,9 +248,14 @@ describe('DelveBoardPage', () => {
     expect(panel.textContent).toContain('Lynx Titan');
     expect(panel.textContent).toContain('Waiting review');
     expect(panel.textContent).not.toContain('Alpha');
-    expect(
-      screen.getByRole('link', { name: 'Screenshot for Pending task' }).getAttribute('href'),
-    ).toBe('https://api.example/media/seasonal-drops/a.png');
+    fireEvent.click(screen.getByRole('button', { name: 'Screenshot for Pending task' }));
+    const viewer = screen.getByRole('dialog', { name: 'Screenshot from Lynx Titan' });
+    expect(viewer.querySelector('img')?.getAttribute('src')).toBe(
+      'https://api.example/media/seasonal-drops/a.png',
+    );
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Screenshot from Lynx Titan' })).toBeNull();
+    expect(screen.getByRole('dialog')).toBe(panel);
     expect(screen.queryByLabelText('Screenshot')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull();
 

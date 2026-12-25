@@ -1,7 +1,11 @@
 /**
  * One tile's pending and approved claims, newest first, shown in its task panel so teammates can see what's
- * been sent and by whom. Rejected claims aren't listed (the tile just reopens). Used by DelveClaimDialog.
+ * been sent and by whom. A thumbnail opens the full screenshot over the page. Rejected claims aren't listed
+ * (the tile just reopens). Used by DelveClaimDialog.
  */
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 import type { DelveSubmission } from '@/lib/delve';
 
 const STATUS = {
@@ -17,7 +21,52 @@ const when = (iso: string) =>
     minute: '2-digit',
   });
 
+/** Full-size screenshot over the page; a click anywhere or Escape closes it (not the tile panel under it). */
+function ScreenshotViewer({ sub, onClose }: { sub: DelveSubmission; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // Capture phase, then stop: the tile panel's own Escape listener must not also fire.
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Screenshot from ${sub.rsn}`}
+      className="if-theme fixed inset-0 z-[60] flex cursor-zoom-out flex-col items-center justify-center gap-3 p-4"
+      style={{ background: 'rgba(0, 0, 0, 0.88)' }}
+      onClick={onClose}
+    >
+      <button
+        type="button"
+        aria-label="Close screenshot"
+        className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center border-2 border-black"
+        style={{ background: 'var(--if-void)', color: 'var(--if-osrs-orange)' }}
+        onClick={onClose}
+      >
+        <X className="h-5 w-5" />
+      </button>
+      <img
+        src={sub.image_url ?? ''}
+        alt=""
+        className="max-h-[calc(100dvh-6rem)] max-w-full border-2 border-black object-contain"
+      />
+      <p className="text-sm" style={{ color: 'var(--if-text-muted)' }}>
+        {`${sub.rsn} · ${when(sub.submitted_at)}`}
+      </p>
+    </div>,
+    document.body,
+  );
+}
+
 export function DelveSubmissions({ submissions }: { submissions: DelveSubmission[] }) {
+  const [viewing, setViewing] = useState<DelveSubmission | null>(null);
   return (
     <section aria-label="Submissions for this tile" className="flex flex-col gap-2">
       <h3
@@ -39,12 +88,11 @@ export function DelveSubmissions({ submissions }: { submissions: DelveSubmission
                 style={{ background: 'var(--if-void)' }}
               >
                 {s.image_url ? (
-                  <a
-                    href={s.image_url}
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
                     aria-label={`Screenshot for ${s.title ?? 'this tile'}`}
-                    className="shrink-0"
+                    className="shrink-0 cursor-zoom-in"
+                    onClick={() => setViewing(s)}
                   >
                     <img
                       src={s.image_url}
@@ -52,7 +100,7 @@ export function DelveSubmissions({ submissions }: { submissions: DelveSubmission
                       loading="lazy"
                       className="h-14 w-14 border border-black object-cover"
                     />
-                  </a>
+                  </button>
                 ) : null}
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <p className="break-words" style={{ fontFamily: 'var(--if-font-ui)' }}>
@@ -75,6 +123,7 @@ export function DelveSubmissions({ submissions }: { submissions: DelveSubmission
           })}
         </ul>
       )}
+      {viewing ? <ScreenshotViewer sub={viewing} onClose={() => setViewing(null)} /> : null}
     </section>
   );
 }

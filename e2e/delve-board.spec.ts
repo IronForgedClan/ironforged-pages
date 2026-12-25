@@ -1,6 +1,7 @@
 /**
  * Delve board at phone and desktop width with the API mocked: a waiting tile's panel listing its submissions,
- * an open tile's claim panel (paste hint, teammate picker), and on desktop the hover summary card. Asserts no sideways page scroll. Screenshots go to SHOTS_DIR when set.
+ * the in-page screenshot viewer, an open tile's claim panel (paste hint, teammate picker), and on desktop the
+ * hover summary card. Asserts no sideways page scroll. Screenshots go to SHOTS_DIR when set.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -41,7 +42,10 @@ const submissions = Array.from({ length: 4 }, (_, i) => ({
   status: i === 3 ? 'pending' : 'approved',
   pet: i === 1,
   submitted_at: '2026-12-24T10:00:00Z',
-  image_url: null,
+  image_url:
+    i === 0
+      ? `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="765" height="503"><rect width="765" height="503" fill="#4a3b2a"/></svg>')}`
+      : null,
 }));
 
 async function mockApi(page: Page) {
@@ -107,6 +111,14 @@ for (const [label, viewport] of [
     await expect(list).toContainText('Waiting review');
     expect(await noSideScroll(page)).toBe(true);
     if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-subs-${label}.png` });
+    await list.getByRole('button', { name: /^Screenshot for/ }).click();
+    const viewer = page.getByRole('dialog', { name: 'Screenshot from Lynx Titan' });
+    await expect(viewer.locator('img')).toBeVisible();
+    expect(await noSideScroll(page)).toBe(true);
+    if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-shot-${label}.png` });
+    await page.keyboard.press('Escape');
+    await expect(viewer).toHaveCount(0);
+    await expect(list).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
