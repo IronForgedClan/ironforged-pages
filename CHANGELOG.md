@@ -6,6 +6,13 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.25.0
+
+- Seasonal: Delve tiles that need one of each piece ask which piece your screenshot shows
+  - a piece a teammate already sent is marked taken and can't be sent again; a rejected piece frees up
+  - the tile panel and the hover summary show each piece as approved, waiting or still needed
+- Staff: Delve tiles can list their pieces (like "Skull of Vet'ion + Fangs of Venenatis + 2x Zombie axe"); the tile then needs their total
+
 ## Website v2.24.0
 
 - Staff: Delve claims can be approved by Claude when the screenshot shows the drop and the event passphrase, with an event switch and a per-tile switch; claims it can't confirm show "Couldn't verify" and wait for staff
