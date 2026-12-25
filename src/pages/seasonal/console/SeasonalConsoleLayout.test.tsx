@@ -42,7 +42,7 @@ describe('SeasonalConsoleRail', () => {
       'Board',
       'Live',
       'Inbox',
-      'Plugin',
+      'Submissions',
     ]);
     expect(links[5]).toHaveTextContent('3');
   });
@@ -50,7 +50,7 @@ describe('SeasonalConsoleRail', () => {
   it('hides sections the viewer cannot open', () => {
     allowed = (k) => k !== 'staff.seasonal.integration';
     renderRail('/staff/seasonal/config');
-    expect(screen.queryByRole('link', { name: /Plugin/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Submissions/ })).toBeNull();
   });
 
   it('marks the active section, matching Live over Board on /delve/live', () => {
