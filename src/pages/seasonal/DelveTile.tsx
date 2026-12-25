@@ -7,25 +7,41 @@ import { delveIconUrl, type DelveTile as Tile } from '@/lib/delve';
  * styles/layout/delve-changelog.css). State is carried by shape, glyph and colour together (WCAG 1.4.1): locked is a
  * sunken slot with a padlock, open a raised button with the orange edge, pending a dashed cyan edge and a
  * clock, completed a sunken slot with a green check and a greyed icon.
- * Only open tiles are buttons. Locked tiles carry no task text or icon: the member API sends them without a
- * task or progress. Multi-count tiles that aren't complete show "approved/required".
+ * With onOpen, every tile but a locked one is a button (open ones to claim, the rest to see their submissions);
+ * without it (staff live view) none is. Locked tiles carry no task text or icon: the member API sends them
+ * without a task or progress. Multi-count tiles that aren't complete show "approved/required", and an open
+ * tile with claims waiting for review gets the pending clock too. `onPeek` reports mouse hover and keyboard
+ * focus (with the tile's element) and their end (null), for the board's summary card.
  */
 export function DelveTile({
   tile,
   onOpen,
   selected = false,
+  onPeek,
 }: {
   tile: Tile;
-  onOpen: (t: Tile) => void;
+  onOpen?: (t: Tile) => void;
   /** The tile whose task panel is open. */
   selected?: boolean;
+  onPeek?: (t: Tile, el: HTMLElement | null) => void;
 }) {
   const p = tile.progress;
   const counted =
     p && p.required > 1 && tile.state !== 'completed' ? `${p.approved}/${p.required}` : null;
-  const label = `Row ${tile.row}, column ${tile.col + 1}, ${tile.state}${counted ? `, ${counted} approved` : ''}`;
+  const waiting = tile.state === 'open' ? (p?.pending ?? 0) + (p?.pet === 'pending' ? 1 : 0) : 0;
+  const label = `Row ${tile.row}, column ${tile.col + 1}, ${tile.state}${counted ? `, ${counted} approved` : ''}${
+    waiting ? `, ${waiting} waiting review` : ''
+  }`;
   const itemId = tile.state === 'locked' ? null : tile.task?.item_id;
   const cls = `if-delve-tile is-${tile.state}${selected ? ' is-selected' : ''}`;
+  // Not on touch: the tap opens the panel, and a card left behind would cover the board.
+  const peek = onPeek && {
+    onPointerEnter: (e: React.PointerEvent<HTMLElement>) =>
+      e.pointerType !== 'touch' && onPeek(tile, e.currentTarget),
+    onPointerLeave: () => onPeek(tile, null),
+    onFocus: (e: React.FocusEvent<HTMLElement>) => onPeek(tile, e.currentTarget),
+    onBlur: () => onPeek(tile, null),
+  };
   const body = (
     <>
       {tile.state === 'locked' ? (
@@ -49,7 +65,7 @@ export function DelveTile({
           style={{ color: 'var(--if-quest-done)' }}
         />
       ) : null}
-      {tile.state === 'pending' ? (
+      {tile.state === 'pending' || waiting ? (
         <Clock
           aria-hidden
           strokeWidth={3}
@@ -59,15 +75,16 @@ export function DelveTile({
       ) : null}
     </>
   );
-  if (tile.state === 'open') {
+  if (onOpen && tile.state !== 'locked') {
     return (
       <button
         type="button"
         aria-label={label}
         aria-pressed={selected}
-        title={tile.task?.title}
+        title={onPeek ? undefined : tile.task?.title}
         className={cls}
         onClick={() => onOpen(tile)}
+        {...peek}
       >
         {body}
       </button>
@@ -77,8 +94,9 @@ export function DelveTile({
     <div
       role="img"
       aria-label={label}
-      title={tile.state === 'locked' ? undefined : tile.task?.title}
+      title={onPeek || tile.state === 'locked' ? undefined : tile.task?.title}
       className={cls}
+      {...peek}
     >
       {body}
     </div>

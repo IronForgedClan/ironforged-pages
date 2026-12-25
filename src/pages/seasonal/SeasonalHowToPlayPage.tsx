@@ -8,14 +8,13 @@ import { useState } from 'react';
 import { StoneLink, StonePanel } from '@/components/if/Stone';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
 import { SIGNUPS_ENABLED } from '@/lib/features';
+import { DELVE_ROW_POINTS } from '@/lib/delve';
 import { DELVE_ALLOWED_PETS, DELVE_DENIED_PETS } from '@/data/seasonal/delvePets';
 import { localSeasonalIcon, wikiItemFilePath } from '@/lib/seasonalIcons';
 
 const UI = { fontFamily: 'var(--if-font-ui)' } as const;
 const MUTED = { color: 'var(--if-text-muted)' } as const;
 const GOLD = { ...UI, color: 'var(--if-osrs-yellow)' } as const;
-/** Points per tile for rows 1–8; set by staff from how long each row's tasks take. */
-const ROW_POINTS = [1, 2, 3, 4, 6, 8, 10, 12];
 
 function Tile({
   title,
@@ -265,7 +264,7 @@ export default function SeasonalHowToPlayPage() {
                     rows take longer and are worth more points per tile:
                   </p>
                   <ol aria-label="Points per row" className="grid grid-cols-4 gap-1 sm:grid-cols-8">
-                    {ROW_POINTS.map((pts, i) => (
+                    {DELVE_ROW_POINTS.map((pts, i) => (
                       <li
                         key={i}
                         className="flex flex-col items-center border-2 border-black bg-[var(--if-void)] py-1"

@@ -1,6 +1,6 @@
 /**
- * Delve board at phone and desktop width with the API mocked: the team submissions list and the claim panel
- * (paste hint, teammate picker). Asserts no sideways page scroll. Screenshots go to SHOTS_DIR when set.
+ * Delve board at phone and desktop width with the API mocked: a waiting tile's panel listing its submissions,
+ * an open tile's claim panel (paste hint, teammate picker), and on desktop the hover summary card. Asserts no sideways page scroll. Screenshots go to SHOTS_DIR when set.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -34,7 +34,7 @@ const tiles = Array.from({ length: ROWS * COLS }, (_, i) => {
 });
 const submissions = Array.from({ length: 4 }, (_, i) => ({
   id: `s${i}`,
-  task_id: `t${i}`,
+  task_id: 't3',
   title: i === 0 ? 'Obtain a very long named unique drop from the Theatre of Blood' : `Task ${i}`,
   row: 1,
   rsn: i % 2 ? 'Averyveryverylong' : 'Lynx Titan',
@@ -101,13 +101,14 @@ for (const [label, viewport] of [
     await page.setViewportSize(viewport);
     await mockApi(page);
     await page.goto('/seasonal-event');
-    const list = page.getByRole('region', { name: 'Team submissions' });
+    await page.getByLabel('Row 1, column 4, pending').click();
+    const list = page.getByRole('region', { name: 'Submissions for this tile' });
     await expect(list).toContainText('Lynx Titan');
+    await expect(list).toContainText('Waiting review');
     expect(await noSideScroll(page)).toBe(true);
-    if (SHOTS_DIR) {
-      await list.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: `${SHOTS_DIR}/delve-subs-${label}.png` });
-    }
+    if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-subs-${label}.png` });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await page.getByLabel('Row 1, column 5, open').click();
     const panel = page.getByRole('dialog');
@@ -120,5 +121,12 @@ for (const [label, viewport] of [
     ]);
     expect(await noSideScroll(page)).toBe(true);
     if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-claim-${label}.png` });
+    await page.keyboard.press('Escape');
+
+    if (label === '1280') {
+      await page.getByLabel('Row 1, column 4, pending').hover();
+      await expect(page.getByRole('tooltip')).toContainText('Lynx Titan');
+      if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-peek-${label}.png` });
+    }
   });
 }

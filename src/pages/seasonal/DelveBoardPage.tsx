@@ -10,7 +10,7 @@ import { StoneButton, StonePanel } from '@/components/if/Stone';
 import { fetchDelveBoard, type DelveBoard, type DelveTile as Tile } from '@/lib/delve';
 import { DelveTile } from './DelveTile';
 import { DelveClaimDialog } from './DelveClaimDialog';
-import { DelveSubmissions } from './DelveSubmissions';
+import { DelveTilePeek } from './DelveTilePeek';
 import { DelveMokiCanvas } from './DelveMokiCanvas';
 import { StaffForgeCanvas } from '@/components/staff/StaffForgeCanvas';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
@@ -60,6 +60,7 @@ export function DelveBoardPage() {
   const [board, setBoard] = useState<DelveBoard | null>(null);
   const [error, setError] = useState('');
   const [active, setActive] = useState<Tile | null>(null);
+  const [peek, setPeek] = useState<{ tile: Tile; rect: DOMRect } | null>(null);
   const shaft = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -74,11 +75,22 @@ export function DelveBoardPage() {
     void load();
   }, [load]);
 
+  // The card is placed from the tile's box when shown; any scroll would leave it floating elsewhere.
+  useEffect(() => {
+    if (!peek) return;
+    const hide = () => setPeek(null);
+    window.addEventListener('scroll', hide, true);
+    return () => window.removeEventListener('scroll', hide, true);
+  }, [peek]);
+
   const live = board?.state === 'live' ? board : null;
   const rows = live?.rows ?? 9;
   const cols = live?.cols ?? 15;
   const byPos = new Map(live ? live.tiles.map((t) => [`${t.row}:${t.col}`, t] as const) : []);
   const deepest = live ? deepestReached(live.tiles) : 1;
+  const subsFor = (t: Tile) => (live?.submissions ?? []).filter((s) => s.task_id === t.task?.id);
+  const onPeek = (t: Tile, el: HTMLElement | null) =>
+    setPeek(el ? { tile: t, rect: el.getBoundingClientRect() } : null);
 
   /** On narrow screens the board scrolls inside its box; bring the first open tile into view. */
   const jumpToOpen = () =>
@@ -164,7 +176,11 @@ export function DelveBoardPage() {
                             >
                               <DelveTile
                                 tile={byPos.get(`${r}:${c}`) ?? { row: r, col: c, state: 'locked' }}
-                                onOpen={setActive}
+                                onOpen={(t) => {
+                                  setPeek(null);
+                                  setActive(t);
+                                }}
+                                onPeek={live ? onPeek : undefined}
                                 selected={active?.row === r && active?.col === c}
                               />
                             </div>
@@ -183,19 +199,19 @@ export function DelveBoardPage() {
                 mood={0.55 + (deepest / rows) * 0.9}
                 className="order-3 h-48 sm:h-64 min-[1440px]:h-[30rem]"
               />
-              <DelveSubmissions
-                submissions={live.submissions ?? []}
-                className="order-4 col-span-full"
-              />
             </div>
           )}
         </SeasonalFrame>
+        {peek && !active ? (
+          <DelveTilePeek tile={peek.tile} submissions={subsFor(peek.tile)} rect={peek.rect} />
+        ) : null}
         {active && (
           <DelveClaimDialog
             key={`${active.row}:${active.col}`}
             tile={active}
             petAvailable={live !== null && !live.pet_rows_used.includes(active.row)}
             members={live?.team.members ?? []}
+            submissions={subsFor(active)}
             onClose={() => setActive(null)}
             onDone={() => {
               setActive(null);

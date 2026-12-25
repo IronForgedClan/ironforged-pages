@@ -9,6 +9,15 @@ import { parseCsvRows } from '@/lib/seasonalTeamRoster';
 
 export type DelveTileState = 'locked' | 'open' | 'pending' | 'completed';
 
+/** Points per tile for rows 1–8; set by staff from how long each row's tasks take. */
+export const DELVE_ROW_POINTS = [1, 2, 3, 4, 6, 8, 10, 12];
+
+/** @returns "1 pt" / "6 pts" for a board row, or '' past the known rows. */
+export function delveRowPointsLabel(row: number): string {
+  const pts = DELVE_ROW_POINTS[row - 1];
+  return pts == null ? '' : `${pts} ${pts === 1 ? 'pt' : 'pts'}`;
+}
+
 export interface DelveTask {
   id: string;
   row_index: number;

@@ -79,7 +79,11 @@
     inset 2px 2px 0 var(--if-button-lo),
     inset -2px -2px 0 var(--if-button-hi);
 }
-.if-delve-tile.is-open:focus-visible {
+/* waiting and finished tiles open too (to see their submissions), but stay sunken, not raised */
+button.if-delve-tile {
+  cursor: pointer;
+}
+button.if-delve-tile:focus-visible {
   outline: 2px solid var(--if-osrs-white);
   outline-offset: 2px;
 }

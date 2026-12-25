@@ -79,6 +79,26 @@ describe('DelveTile progress', () => {
     rerender(<DelveTile tile={{ row: 2, col: 0, state: 'locked' }} onOpen={() => {}} />);
     expect(screen.getByRole('img')).toHaveTextContent('');
   });
+
+  it('says when an unfinished tile has claims waiting for review, and is still a button', async () => {
+    const { DelveTile } = await import('./DelveTile');
+    const tile = {
+      row: 1,
+      col: 0,
+      state: 'open' as const,
+      progress: { approved: 0, pending: 1, required: 4, pet: null },
+      task: { id: 'm', title: 'Four', description: null, proof_hint: null, required_count: 4 },
+    };
+    render(<DelveTile tile={tile} onOpen={() => {}} />);
+    const btn = screen.getByRole('button', { name: /0\/4 approved, 1 waiting review/ });
+    expect(btn.querySelector('.if-delve-mark')).toBeTruthy();
+  });
+
+  it('without onOpen (staff live view) no tile is a button', async () => {
+    const { DelveTile } = await import('./DelveTile');
+    render(<DelveTile tile={{ row: 1, col: 0, state: 'open', task: live.tiles[1].task }} />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
 });
 
 describe('DelveBoardPage', () => {
@@ -170,7 +190,28 @@ describe('DelveBoardPage', () => {
     );
   });
 
-  it("lists the team's submissions with who sent them, their status and the screenshot", async () => {
+  it('hovering a tile with the mouse shows its summary; leaving hides it', async () => {
+    vi.mocked(fetchDelveBoard).mockResolvedValue(live);
+    render(<DelveBoardPage />);
+    const tile = await screen.findByLabelText('Row 1, column 2, open');
+    fireEvent.pointerEnter(tile, { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip').textContent).toContain('Click to claim');
+    fireEvent.pointerLeave(tile, { pointerType: 'mouse' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('the tile panel is a centred modal that closes from its backdrop', async () => {
+    vi.mocked(fetchDelveBoard).mockResolvedValue(live);
+    render(<DelveBoardPage />);
+    fireEvent.click(await screen.findByLabelText('Row 1, column 2, open'));
+    const panel = screen.getByRole('dialog');
+    expect(panel.getAttribute('aria-modal')).toBe('true');
+    expect(panel.textContent).toContain('1 pt');
+    fireEvent.click(screen.getByTestId('delve-panel-backdrop'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it("a tile's panel lists that tile's submissions; waiting and finished tiles open read-only", async () => {
     vi.mocked(fetchDelveBoard).mockResolvedValue({
       ...live,
       submissions: [
@@ -199,14 +240,23 @@ describe('DelveBoardPage', () => {
       ],
     });
     render(<DelveBoardPage />);
-    const list = await screen.findByRole('region', { name: 'Team submissions' });
-    expect(list.textContent).toContain('Lynx Titan');
-    expect(list.textContent).toContain('Waiting review');
-    expect(list.textContent).toContain('Approved');
-    expect(list.textContent).toContain('Pet');
+    await screen.findByLabelText('Row 1, column 2, open');
+    expect(screen.queryByRole('region', { name: 'Team submissions' })).toBeNull();
+
+    fireEvent.click(screen.getByLabelText('Row 1, column 3, pending'));
+    const panel = screen.getByRole('dialog');
+    expect(panel.textContent).toContain('Lynx Titan');
+    expect(panel.textContent).toContain('Waiting review');
+    expect(panel.textContent).not.toContain('Alpha');
     expect(
       screen.getByRole('link', { name: 'Screenshot for Pending task' }).getAttribute('href'),
     ).toBe('https://api.example/media/seasonal-drops/a.png');
+    expect(screen.queryByLabelText('Screenshot')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull();
+
+    fireEvent.click(screen.getByLabelText('Row 1, column 1, completed'));
+    expect(screen.getByRole('dialog').textContent).toContain('Approved');
+    expect(screen.getByRole('dialog').textContent).toContain('Pet');
   });
 
   it('refetches the board after a successful claim', async () => {
@@ -272,13 +322,6 @@ describe('DelveTile icons', () => {
 });
 
 describe('the shaft', () => {
-  const second = {
-    row: 1,
-    col: 3,
-    state: 'open' as const,
-    task: { id: 'd', title: 'Second open', description: null, proof_hint: null, required_count: 1 },
-  };
-
   it('shows depth, a legend for every state, and marks the deepest reached row', async () => {
     vi.mocked(fetchDelveBoard).mockResolvedValue(live);
     render(<DelveBoardPage />);
@@ -293,8 +336,6 @@ describe('the shaft', () => {
     vi.mocked(fetchDelveBoard).mockResolvedValue(live);
     render(<DelveBoardPage />);
     fireEvent.click(await screen.findByLabelText('Row 1, column 2, open'));
-    const panel = screen.getByRole('dialog');
-    expect(panel.getAttribute('aria-modal')).toBe('false');
     expect(screen.getByRole('heading', { name: 'How to prove it' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Screenshot'), {
       target: { files: [new File(['x'], 'p.png', { type: 'image/png' })] },
@@ -302,15 +343,5 @@ describe('the shaft', () => {
     expect(screen.getByAltText('Selected screenshot').getAttribute('src')).toBe('blob:test');
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  });
-
-  it('picking another open tile while the panel is open switches it', async () => {
-    vi.mocked(fetchDelveBoard).mockResolvedValue({ ...live, tiles: [...live.tiles, second] });
-    render(<DelveBoardPage />);
-    fireEvent.click(await screen.findByLabelText('Row 1, column 2, open'));
-    expect(screen.getByRole('heading', { name: 'Open task' })).toBeTruthy();
-    fireEvent.click(screen.getByLabelText('Row 1, column 4, open'));
-    expect(screen.getByRole('heading', { name: 'Second open' })).toBeTruthy();
-    expect(screen.getAllByRole('dialog')).toHaveLength(1);
   });
 });

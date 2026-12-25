@@ -10,8 +10,6 @@ import { staffSurface } from '@/components/staff/staffTheme';
 import { type DelveLiveTeam, fetchDelveLive } from '@/lib/delve';
 import { DelveTile } from '@/pages/seasonal/DelveTile';
 
-const noop = () => {};
-
 export default function StaffDelveLivePage() {
   const [teams, setTeams] = useState<DelveLiveTeam[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +92,7 @@ export default function StaffDelveLivePage() {
                       .filter((x) => x.row === row)
                       .sort((a, b) => a.col - b.col)
                       .map((x) => (
-                        <DelveTile key={x.col} tile={x} onOpen={noop} />
+                        <DelveTile key={x.col} tile={x} />
                       ))}
                   </div>
                 ))}
