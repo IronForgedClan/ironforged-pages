@@ -1,4 +1,4 @@
-/** Seasonal integration page: the Delve auto-approve switch loads from and saves to the inbox settings. */
+/** Seasonal integration page: no plugin host or event id; the Delve auto-approve switch loads and saves. */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +20,9 @@ describe('StaffSeasonalIntegrationPage', () => {
         <StaffSeasonalIntegrationPage />
       </MemoryRouter>,
     );
+    expect(await screen.findByText('Seasonal Event Passphrase')).toBeTruthy();
+    expect(screen.queryByText('Seasonal Event ID')).toBeNull();
+    expect(screen.queryByText('Plugin API')).toBeNull();
     const box = (await screen.findByLabelText(
       /Let Claude approve Delve claims/,
     )) as HTMLInputElement;

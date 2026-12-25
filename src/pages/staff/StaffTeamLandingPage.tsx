@@ -39,8 +39,7 @@ const LANDING_COPY: Record<
     pathCode: 'staff.seasonal',
     callsign: 'SEASON',
     headline: 'Seasonal desk',
-    blurb:
-      'Review notable drops, toggle the live catalog, and set the Seasonal Event ID and Seasonal Event Passphrase.',
+    blurb: 'Review notable drops, set the Seasonal Event Passphrase and Delve auto-approve.',
   },
   'discord-team': {
     pathCode: 'staff.discord',

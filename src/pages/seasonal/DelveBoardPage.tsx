@@ -10,6 +10,7 @@ import { StoneButton, StonePanel } from '@/components/if/Stone';
 import { fetchDelveBoard, type DelveBoard, type DelveTile as Tile } from '@/lib/delve';
 import { DelveTile } from './DelveTile';
 import { DelveClaimDialog } from './DelveClaimDialog';
+import { DelveSubmissions } from './DelveSubmissions';
 import { DelveMokiCanvas } from './DelveMokiCanvas';
 import { StaffForgeCanvas } from '@/components/staff/StaffForgeCanvas';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
@@ -182,6 +183,10 @@ export function DelveBoardPage() {
                 mood={0.55 + (deepest / rows) * 0.9}
                 className="order-3 h-48 sm:h-64 min-[1440px]:h-[30rem]"
               />
+              <DelveSubmissions
+                submissions={live.submissions ?? []}
+                className="order-4 col-span-full"
+              />
             </div>
           )}
         </SeasonalFrame>
@@ -190,7 +195,7 @@ export function DelveBoardPage() {
             key={`${active.row}:${active.col}`}
             tile={active}
             petAvailable={live !== null && !live.pet_rows_used.includes(active.row)}
-            staffOverride={live?.staff_override === true}
+            members={live?.team.members ?? []}
             onClose={() => setActive(null)}
             onDone={() => {
               setActive(null);

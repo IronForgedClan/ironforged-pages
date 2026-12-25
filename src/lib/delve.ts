@@ -58,6 +58,22 @@ export interface DelveTeamInfo {
   slot: number;
   name: string | null;
   color: string | null;
+  /** The team's players (live board only), for submitting on a teammate's behalf. */
+  members?: string[];
+}
+
+/** One of the team's pending or approved claims, as teammates see it on the board. */
+export interface DelveSubmission {
+  id: string;
+  task_id: string;
+  title: string | null;
+  row: number | null;
+  /** Who the claim is for (a teammate may have sent it). */
+  rsn: string;
+  status: 'pending' | 'approved';
+  pet: boolean;
+  submitted_at: string;
+  image_url: string | null;
 }
 
 export type DelveBoard =
@@ -75,8 +91,8 @@ export type DelveBoard =
       /** Rows where the team's one pet is already pending or approved. */
       pet_rows_used: number[];
       tiles: DelveTile[];
-      /** The viewer is seasonal event staff: the staff override complete route is open to them. */
-      staff_override?: boolean;
+      /** Newest first; absent from older API responses. */
+      submissions?: DelveSubmission[];
     };
 
 export interface DelveLiveTeam extends DelveTeamInfo {
@@ -141,26 +157,25 @@ export interface DelveTeams {
 
 export const fetchDelveTeams = (): Promise<DelveTeams> => request<DelveTeams>(`${BASE}/teams`);
 
-/** `usePet` sends the claim as the row's pet, which completes the tile on approval. */
+/**
+ * `usePet` sends the claim as the row's pet, which completes the tile on approval. `forRsn` files it for a
+ * teammate (the API checks they're on the team).
+ */
 export function submitDelveClaim(
   taskId: string,
   file: File,
   note = '',
   usePet = false,
+  forRsn?: string,
 ): Promise<{ id: string }> {
   const form = new FormData();
   form.append('task_id', taskId);
   form.append('screenshot', file);
   form.append('note', note);
   if (usePet) form.append('use_pet', '1');
+  if (forRsn) form.append('for_rsn', forRsn);
   return request(`${BASE}/claims`, { method: 'POST', body: form });
 }
-
-/** Staging only: marks an open tile complete for the caller's team without a screenshot. */
-export const staffOverrideCompleteDelveTile = (
-  taskId: string,
-): Promise<{ ok: true; approved: number }> =>
-  request(`${BASE}/staff-override/complete`, jsonInit('POST', { task_id: taskId }));
 
 /** Task pools, the rows whose shuffle is off, and whether the event has started (the API's own lock). */
 export const fetchDelveTasks = (): Promise<{

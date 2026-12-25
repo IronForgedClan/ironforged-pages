@@ -1,18 +1,14 @@
 /**
- * Task panel for an open Delve tile (drawer on desktop, bottom sheet on phones): proof
- * upload, optional pet claim and staff override. Opened by DelveBoardPage.
+ * Task panel for an open Delve tile (drawer on desktop, bottom sheet on phones): proof upload (pick,
+ * drop or paste), optional pet claim, and submitting for a teammate. Opened by DelveBoardPage.
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ImageUp, X } from 'lucide-react';
 import { StoneButton } from '@/components/if/Stone';
-import {
-  DelveApiError,
-  staffOverrideCompleteDelveTile,
-  delveIconUrl,
-  submitDelveClaim,
-  type DelveTile,
-} from '@/lib/delve';
+import { useAuth } from '@/contexts/AuthContext';
+import { normalizeRsnKey } from '@/lib/seasonalEventUtils';
+import { DelveApiError, delveIconUrl, submitDelveClaim, type DelveTile } from '@/lib/delve';
 
 /**
  * Task panel for an open tile. Not a centred modal: on desktop a drawer on the right that leaves the board
@@ -22,15 +18,15 @@ import {
 export function DelveClaimDialog({
   tile,
   petAvailable = false,
-  staffOverride = false,
+  members = [],
   onClose,
   onDone,
 }: {
   tile: DelveTile;
   /** The team hasn't used its pet in this tile's row yet. */
   petAvailable?: boolean;
-  /** Staging: show the auto-complete button. */
-  staffOverride?: boolean;
+  /** The team's players; any but the viewer can be picked to submit for. */
+  members?: string[];
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -41,6 +37,11 @@ export function DelveClaimDialog({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [forTeammate, setForTeammate] = useState(false);
+  const [teammate, setTeammate] = useState('');
+  const { user } = useAuth();
+  const me = normalizeRsnKey(user?.rsn ?? '');
+  const teammates = members.filter((m) => normalizeRsnKey(m) !== me);
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
   const task = tile.task;
@@ -59,6 +60,19 @@ export function DelveClaimDialog({
     [preview],
   );
 
+  // Ctrl+V anywhere while the panel is open takes a copied screenshot.
+  const chooseRef = useRef<(f: File | null) => void>(() => {});
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const pasted = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+      if (!pasted) return;
+      e.preventDefault();
+      chooseRef.current(pasted);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
+
   if (!task) return null;
 
   function choose(next: File | null) {
@@ -70,30 +84,23 @@ export function DelveClaimDialog({
     setFile(next);
     setPreview(next ? URL.createObjectURL(next) : null);
   }
+  chooseRef.current = choose;
 
   async function submit() {
     if (!file || !task) return;
     setBusy(true);
     setError('');
     try {
-      await submitDelveClaim(task.id, file, note, petAvailable && usePet);
+      await submitDelveClaim(
+        task.id,
+        file,
+        note,
+        petAvailable && usePet,
+        forTeammate && teammate ? teammate : undefined,
+      );
       onDone();
     } catch (e) {
       setError(e instanceof DelveApiError ? e.message : 'Could not submit. Try again.');
-      setBusy(false);
-    }
-  }
-
-  async function overrideComplete() {
-    if (!task || !window.confirm(`Staff override: mark "${task.title}" complete for this team?`))
-      return;
-    setBusy(true);
-    setError('');
-    try {
-      await staffOverrideCompleteDelveTile(task.id);
-      onDone();
-    } catch (e) {
-      setError(e instanceof DelveApiError ? e.message : 'Staff override failed.');
       setBusy(false);
     }
   }
@@ -112,6 +119,8 @@ export function DelveClaimDialog({
       className="if-theme if-panel fixed inset-x-0 bottom-0 z-50 flex max-h-[80dvh] flex-col sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-24 sm:max-h-[calc(100dvh-7rem)] sm:w-[420px]"
       style={{
         position: 'fixed',
+        // Solid, unlike the page's see-through panels: the board would show through the sheet otherwise.
+        background: 'rgb(43, 36, 29)',
         boxShadow:
           'inset 2px 2px 0 var(--if-stone-hi), inset -2px -2px 0 var(--if-stone-lo), 0 12px 32px rgba(0,0,0,0.6)',
       }}
@@ -203,7 +212,7 @@ export function DelveClaimDialog({
           ) : (
             <>
               <ImageUp aria-hidden className="h-6 w-6" style={{ color: 'var(--if-osrs-orange)' }} />
-              <span>Drop a screenshot here, or tap to choose</span>
+              <span>Drop or paste (Ctrl+V) a screenshot, or tap to choose</span>
               <span className="text-sm" style={{ color: 'var(--if-text-dim)' }}>
                 PNG, JPG or WebP
               </span>
@@ -225,6 +234,35 @@ export function DelveClaimDialog({
             className="min-h-16 border-2 border-black bg-[var(--if-void)] p-2"
           />
         </label>
+
+        {teammates.length ? (
+          <div className="flex flex-col gap-2">
+            <label className="flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-[var(--if-smolder)]"
+                checked={forTeammate}
+                onChange={(e) => setForTeammate(e.target.checked)}
+              />
+              <span>Submitting for a teammate</span>
+            </label>
+            {forTeammate ? (
+              <select
+                aria-label="Teammate"
+                value={teammate}
+                onChange={(e) => setTeammate(e.target.value)}
+                className="min-h-11 border-2 border-black bg-[var(--if-void)] px-2"
+              >
+                <option value="">Pick a teammate</option>
+                {teammates.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </div>
+        ) : null}
 
         {petAvailable ? (
           <label className="flex min-h-11 items-start gap-2">
@@ -254,14 +292,14 @@ export function DelveClaimDialog({
       </div>
 
       <footer className="flex flex-col gap-2 border-t-2 border-black p-4">
-        <StoneButton variant="primary" className="w-full" disabled={!file || busy} onClick={submit}>
+        <StoneButton
+          variant="primary"
+          className="w-full"
+          disabled={!file || busy || (forTeammate && !teammate)}
+          onClick={submit}
+        >
           {busy ? 'Submitting…' : 'Submit'}
         </StoneButton>
-        {staffOverride && tile.state !== 'completed' ? (
-          <StoneButton className="w-full" disabled={busy} onClick={overrideComplete}>
-            Staff Override: Complete Tile
-          </StoneButton>
-        ) : null}
       </footer>
     </aside>,
     document.body,

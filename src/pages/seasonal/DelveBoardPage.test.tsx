@@ -1,28 +1,23 @@
 /**
- * Tests for the Delve member board: tile states and icons, the claim panel, staff override
- * and the shaft layout.
+ * Tests for the Delve member board: tile states and icons, the claim panel (paste, pet, teammate),
+ * the team's submissions and the shaft layout.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DelveBoardPage } from '@/pages/seasonal/DelveBoardPage';
-import {
-  DelveApiError,
-  staffOverrideCompleteDelveTile,
-  fetchDelveBoard,
-  submitDelveClaim,
-} from '@/lib/delve';
+import { DelveApiError, fetchDelveBoard, submitDelveClaim } from '@/lib/delve';
 
 vi.mock('@/lib/delve', async (orig) => ({
   ...(await orig<typeof import('@/lib/delve')>()),
   fetchDelveBoard: vi.fn(),
   submitDelveClaim: vi.fn(),
-  staffOverrideCompleteDelveTile: vi.fn(),
 }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { rsn: 'Alpha' } }) }));
 vi.mock('@/components/seasonal/SeasonalFrame', () => ({
   SeasonalFrame: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-const team = { slot: 1, name: 'Red Crew', color: '#cc3333' };
+const team = { slot: 1, name: 'Red Crew', color: '#cc3333', members: ['Alpha', 'Lynx Titan'] };
 const live = {
   state: 'live' as const,
   team,
@@ -130,7 +125,9 @@ describe('DelveBoardPage', () => {
     fireEvent.change(screen.getByLabelText('Screenshot'), { target: { files: [file] } });
     fireEvent.click(screen.getByLabelText(/Use our pet for this row/));
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
-    await waitFor(() => expect(submitDelveClaim).toHaveBeenCalledWith('b', file, '', true));
+    await waitFor(() =>
+      expect(submitDelveClaim).toHaveBeenCalledWith('b', file, '', true, undefined),
+    );
     unmount();
 
     vi.mocked(fetchDelveBoard).mockResolvedValue({ ...live, pet_rows_used: [1] });
@@ -139,23 +136,77 @@ describe('DelveBoardPage', () => {
     expect(screen.queryByLabelText(/Use our pet for this row/)).toBeNull();
   });
 
-  it('staff override button only for seasonal staff; it asks, completes the tile and refetches', async () => {
+  it('never offers a staff override', async () => {
     vi.mocked(fetchDelveBoard).mockResolvedValue(live);
-    const { unmount } = render(<DelveBoardPage />);
-    fireEvent.click(await screen.findByLabelText('Row 1, column 2, open'));
-    expect(screen.queryByRole('button', { name: /staff override/i })).toBeNull();
-    unmount();
-
-    vi.mocked(fetchDelveBoard).mockResolvedValue({ ...live, staff_override: true });
-    vi.mocked(staffOverrideCompleteDelveTile).mockResolvedValue({ ok: true, approved: 1 });
     render(<DelveBoardPage />);
     fireEvent.click(await screen.findByLabelText('Row 1, column 2, open'));
-    const ask = vi.spyOn(window, 'confirm').mockReturnValue(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Staff Override: Complete Tile' }));
-    expect(ask).toHaveBeenCalled();
-    ask.mockRestore();
-    await waitFor(() => expect(staffOverrideCompleteDelveTile).toHaveBeenCalledWith('b'));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('button', { name: /override/i })).toBeNull();
+  });
+
+  it('a screenshot pasted from the clipboard is picked', async () => {
+    vi.mocked(fetchDelveBoard).mockResolvedValue(live);
+    render(<DelveBoardPage />);
+    fireEvent.click(await screen.findByLabelText('Row 1, column 2, open'));
+    const file = new File(['x'], 'image.png', { type: 'image/png' });
+    fireEvent.paste(screen.getByRole('dialog'), { clipboardData: { files: [file] } });
+    expect(await screen.findByAltText('Selected screenshot')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Submit' })).not.toBeDisabled();
+  });
+
+  it('submits for a teammate picked from the team, never yourself', async () => {
+    vi.mocked(fetchDelveBoard).mockResolvedValue(live);
+    vi.mocked(submitDelveClaim).mockResolvedValue({ id: 'x' });
+    render(<DelveBoardPage />);
+    fireEvent.click(await screen.findByLabelText('Row 1, column 2, open'));
+    const file = new File(['x'], 'p.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Screenshot'), { target: { files: [file] } });
+    fireEvent.click(screen.getByLabelText(/Submitting for a teammate/));
+    const pick = screen.getByLabelText('Teammate') as HTMLSelectElement;
+    expect([...pick.options].map((o) => o.value)).toEqual(['', 'Lynx Titan']);
+    fireEvent.change(pick, { target: { value: 'Lynx Titan' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    await waitFor(() =>
+      expect(submitDelveClaim).toHaveBeenCalledWith('b', file, '', false, 'Lynx Titan'),
+    );
+  });
+
+  it("lists the team's submissions with who sent them, their status and the screenshot", async () => {
+    vi.mocked(fetchDelveBoard).mockResolvedValue({
+      ...live,
+      submissions: [
+        {
+          id: 's1',
+          task_id: 'c',
+          title: 'Pending task',
+          row: 1,
+          rsn: 'Lynx Titan',
+          status: 'pending',
+          pet: false,
+          submitted_at: '2026-12-24T10:00:00Z',
+          image_url: 'https://api.example/media/seasonal-drops/a.png',
+        },
+        {
+          id: 's2',
+          task_id: 'a',
+          title: 'Done task',
+          row: 1,
+          rsn: 'Alpha',
+          status: 'approved',
+          pet: true,
+          submitted_at: '2026-12-23T10:00:00Z',
+          image_url: null,
+        },
+      ],
+    });
+    render(<DelveBoardPage />);
+    const list = await screen.findByRole('region', { name: 'Team submissions' });
+    expect(list.textContent).toContain('Lynx Titan');
+    expect(list.textContent).toContain('Waiting review');
+    expect(list.textContent).toContain('Approved');
+    expect(list.textContent).toContain('Pet');
+    expect(
+      screen.getByRole('link', { name: 'Screenshot for Pending task' }).getAttribute('href'),
+    ).toBe('https://api.example/media/seasonal-drops/a.png');
   });
 
   it('refetches the board after a successful claim', async () => {

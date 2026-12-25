@@ -1,14 +1,12 @@
 /**
- * /staff/seasonal/integration: the plugin host and the optional drop relays (Discord, sheet,
+ * /staff/seasonal/integration: the event passphrase, Delve auto-approve and the optional drop relays (Discord, sheet,
  * API). Seasonal team, staff rank and up (staff.seasonal.integration).
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { StaffSecretField } from '@/components/staff/StaffSecretField';
 import { StaffSheet } from '@/components/staff/StaffSheet';
 import { staffSurface } from '@/components/staff/staffTheme';
-import { publicPluginApiOrigin } from '@/lib/api-config';
 import { apiFetchWithAuthFallback } from '@/lib/apiClient';
 import { CheckCircle2, Loader2, RefreshCw, Save } from 'lucide-react';
 
@@ -19,17 +17,13 @@ const apiFetch = (path: string, init?: RequestInit): Promise<Response> =>
   apiFetchWithAuthFallback(path, init, { 'Content-Type': 'application/json' });
 
 /**
- * Seasonal desk — shared plugin host and optional drop relays.
+ * Seasonal desk: event passphrase, Delve auto-approve and optional drop relays.
  *
  * @returns Seasonal integration settings page.
  */
 export function StaffSeasonalIntegrationPage() {
-  const pluginOrigin = publicPluginApiOrigin();
-
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-
-  const [catalogCount, setCatalogCount] = useState<number | null>(null);
 
   const [submissionTarget, setSubmissionTarget] = useState<SubmissionTarget>('discord');
   const [relayLoading, setRelayLoading] = useState(true);
@@ -39,7 +33,6 @@ export function StaffSeasonalIntegrationPage() {
   const [dropApiUrl, setDropApiUrl] = useState('');
   const [dropLogWebhookUrl, setDropLogWebhookUrl] = useState('');
   const [seasonalEventPassphrase, setSeasonalEventPassphrase] = useState('');
-  const [seasonalEventId, setSeasonalEventId] = useState('if_event_list_rl_v1');
   const [autoApprove, setAutoApprove] = useState(false);
 
   const loadRelay = useCallback(async () => {
@@ -56,9 +49,6 @@ export function StaffSeasonalIntegrationPage() {
       setDropLogWebhookUrl(String(data?.log_webhook_url || ''));
       setSeasonalEventPassphrase(String(data?.seasonal_event_passphrase || data?.passphrase || ''));
       setAutoApprove(data?.auto_approve === true);
-      setSeasonalEventId(
-        String(data?.seasonal_event_id || data?.plugin_keyword || 'if_event_list_rl_v1'),
-      );
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Failed to load drop relay.');
     } finally {
@@ -66,25 +56,9 @@ export function StaffSeasonalIntegrationPage() {
     }
   }, []);
 
-  const loadCatalog = useCallback(async () => {
-    try {
-      const res = await apiFetch('/clan/drop-catalog/live');
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setCatalogCount(null);
-        return;
-      }
-      const rows = Array.isArray(data?.items) ? data.items : [];
-      setCatalogCount(rows.length);
-    } catch {
-      setCatalogCount(null);
-    }
-  }, []);
-
   useEffect(() => {
     void loadRelay();
-    void loadCatalog();
-  }, [loadRelay, loadCatalog]);
+  }, [loadRelay]);
 
   const saveRelay = async () => {
     setRelaySaving(true);
@@ -99,7 +73,6 @@ export function StaffSeasonalIntegrationPage() {
           sheet_webhook_url: dropSheetWebhookUrl.trim(),
           api_url: dropApiUrl.trim(),
           log_webhook_url: dropLogWebhookUrl.trim(),
-          seasonal_event_id: seasonalEventId.trim(),
           seasonal_event_passphrase: seasonalEventPassphrase.trim(),
           auto_approve: autoApprove,
         }),
@@ -113,8 +86,6 @@ export function StaffSeasonalIntegrationPage() {
       setRelaySaving(false);
     }
   };
-
-  const accepting = catalogCount != null && catalogCount > 0;
 
   return (
     <div className="space-y-6">
@@ -133,46 +104,9 @@ export function StaffSeasonalIntegrationPage() {
       ) : null}
 
       <StaffSheet
-        code="cfg.plugin"
-        title="Plugin API"
-        description="RuneLite and other clients use the public Iron Forged host — not the website gateway."
-      >
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <div className="min-w-0">
-            <dt className={staffSurface.sectionCode}>Catalog</dt>
-            <dd className="mt-1 break-all text-[#f3e8df]">GET {pluginOrigin}/plugins/seasonal</dd>
-          </div>
-          <div className="min-w-0">
-            <dt className={staffSurface.sectionCode}>Submit</dt>
-            <dd className="mt-1 break-all text-[#f3e8df]">
-              POST {pluginOrigin}/plugins/seasonal/drops
-            </dd>
-          </div>
-          <div>
-            <dt className={staffSurface.sectionCode}>Accepting submissions</dt>
-            <dd className="mt-1 text-[#f3e8df]">
-              {catalogCount == null
-                ? 'Unknown'
-                : accepting
-                  ? `Yes · ${catalogCount} catalog rows`
-                  : 'No · empty catalog'}
-            </dd>
-          </div>
-        </dl>
-        <p className={`mt-4 ${staffSurface.prose}`}>
-          The plugin submits while the live catalog has enabled items (the Drop Catalog page is
-          retired for now; its items are unchanged). Review submissions in{' '}
-          <Link to="/staff/seasonal/drop-inbox" className="text-[#e8a060] underline">
-            Drop Inbox
-          </Link>
-          .
-        </p>
-      </StaffSheet>
-
-      <StaffSheet
         code="cfg.auth"
         title="Seasonal event identity"
-        description="Seasonal Event ID picks which event this is. Seasonal Event Passphrase is what Event List shows on the overlay and sends to authenticate a drop."
+        description="The passphrase Event List shows on the overlay. Claude looks for it in Delve screenshots."
       >
         {relayLoading ? (
           <p className={`flex items-center gap-2 ${staffSurface.prose}`}>
@@ -181,22 +115,6 @@ export function StaffSeasonalIntegrationPage() {
           </p>
         ) : (
           <div className="space-y-4">
-            <label className="block">
-              <span className={`${staffSurface.sectionCode} mb-1 block`}>Seasonal Event ID</span>
-              <input
-                id="seasonal-event-id"
-                className={staffSurface.input}
-                value={seasonalEventId}
-                onChange={(event) => setSeasonalEventId(event.target.value)}
-                placeholder="if_event_list_rl_v1"
-              />
-              <span className={`mt-1.5 block ${staffSurface.prose}`}>
-                Published on the catalog snapshot as{' '}
-                <code className="text-[#e8a060]">seasonal_event_id</code>. Event List sends it with
-                each drop so inbox rows match this event. Default is{' '}
-                <code className="text-[#e8a060]">if_event_list_rl_v1</code>.
-              </span>
-            </label>
             <label className="block">
               <span className={`${staffSurface.sectionCode} mb-1 block`}>
                 Seasonal Event Passphrase

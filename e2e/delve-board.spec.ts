@@ -1,0 +1,124 @@
+/**
+ * Delve board at phone and desktop width with the API mocked: the team submissions list and the claim panel
+ * (paste hint, teammate picker). Asserts no sideways page scroll. Screenshots go to SHOTS_DIR when set.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+const SHOTS_DIR = process.env.SHOTS_DIR;
+const ROWS = 8;
+const COLS = 20;
+const tiles = Array.from({ length: ROWS * COLS }, (_, i) => {
+  const row = Math.floor(i / COLS) + 1;
+  const col = i % COLS;
+  const state = row === 1 ? (col < 3 ? 'completed' : col === 3 ? 'pending' : 'open') : 'locked';
+  return {
+    row,
+    col,
+    state,
+    ...(state === 'locked'
+      ? {}
+      : {
+          task: {
+            id: `t${i}`,
+            title:
+              col === 4
+                ? 'Obtain a very long named unique drop from the Theatre of Blood'
+                : `Task ${i}`,
+            description: 'Do the thing.',
+            proof_hint: 'Show the drop message.',
+            required_count: 1,
+          },
+          progress: { approved: 0, pending: 0, required: 1, pet: null },
+        }),
+  };
+});
+const submissions = Array.from({ length: 4 }, (_, i) => ({
+  id: `s${i}`,
+  task_id: `t${i}`,
+  title: i === 0 ? 'Obtain a very long named unique drop from the Theatre of Blood' : `Task ${i}`,
+  row: 1,
+  rsn: i % 2 ? 'Averyveryverylong' : 'Lynx Titan',
+  status: i === 3 ? 'pending' : 'approved',
+  pet: i === 1,
+  submitted_at: '2026-12-24T10:00:00Z',
+  image_url: null,
+}));
+
+async function mockApi(page: Page) {
+  await page.route('**/auth-proxy/**', (r) => r.abort());
+  await page.route('**/api-proxy/**', (r) => r.fulfill({ status: 404, body: '{}' }));
+  await page.route('**/auth-proxy/auth/me', (r) =>
+    r.fulfill({
+      json: {
+        authenticated: true,
+        user: { id: '1', username: 'tester', global_name: 'Tester', rsn: 'Averyveryverylong' },
+        roles: ['super_admin'],
+        permissions: [],
+        is_super_admin: true,
+      },
+    }),
+  );
+  await page.route('**/clan/seasonal-event/visibility', (r) =>
+    r.fulfill({
+      json: {
+        visibility_scope: 'member',
+        event_ended: false,
+        ended: false,
+        event_type: 'delve',
+        signups: false,
+      },
+    }),
+  );
+  await page.route('**/clan/seasonal-event/delve/board', (r) =>
+    r.fulfill({
+      json: {
+        state: 'live',
+        rows: ROWS,
+        cols: COLS,
+        team: {
+          slot: 1,
+          name: 'Red Crew',
+          color: '#cc3333',
+          members: ['Averyveryverylong', 'Lynx Titan', 'Zezima'],
+        },
+        completed_count: 3,
+        pet_rows_used: [],
+        tiles,
+        submissions,
+      },
+    }),
+  );
+}
+
+const noSideScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+for (const [label, viewport] of [
+  ['390', { width: 390, height: 844 }],
+  ['1280', { width: 1280, height: 900 }],
+] as const) {
+  test(`delve board submissions and claim panel fit at ${label}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await mockApi(page);
+    await page.goto('/seasonal-event');
+    const list = page.getByRole('region', { name: 'Team submissions' });
+    await expect(list).toContainText('Lynx Titan');
+    expect(await noSideScroll(page)).toBe(true);
+    if (SHOTS_DIR) {
+      await list.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${SHOTS_DIR}/delve-subs-${label}.png` });
+    }
+
+    await page.getByLabel('Row 1, column 5, open').click();
+    const panel = page.getByRole('dialog');
+    await expect(panel).toContainText('paste (Ctrl+V)');
+    await panel.getByLabel(/Submitting for a teammate/).check();
+    await expect(panel.getByLabel('Teammate').locator('option')).toHaveText([
+      'Pick a teammate',
+      'Lynx Titan',
+      'Zezima',
+    ]);
+    expect(await noSideScroll(page)).toBe(true);
+    if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-claim-${label}.png` });
+  });
+}
