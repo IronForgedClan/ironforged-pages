@@ -71,7 +71,7 @@ export interface DelveTeamInfo {
   members?: string[];
 }
 
-/** One of the team's pending or approved claims, as teammates see it on the board. */
+/** One of the team's claims, as teammates see it on the board. */
 export interface DelveSubmission {
   id: string;
   task_id: string;
@@ -79,10 +79,14 @@ export interface DelveSubmission {
   row: number | null;
   /** Who the claim is for (a teammate may have sent it). */
   rsn: string;
-  status: 'pending' | 'approved';
+  status: 'pending' | 'approved' | 'rejected';
   pet: boolean;
   submitted_at: string;
   image_url: string | null;
+  /** Staff's reason, on rejected claims only. */
+  review_note?: string | null;
+  /** When it was rejected, on rejected claims only. */
+  reviewed_at?: string | null;
 }
 
 export type DelveBoard =

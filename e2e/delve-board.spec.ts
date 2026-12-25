@@ -48,6 +48,20 @@ const submissions = Array.from({ length: 4 }, (_, i) => ({
       : null,
 }));
 
+submissions.push({
+  id: 'r1',
+  task_id: 't4',
+  title: 'Obtain a very long named unique drop from the Theatre of Blood',
+  row: 1,
+  rsn: 'Zezima',
+  status: 'rejected',
+  pet: false,
+  submitted_at: '2026-12-24T09:00:00Z',
+  image_url: null,
+  review_note: 'The drop message is cut off at the bottom; show the whole chatbox.',
+  reviewed_at: '2026-12-24T11:00:00Z',
+} as (typeof submissions)[number]);
+
 async function mockApi(page: Page) {
   await page.route('**/auth-proxy/**', (r) => r.abort());
   await page.route('**/api-proxy/**', (r) => r.fulfill({ status: 404, body: '{}' }));
@@ -122,7 +136,7 @@ for (const [label, viewport] of [
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await page.getByLabel('Row 1, column 5, open').click();
+    await page.getByLabel('Row 1, column 5, open, 1 rejected').click();
     const panel = page.getByRole('dialog');
     await expect(panel).toContainText('paste (Ctrl+V)');
     await panel.getByLabel(/Submitting for a teammate/).check();
@@ -133,6 +147,13 @@ for (const [label, viewport] of [
     ]);
     expect(await noSideScroll(page)).toBe(true);
     if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-claim-${label}.png` });
+    await panel.getByRole('button', { name: /Rejected \(1\)/ }).click();
+    const why = page.getByRole('dialog', { name: 'Rejected claims' });
+    await expect(why).toContainText('cut off at the bottom');
+    expect(await noSideScroll(page)).toBe(true);
+    if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-rejected-${label}.png` });
+    await page.keyboard.press('Escape');
+    await expect(why).toHaveCount(0);
     await page.keyboard.press('Escape');
 
     if (label === '1280') {

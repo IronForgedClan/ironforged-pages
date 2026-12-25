@@ -5,7 +5,11 @@ import { DelveTilePeek } from './DelveTilePeek';
 import type { DelveSubmission } from '@/lib/delve';
 
 const rect = { top: 300, bottom: 340, left: 100, right: 140, width: 40, height: 40 } as DOMRect;
-const sub = (id: string, rsn: string, status: 'pending' | 'approved'): DelveSubmission => ({
+const sub = (
+  id: string,
+  rsn: string,
+  status: 'pending' | 'approved' | 'rejected',
+): DelveSubmission => ({
   id,
   task_id: 'm',
   title: 'Four',
@@ -42,6 +46,15 @@ describe('DelveTilePeek', () => {
     expect(card.textContent).not.toContain('Zezima');
     expect(card.textContent).toContain('+1 more');
     expect(card.textContent).toContain('Click to claim');
+  });
+
+  it('leaves rejected claims out of the senders and counts them instead', () => {
+    const subs = [sub('a', 'Alpha', 'rejected'), sub('b', 'Bravo', 'pending')];
+    render(<DelveTilePeek tile={tile} submissions={subs} rect={rect} />);
+    const card = screen.getByRole('tooltip');
+    expect(card.textContent).not.toContain('Alpha');
+    expect(card.textContent).toContain('Bravo');
+    expect(card.textContent).toContain('1 rejected');
   });
 
   it('a locked tile says how it opens and shows no task', () => {

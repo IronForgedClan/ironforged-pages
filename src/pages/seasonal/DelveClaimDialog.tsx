@@ -18,7 +18,7 @@ import {
   type DelveSubmission,
   type DelveTile,
 } from '@/lib/delve';
-import { DelveSubmissions } from './DelveSubmissions';
+import { DelveRejections, DelveSubmissions } from './DelveSubmissions';
 
 const STATE = {
   locked: { label: 'Locked', color: 'var(--if-text-dim)' },
@@ -96,7 +96,7 @@ export function DelveClaimDialog({
   petAvailable?: boolean;
   /** The team's players; any but the viewer can be picked to submit for. */
   members?: string[];
-  /** This tile's pending and approved claims, newest first. */
+  /** This tile's claims, newest first (rejected ones open in their own dialog). */
   submissions?: DelveSubmission[];
   onClose: () => void;
   onDone: () => void;
@@ -186,6 +186,8 @@ export function DelveClaimDialog({
   const waiting = (p?.pending ?? 0) + (p?.pet === 'pending' ? 1 : 0);
   const state = STATE[tile.state];
   const points = delveRowPointsLabel(tile.row);
+  const sent = submissions.filter((s) => s.status !== 'rejected');
+  const rejections = submissions.filter((s) => s.status === 'rejected');
 
   // Portalled to <body>: the page's enter animation uses a transform, which would otherwise make this
   // `position: fixed` panel stick to the page wrapper instead of the screen (the sheet ended up under the footer).
@@ -266,7 +268,8 @@ export function DelveClaimDialog({
           ) : null}
 
           {/* An open tile with nothing sent yet goes straight to the form. */}
-          {submissions.length || !canClaim ? <DelveSubmissions submissions={submissions} /> : null}
+          {sent.length || !canClaim ? <DelveSubmissions submissions={sent} /> : null}
+          <DelveRejections rejections={rejections} />
 
           {canClaim ? (
             <>

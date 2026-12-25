@@ -6,5 +6,6 @@
   - open any tile to see its claims, even while they wait for review; screenshots open full size on the page
   - tiles with a claim waiting show the clock, even when they need more screenshots
   - the tile panel now opens in the middle of the screen
+  - rejected claims show staff's reason under a "Rejected" button in the tile, and the tile gets a red mark
 - Seasonal: paste a screenshot with Ctrl+V when submitting, and submit a claim for a teammate
 - Staff: the seasonal "Plugin" tab is now "Submissions", without the old Plugin API and Seasonal Event ID settings; the staff "complete tile" override is gone

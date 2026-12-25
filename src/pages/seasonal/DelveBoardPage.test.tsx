@@ -200,6 +200,44 @@ describe('DelveBoardPage', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('rejected claims stay out of the list and open in their own dialog with the reason', async () => {
+    const rejected = (id: string, rsn: string, note: string | null) => ({
+      id,
+      task_id: 'b',
+      title: 'Open task',
+      row: 1,
+      rsn,
+      status: 'rejected' as const,
+      pet: false,
+      submitted_at: '2026-12-24T10:00:00Z',
+      image_url: null,
+      review_note: note,
+      reviewed_at: '2026-12-24T12:00:00Z',
+    });
+    vi.mocked(fetchDelveBoard).mockResolvedValue({
+      ...live,
+      submissions: [
+        rejected('r1', 'Lynx Titan', 'Drop message is cut off'),
+        rejected('r2', 'Alpha', null),
+      ],
+    });
+    render(<DelveBoardPage />);
+    const tile = await screen.findByLabelText('Row 1, column 2, open, 2 rejected');
+    fireEvent.click(tile);
+    const panel = screen.getByRole('dialog');
+    expect(screen.queryByRole('region', { name: 'Submissions for this tile' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Rejected \(2\)/ }));
+    const why = screen.getByRole('dialog', { name: 'Rejected claims' });
+    expect(why.textContent).toContain('Drop message is cut off');
+    expect(why.textContent).toContain('No reason given');
+    expect(why.textContent).toContain('Lynx Titan');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Rejected claims' })).toBeNull();
+    expect(screen.getByRole('dialog')).toBe(panel);
+  });
+
   it('the tile panel is a centred modal that closes from its backdrop', async () => {
     vi.mocked(fetchDelveBoard).mockResolvedValue(live);
     render(<DelveBoardPage />);

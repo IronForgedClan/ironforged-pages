@@ -1,5 +1,5 @@
 /** One Delve board cell, rendered by DelveBoardPage and StaffDelveLivePage. */
-import { Check, Clock, Lock } from 'lucide-react';
+import { AlertCircle, Check, Clock, Lock } from 'lucide-react';
 import { delveIconUrl, type DelveTile as Tile } from '@/lib/delve';
 
 /**
@@ -11,19 +11,23 @@ import { delveIconUrl, type DelveTile as Tile } from '@/lib/delve';
  * without it (staff live view) none is. Locked tiles carry no task text or icon: the member API sends them
  * without a task or progress. Multi-count tiles that aren't complete show "approved/required", and an open
  * tile with claims waiting for review gets the pending clock too. `onPeek` reports mouse hover and keyboard
- * focus (with the tile's element) and their end (null), for the board's summary card.
+ * focus (with the tile's element) and their end (null), for the board's summary card. An open tile whose
+ * claims were rejected, with none waiting, gets a red alert mark so players know to look why.
  */
 export function DelveTile({
   tile,
   onOpen,
   selected = false,
   onPeek,
+  rejected = 0,
 }: {
   tile: Tile;
   onOpen?: (t: Tile) => void;
   /** The tile whose task panel is open. */
   selected?: boolean;
   onPeek?: (t: Tile, el: HTMLElement | null) => void;
+  /** How many of the team's claims on this tile were rejected. */
+  rejected?: number;
 }) {
   const p = tile.progress;
   const counted =
@@ -31,7 +35,7 @@ export function DelveTile({
   const waiting = tile.state === 'open' ? (p?.pending ?? 0) + (p?.pet === 'pending' ? 1 : 0) : 0;
   const label = `Row ${tile.row}, column ${tile.col + 1}, ${tile.state}${counted ? `, ${counted} approved` : ''}${
     waiting ? `, ${waiting} waiting review` : ''
-  }`;
+  }${tile.state === 'open' && rejected ? `, ${rejected} rejected` : ''}`;
   const itemId = tile.state === 'locked' ? null : tile.task?.item_id;
   const cls = `if-delve-tile is-${tile.state}${selected ? ' is-selected' : ''}`;
   // Not on touch: the tap opens the panel, and a card left behind would cover the board.
@@ -63,6 +67,14 @@ export function DelveTile({
           strokeWidth={4}
           className="if-delve-mark"
           style={{ color: 'var(--if-quest-done)' }}
+        />
+      ) : null}
+      {tile.state === 'open' && rejected && !waiting ? (
+        <AlertCircle
+          aria-hidden
+          strokeWidth={3}
+          className="if-delve-mark"
+          style={{ color: 'var(--if-quest-none)' }}
         />
       ) : null}
       {tile.state === 'pending' || waiting ? (

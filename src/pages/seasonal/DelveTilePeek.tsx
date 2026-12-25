@@ -39,8 +39,10 @@ export function DelveTilePeek({
     p && p.required > 1
       ? `${p.approved}/${p.required} approved${waiting ? ` · ${waiting} waiting` : ''}`
       : null;
-  const shown = submissions.slice(0, SENDERS_SHOWN);
-  const more = submissions.length - shown.length;
+  const active = submissions.filter((s) => s.status !== 'rejected');
+  const rejected = submissions.length - active.length;
+  const shown = active.slice(0, SENDERS_SHOWN);
+  const more = active.length - shown.length;
   const meta = [`Row ${tile.row}`, delveRowPointsLabel(tile.row)].filter(Boolean).join(' · ');
 
   return createPortal(
@@ -93,6 +95,11 @@ export function DelveTilePeek({
             </ul>
           ) : tile.state === 'open' ? (
             <p style={{ color: 'var(--if-text-dim)' }}>Nobody has sent one yet.</p>
+          ) : null}
+          {rejected ? (
+            <p style={{ color: 'var(--if-quest-none)' }}>
+              {`${rejected} rejected · open the tile to see why`}
+            </p>
           ) : null}
           <p style={{ color: 'var(--if-text-dim)' }}>
             {tile.state === 'open' ? 'Click to claim' : 'Click for details'}

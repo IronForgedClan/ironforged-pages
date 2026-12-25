@@ -89,6 +89,8 @@ export function DelveBoardPage() {
   const byPos = new Map(live ? live.tiles.map((t) => [`${t.row}:${t.col}`, t] as const) : []);
   const deepest = live ? deepestReached(live.tiles) : 1;
   const subsFor = (t: Tile) => (live?.submissions ?? []).filter((s) => s.task_id === t.task?.id);
+  const rejectedOn = (t: Tile | undefined) =>
+    t?.task ? subsFor(t).filter((s) => s.status === 'rejected').length : 0;
   const onPeek = (t: Tile, el: HTMLElement | null) =>
     setPeek(el ? { tile: t, rect: el.getBoundingClientRect() } : null);
 
@@ -181,6 +183,7 @@ export function DelveBoardPage() {
                                   setActive(t);
                                 }}
                                 onPeek={live ? onPeek : undefined}
+                                rejected={rejectedOn(byPos.get(`${r}:${c}`))}
                                 selected={active?.row === r && active?.col === c}
                               />
                             </div>
