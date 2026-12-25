@@ -8,6 +8,11 @@ import { expect, test, type Page } from '@playwright/test';
 const SHOTS_DIR = process.env.SHOTS_DIR;
 const ROWS = 8;
 const COLS = 20;
+const PARTS = [
+  { name: "Skull of Vet'ion", count: 1 },
+  { name: 'Fangs of Venenatis', count: 1 },
+  { name: 'Claws of Callisto', count: 1 },
+];
 const tiles = Array.from({ length: ROWS * COLS }, (_, i) => {
   const row = Math.floor(i / COLS) + 1;
   const col = i % COLS;
@@ -27,9 +32,15 @@ const tiles = Array.from({ length: ROWS * COLS }, (_, i) => {
                 : `Task ${i}`,
             description: 'Do the thing.',
             proof_hint: 'Show the drop message.',
-            required_count: 1,
+            required_count: col === 4 ? 3 : 1,
+            ...(col === 4 ? { parts: PARTS } : {}),
           },
-          progress: { approved: 0, pending: 0, required: 1, pet: null },
+          progress: {
+            approved: 0,
+            pending: col === 4 ? 1 : 0,
+            required: col === 4 ? 3 : 1,
+            pet: null,
+          },
         }),
   };
 });
@@ -48,6 +59,18 @@ const submissions = Array.from({ length: 4 }, (_, i) => ({
       : null,
 }));
 
+submissions.push({
+  id: 'p1',
+  task_id: 't4',
+  title: 'Obtain a very long named unique drop from the Theatre of Blood',
+  row: 1,
+  rsn: 'Lynx Titan',
+  status: 'pending',
+  pet: false,
+  submitted_at: '2026-12-24T10:30:00Z',
+  image_url: null,
+  part: "Skull of Vet'ion",
+} as (typeof submissions)[number]);
 submissions.push({
   id: 'r1',
   task_id: 't4',
@@ -136,9 +159,13 @@ for (const [label, viewport] of [
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await page.getByLabel('Row 1, column 5, open, 1 rejected').click();
+    await page
+      .getByLabel(/^Row 1, column 5, open, 0\/3 approved, 1 waiting review, 1 rejected$/)
+      .click();
     const panel = page.getByRole('dialog');
     await expect(panel).toContainText('paste (Ctrl+V)');
+    await expect(panel.getByRole('radio', { name: /Skull of Vet'ion/ })).toBeDisabled();
+    await panel.getByRole('radio', { name: /Fangs of Venenatis/ }).check();
     await panel.getByLabel(/Submitting for a teammate/).check();
     await expect(panel.getByLabel('Teammate').locator('option')).toHaveText([
       'Pick a teammate',

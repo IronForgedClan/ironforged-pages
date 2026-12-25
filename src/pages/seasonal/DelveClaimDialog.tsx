@@ -13,6 +13,7 @@ import { normalizeRsnKey } from '@/lib/seasonalEventUtils';
 import {
   DelveApiError,
   delveIconUrl,
+  delvePartStatus,
   delveRowPointsLabel,
   submitDelveClaim,
   type DelveSubmission,
@@ -79,6 +80,84 @@ function ProgressBoxes({
   );
 }
 
+type PartRow = ReturnType<typeof delvePartStatus>[number];
+
+/** "1 of 2 · waiting · Lynx Titan" style status for one piece. */
+function partLabel(p: PartRow): string {
+  const sent = p.approved + p.pending;
+  const tally = p.count > 1 ? `${sent} of ${p.count}` : '';
+  const who = p.senders.join(', ');
+  const state = p.full
+    ? `${p.pending ? 'waiting' : 'approved'} · ${who}`
+    : p.pending
+      ? `one waiting · ${who}`
+      : '';
+  return [tally, state].filter(Boolean).join(' · ');
+}
+
+/**
+ * The tile's pieces. With `onPick`, radios to choose which piece the screenshot shows (a full piece is taken
+ * and disabled); without it, a read-only status list.
+ */
+function PartsList({
+  parts,
+  picked,
+  onPick,
+}: {
+  parts: PartRow[];
+  picked?: string;
+  onPick?: (name: string) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend
+        className="mb-1 text-lg"
+        style={{ fontFamily: 'var(--if-font-ui)', color: 'var(--if-osrs-orange)' }}
+      >
+        {onPick ? 'Which piece is this?' : 'Pieces'}
+      </legend>
+      {parts.map((p) => {
+        const color =
+          p.full && !p.pending
+            ? 'var(--if-quest-done)'
+            : p.full
+              ? 'var(--if-osrs-cyan)'
+              : 'var(--if-text)';
+        return (
+          <label
+            key={p.name}
+            className={`flex min-h-11 items-center gap-2 border-2 px-3 py-1 ${
+              onPick && !p.full ? 'cursor-pointer' : ''
+            }`}
+            style={{
+              background: 'var(--if-void)',
+              borderColor: onPick && picked === p.name ? 'var(--if-osrs-yellow)' : '#000',
+              opacity: onPick && p.full ? 0.6 : 1,
+            }}
+          >
+            {onPick ? (
+              <input
+                type="radio"
+                name="delve-part"
+                className="accent-[var(--if-smolder)]"
+                checked={picked === p.name}
+                disabled={p.full}
+                onChange={() => onPick(p.name)}
+              />
+            ) : null}
+            <span className="min-w-0 flex-1 break-words" style={{ color }}>
+              {p.name}
+            </span>
+            <span className="shrink-0 text-right text-sm" style={{ color: 'var(--if-text-muted)' }}>
+              {partLabel(p) || (onPick ? '' : 'needed')}
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
 /**
  * Modal over the board (backdrop click, Escape and the close button all close it), a bottom sheet on
  * phones. Calls `onDone` after a successful submit.
@@ -110,6 +189,7 @@ export function DelveClaimDialog({
   const [dragging, setDragging] = useState(false);
   const [forTeammate, setForTeammate] = useState(false);
   const [teammate, setTeammate] = useState('');
+  const [part, setPart] = useState('');
   const { user } = useAuth();
   const me = normalizeRsnKey(user?.rsn ?? '');
   const teammates = members.filter((m) => normalizeRsnKey(m) !== me);
@@ -117,6 +197,11 @@ export function DelveClaimDialog({
   const closeRef = useRef<HTMLButtonElement>(null);
   const task = tile.task;
   const canClaim = tile.state === 'open';
+  const usingPet = petAvailable && usePet;
+  const pieces = task?.parts?.length ? delvePartStatus(task.parts, submissions) : null;
+  const openPieces = pieces?.filter((x) => !x.full) ?? [];
+  // With one piece left there's nothing to choose.
+  const chosen = part || (openPieces.length === 1 ? openPieces[0].name : '');
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -164,7 +249,7 @@ export function DelveClaimDialog({
   chooseRef.current = choose;
 
   async function submit() {
-    if (!file || !task) return;
+    if (!file || !task || (pieces && !usingPet && !chosen)) return;
     setBusy(true);
     setError('');
     try {
@@ -174,6 +259,7 @@ export function DelveClaimDialog({
         note,
         petAvailable && usePet,
         forTeammate && teammate ? teammate : undefined,
+        pieces && !usingPet ? chosen : undefined,
       );
       onDone();
     } catch (e) {
@@ -251,7 +337,7 @@ export function DelveClaimDialog({
           className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4 text-base"
           style={{ fontFamily: 'var(--if-font-body)' }}
         >
-          {p && p.required > 1 && tile.state !== 'completed' ? (
+          {!task.parts?.length && p && p.required > 1 && tile.state !== 'completed' ? (
             <ProgressBoxes approved={p.approved} waiting={p.pending} required={p.required} />
           ) : null}
           {task.description ? <p className="leading-relaxed">{task.description}</p> : null}
@@ -268,11 +354,15 @@ export function DelveClaimDialog({
           ) : null}
 
           {/* An open tile with nothing sent yet goes straight to the form. */}
+          {pieces && !canClaim ? <PartsList parts={pieces} /> : null}
           {sent.length || !canClaim ? <DelveSubmissions submissions={sent} /> : null}
           <DelveRejections rejections={rejections} />
 
           {canClaim ? (
             <>
+              {pieces && !usingPet ? (
+                <PartsList parts={pieces} picked={chosen} onPick={setPart} />
+              ) : null}
               <label
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -405,7 +495,12 @@ export function DelveClaimDialog({
             <StoneButton
               variant="primary"
               className="w-full"
-              disabled={!file || busy || (forTeammate && !teammate)}
+              disabled={
+                !file ||
+                busy ||
+                (forTeammate && !teammate) ||
+                Boolean(pieces && !usingPet && !chosen)
+              }
               onClick={submit}
             >
               {busy ? 'Submitting…' : 'Submit'}

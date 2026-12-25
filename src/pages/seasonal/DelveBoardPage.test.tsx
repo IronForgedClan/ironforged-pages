@@ -146,7 +146,7 @@ describe('DelveBoardPage', () => {
     fireEvent.click(screen.getByLabelText(/Use our pet for this row/));
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
     await waitFor(() =>
-      expect(submitDelveClaim).toHaveBeenCalledWith('b', file, '', true, undefined),
+      expect(submitDelveClaim).toHaveBeenCalledWith('b', file, '', true, undefined, undefined),
     );
     unmount();
 
@@ -186,7 +186,7 @@ describe('DelveBoardPage', () => {
     fireEvent.change(pick, { target: { value: 'Lynx Titan' } });
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
     await waitFor(() =>
-      expect(submitDelveClaim).toHaveBeenCalledWith('b', file, '', false, 'Lynx Titan'),
+      expect(submitDelveClaim).toHaveBeenCalledWith('b', file, '', false, 'Lynx Titan', undefined),
     );
   });
 
@@ -236,6 +236,57 @@ describe('DelveBoardPage', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Rejected claims' })).toBeNull();
     expect(screen.getByRole('dialog')).toBe(panel);
+  });
+
+  it('a tile with pieces asks which one; a piece already sent is taken and cannot be picked', async () => {
+    const parts = [
+      { name: "Skull of Vet'ion", count: 1 },
+      { name: 'Fangs of Venenatis', count: 1 },
+      { name: 'Claws of Callisto', count: 1 },
+    ];
+    const tiles = live.tiles.map((t) =>
+      t.task?.id === 'b'
+        ? {
+            ...t,
+            progress: { approved: 0, pending: 1, required: 3, pet: null },
+            task: { ...t.task, required_count: 3, parts },
+          }
+        : t,
+    );
+    vi.mocked(fetchDelveBoard).mockResolvedValue({
+      ...live,
+      tiles,
+      submissions: [
+        {
+          id: 's1',
+          task_id: 'b',
+          title: 'Open task',
+          row: 1,
+          rsn: 'Lynx Titan',
+          status: 'pending',
+          pet: false,
+          part: "Skull of Vet'ion",
+          submitted_at: '2026-12-24T10:00:00Z',
+          image_url: null,
+        },
+      ],
+    });
+    vi.mocked(submitDelveClaim).mockResolvedValue({ id: 'x' });
+    render(<DelveBoardPage />);
+    fireEvent.click(await screen.findByLabelText(/Row 1, column 2, open/));
+    const skull = screen.getByRole('radio', { name: /Skull of Vet'ion/ });
+    expect(skull).toBeDisabled();
+    expect(skull.closest('label')?.textContent).toContain('Lynx Titan');
+    fireEvent.change(screen.getByLabelText('Screenshot'), {
+      target: { files: [new File(['x'], 'p.png', { type: 'image/png' })] },
+    });
+    const submit = screen.getByRole('button', { name: 'Submit' });
+    expect(submit).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio', { name: /Fangs of Venenatis/ }));
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(vi.mocked(submitDelveClaim).mock.calls[0]?.[5]).toBe('Fangs of Venenatis'),
+    );
   });
 
   it('the tile panel is a centred modal that closes from its backdrop', async () => {

@@ -18,6 +18,43 @@ export function delveRowPointsLabel(row: number): string {
   return pts == null ? '' : `${pts} ${pts === 1 ? 'pt' : 'pts'}`;
 }
 
+/** A named piece of a "one of each" tile; `count` is how many of it the tile takes. */
+export interface DelvePart {
+  name: string;
+  count: number;
+}
+
+/** Reads staff's "Skull of Vet'ion + 2x Zombie axe" into pieces; blank gives none. */
+export function parseDelveParts(text: string): DelvePart[] {
+  return text
+    .split('+')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => {
+      const m = /^(\d+)\s*x\s+(.+)$/i.exec(s);
+      return m ? { name: m[2].trim(), count: Number(m[1]) } : { name: s, count: 1 };
+    });
+}
+
+/** Writes pieces back as staff type them: count prefix only when above one. */
+export const formatDelveParts = (parts: DelvePart[] | null | undefined): string =>
+  (parts ?? []).map((p) => (p.count > 1 ? `${p.count}x ${p.name}` : p.name)).join(' + ');
+
+/** Per piece: how many approved and waiting (pet and rejected claims don't count), and who sent them. */
+export function delvePartStatus(parts: DelvePart[], submissions: DelveSubmission[]) {
+  return parts.map((p) => {
+    const mine = submissions.filter((s) => !s.pet && s.status !== 'rejected' && s.part === p.name);
+    const approved = mine.filter((s) => s.status === 'approved').length;
+    return {
+      ...p,
+      approved,
+      pending: mine.length - approved,
+      senders: mine.map((s) => s.rsn),
+      full: mine.length >= p.count,
+    };
+  });
+}
+
 export interface DelveTask {
   id: string;
   row_index: number;
@@ -30,6 +67,8 @@ export interface DelveTask {
   item_id?: number | null;
   /** Claude may approve this tile's claims by itself (when the event switch is on). The API sends 1/0. */
   auto_approve?: boolean | 0 | 1;
+  /** Named pieces; when set, required_count is their total. */
+  parts?: DelvePart[] | null;
 }
 
 /** Whether a task allows auto-approval; absent means on, as on the API. */
@@ -44,6 +83,7 @@ export interface DelveTileTask {
   proof_hint: string | null;
   required_count: number;
   item_id?: number | null;
+  parts?: DelvePart[] | null;
 }
 
 export interface DelveTileProgress {
@@ -87,6 +127,8 @@ export interface DelveSubmission {
   review_note?: string | null;
   /** When it was rejected, on rejected claims only. */
   reviewed_at?: string | null;
+  /** The piece it is for, on tiles with pieces. */
+  part?: string | null;
 }
 
 export type DelveBoard =
@@ -124,6 +166,7 @@ interface DelveTaskInput {
   required_count?: number;
   item_id?: number | null;
   auto_approve?: boolean;
+  parts?: DelvePart[] | null;
 }
 
 /** Thrown for any non-2xx response; `message` is the API's `error` string. */
@@ -180,6 +223,7 @@ export function submitDelveClaim(
   note = '',
   usePet = false,
   forRsn?: string,
+  part?: string,
 ): Promise<{ id: string }> {
   const form = new FormData();
   form.append('task_id', taskId);
@@ -187,6 +231,7 @@ export function submitDelveClaim(
   form.append('note', note);
   if (usePet) form.append('use_pet', '1');
   if (forRsn) form.append('for_rsn', forRsn);
+  if (part) form.append('part', part);
   return request(`${BASE}/claims`, { method: 'POST', body: form });
 }
 

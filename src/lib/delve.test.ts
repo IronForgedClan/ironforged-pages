@@ -208,3 +208,18 @@ describe('DELVE_TASK_CSV_TEMPLATE', () => {
     expect(r.tasks[1]).toMatchObject({ required_count: 3, item_id: 1965 });
   });
 });
+
+describe('Delve tile pieces text', () => {
+  it('reads "a + 2x b" into pieces with counts, and writes them back the same way', async () => {
+    const { parseDelveParts, formatDelveParts } = await import('@/lib/delve');
+    const parts = parseDelveParts("Skull of Vet'ion + 2x Zombie axe +  3 x Shark paint ");
+    expect(parts).toEqual([
+      { name: "Skull of Vet'ion", count: 1 },
+      { name: 'Zombie axe', count: 2 },
+      { name: 'Shark paint', count: 3 },
+    ]);
+    expect(formatDelveParts(parts)).toBe("Skull of Vet'ion + 2x Zombie axe + 3x Shark paint");
+    expect(parseDelveParts('  ')).toEqual([]);
+    expect(formatDelveParts(null)).toBe('');
+  });
+});

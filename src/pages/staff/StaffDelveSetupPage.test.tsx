@@ -148,6 +148,27 @@ describe('StaffDelveSetupPage', () => {
     expect(sent('/tasks/t1-1', 'PUT')).toBeUndefined();
   });
 
+  it('pieces typed as "a + 2x b" are sent as a list, and Needs then shows their total', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByLabelText('Edit pieces of Task 1.0'));
+    const input = screen.getByLabelText('pieces of Task 1.0');
+    fireEvent.change(input, { target: { value: "Skull of Vet'ion + 2x Zombie axe" } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => {
+      const put = sent('/tasks/t1-0', 'PUT');
+      expect(put).toBeTruthy();
+      expect(JSON.parse(String(put!.init!.body))).toMatchObject({
+        parts: [
+          { name: "Skull of Vet'ion", count: 1 },
+          { name: 'Zombie axe', count: 2 },
+        ],
+        required_count: 3,
+      });
+    });
+    expect(screen.queryByLabelText('Edit screenshots needed for Task 1.0')).toBeNull();
+    expect(screen.getByTitle('Set by its pieces')).toHaveTextContent('3');
+  });
+
   it('the Auto-approve box turns a tile off, even once the event has started', async () => {
     startsAt = new Date(Date.now() - H).toISOString();
     renderPage();

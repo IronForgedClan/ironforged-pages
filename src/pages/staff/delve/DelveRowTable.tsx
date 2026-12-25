@@ -3,22 +3,32 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { staffSurface } from '@/components/staff/staffTheme';
-import { allowsAutoApprove, type DelveTask } from '@/lib/delve';
+import { allowsAutoApprove, formatDelveParts, type DelveTask } from '@/lib/delve';
 import { DelveItemPicker } from './DelveItemPicker';
 
 const LOCKED = 'Locked: the event has started';
-type Field = 'title' | 'required_count' | 'proof_hint' | 'description' | 'item_id' | 'auto_approve';
+type Field =
+  | 'title'
+  | 'required_count'
+  | 'proof_hint'
+  | 'description'
+  | 'item_id'
+  | 'auto_approve'
+  | 'parts';
 
 /** Click to edit; Enter or blur saves, Escape restores. Saving an unchanged value sends nothing. */
 function Cell({
   value,
   label,
   numeric = false,
+  placeholder = '—',
   onCommit,
 }: {
   value: string;
   label: string;
   numeric?: boolean;
+  /** Shown while empty. */
+  placeholder?: string;
   onCommit: (next: string) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -44,7 +54,7 @@ function Cell({
         }`}
         title={value || undefined}
       >
-        {value || '—'}
+        {value || placeholder}
       </button>
     );
   }
@@ -215,6 +225,13 @@ export function DelveRowTable({
                     label={`title of ${t.title}`}
                     onCommit={(v) => onSave(t, 'title', v)}
                   />
+                  {/* "One of each" tiles: the pieces players pick from, so a piece can't be sent twice. */}
+                  <Cell
+                    value={formatDelveParts(t.parts)}
+                    label={`pieces of ${t.title}`}
+                    placeholder="+ pieces (a + 2x b)"
+                    onCommit={(v) => onSave(t, 'parts', v)}
+                  />
                   {errors[t.id] ? (
                     <p role="alert" className="px-2 pb-1 text-xs text-[#f07178]">
                       {errors[t.id]}
@@ -222,12 +239,21 @@ export function DelveRowTable({
                   ) : null}
                 </td>
                 <td>
-                  <Cell
-                    value={String(t.required_count ?? 1)}
-                    label={`screenshots needed for ${t.title}`}
-                    numeric
-                    onCommit={(v) => onSave(t, 'required_count', v)}
-                  />
+                  {t.parts?.length ? (
+                    <span
+                      title="Set by its pieces"
+                      className="flex min-h-11 items-center px-2 text-sm text-[var(--if-text-muted)]"
+                    >
+                      {t.required_count}
+                    </span>
+                  ) : (
+                    <Cell
+                      value={String(t.required_count ?? 1)}
+                      label={`screenshots needed for ${t.title}`}
+                      numeric
+                      onCommit={(v) => onSave(t, 'required_count', v)}
+                    />
+                  )}
                 </td>
                 <td>
                   <Cell

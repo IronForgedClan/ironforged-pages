@@ -57,6 +57,29 @@ describe('DelveTilePeek', () => {
     expect(card.textContent).toContain('1 rejected');
   });
 
+  it('a tile with pieces lists each piece and whether it is approved, waiting or still needed', () => {
+    const parts = [
+      { name: 'Skull', count: 1 },
+      { name: 'Fangs', count: 1 },
+      { name: 'Claws', count: 1 },
+    ];
+    const subs = [
+      { ...sub('a', 'Alpha', 'approved'), part: 'Skull' },
+      { ...sub('b', 'Bravo', 'pending'), part: 'Fangs' },
+    ];
+    render(
+      <DelveTilePeek
+        tile={{ ...tile, task: { ...tile.task, required_count: 3, parts } }}
+        submissions={subs}
+        rect={rect}
+      />,
+    );
+    const text = screen.getByRole('tooltip').textContent ?? '';
+    expect(text).toMatch(/Skull.*approved/);
+    expect(text).toMatch(/Fangs.*waiting/);
+    expect(text).toMatch(/Claws.*needed/);
+  });
+
   it('a locked tile says how it opens and shows no task', () => {
     render(
       <DelveTilePeek tile={{ row: 3, col: 0, state: 'locked' }} submissions={[]} rect={rect} />,

@@ -19,6 +19,7 @@ import {
   saveDelveTask,
   setDelveRowShuffle,
   allowsAutoApprove,
+  parseDelveParts,
 } from '@/lib/delve';
 import { DelveRowLadder } from './delve/DelveRowLadder';
 import { DelveRowTable } from './delve/DelveRowTable';
@@ -86,12 +87,28 @@ export default function StaffDelveSetupPage() {
 
   async function saveField(
     task: DelveTask,
-    field: 'title' | 'required_count' | 'proof_hint' | 'description' | 'item_id' | 'auto_approve',
+    field:
+      | 'title'
+      | 'required_count'
+      | 'proof_hint'
+      | 'description'
+      | 'item_id'
+      | 'auto_approve'
+      | 'parts',
     value: string,
   ) {
     const fail = (text: string) => setErrors((m) => ({ ...m, [task.id]: text }));
     if (field === 'title' && !value) return fail('Title is required.');
-    const need = field === 'required_count' ? (value ? Number(value) : 1) : task.required_count;
+    const parts = field === 'parts' ? parseDelveParts(value) : (task.parts ?? null);
+    if (parts?.some((p) => p.count < 1 || p.count > 50))
+      return fail('Each piece needs a count from 1 to 50.');
+    const need = parts?.length
+      ? parts.reduce((n, p) => n + p.count, 0)
+      : field === 'required_count'
+        ? value
+          ? Number(value)
+          : 1
+        : task.required_count;
     if (!Number.isInteger(need) || need < 1 || need > 50)
       return fail('Needs must be a whole number from 1 to 50.');
     const parsed =
@@ -104,7 +121,10 @@ export default function StaffDelveSetupPage() {
               ? Number(value)
               : null
             : value || null;
-    const next = { ...task, [field]: parsed };
+    const next =
+      field === 'parts'
+        ? { ...task, parts: parts?.length ? parts : null, required_count: need }
+        : { ...task, [field]: parsed };
     // Show the change at once, so a second edit on this task builds on it instead of the old values.
     setTasks((ts) => ts.map((t) => (t.id === task.id ? next : t)));
     try {
@@ -117,6 +137,7 @@ export default function StaffDelveSetupPage() {
         required_count: next.required_count,
         item_id: next.item_id ?? null,
         auto_approve: allowsAutoApprove(next),
+        parts: next.parts ?? null,
       });
       setErrors((m) => {
         const rest = { ...m };

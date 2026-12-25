@@ -1,10 +1,16 @@
 /**
  * Hover summary card for a Delve tile, shown by DelveBoardPage while the mouse is over a tile or it has
- * keyboard focus: the task, row points, progress, and who sent claims. Fixed to the screen above the tile
+ * keyboard focus: the task, row points, progress, and who sent claims (or, on a tile with pieces, each piece
+ * and whether it is approved, waiting or still needed). Fixed to the screen above the tile
  * (below it near the top edge) so the board's sideways scroll can't clip it. Not interactive.
  */
 import { createPortal } from 'react-dom';
-import { delveRowPointsLabel, type DelveSubmission, type DelveTile } from '@/lib/delve';
+import {
+  delvePartStatus,
+  delveRowPointsLabel,
+  type DelveSubmission,
+  type DelveTile,
+} from '@/lib/delve';
 
 const CARD_W = 260;
 const SENDERS_SHOWN = 3;
@@ -43,6 +49,7 @@ export function DelveTilePeek({
   const rejected = submissions.length - active.length;
   const shown = active.slice(0, SENDERS_SHOWN);
   const more = active.length - shown.length;
+  const pieces = tile.task?.parts?.length ? delvePartStatus(tile.task.parts, submissions) : null;
   const meta = [`Row ${tile.row}`, delveRowPointsLabel(tile.row)].filter(Boolean).join(' · ');
 
   return createPortal(
@@ -73,7 +80,38 @@ export function DelveTilePeek({
             {tile.task?.title}
           </p>
           {progress ? <p>{progress}</p> : null}
-          {shown.length ? (
+          {pieces ? (
+            <ul className="flex flex-col gap-0.5">
+              {pieces.slice(0, 8).map((p) => {
+                const state = p.full && !p.pending ? 'approved' : p.pending ? 'waiting' : 'needed';
+                return (
+                  <li key={p.name} className="flex items-center gap-1.5">
+                    <span
+                      aria-hidden
+                      className="inline-block h-2 w-2 shrink-0"
+                      style={{
+                        background:
+                          state === 'approved'
+                            ? 'var(--if-quest-done)'
+                            : state === 'waiting'
+                              ? 'var(--if-osrs-cyan)'
+                              : 'var(--if-stone-hi)',
+                      }}
+                    />
+                    <span className="min-w-0 truncate">
+                      {p.count > 1 ? `${p.name} (${p.approved + p.pending}/${p.count})` : p.name}
+                    </span>
+                    <span className="ml-auto shrink-0" style={{ color: 'var(--if-text-dim)' }}>
+                      {state}
+                    </span>
+                  </li>
+                );
+              })}
+              {pieces.length > 8 ? (
+                <li style={{ color: 'var(--if-text-dim)' }}>{`+${pieces.length - 8} more`}</li>
+              ) : null}
+            </ul>
+          ) : shown.length ? (
             <ul className="flex flex-col gap-0.5">
               {shown.map((s) => (
                 <li key={s.id} className="flex items-center gap-1.5">
