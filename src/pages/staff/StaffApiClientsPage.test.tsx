@@ -136,7 +136,7 @@ describe('StaffApiClientsPage', () => {
     await screen.findByText(/No API clients yet/);
     const create = screen.getByRole('button', { name: 'Create client' }) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
-    expect(screen.getAllByRole('checkbox')).toHaveLength(7);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(8);
   });
 
   it('revokes after an inline confirm and marks the row revoked', async () => {
