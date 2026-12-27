@@ -375,6 +375,23 @@ describe('DelveBoardPage', () => {
     expect(await screen.findByText(line)).toBeTruthy();
   });
 
+  it('re-reads the board every 30 seconds and keeps it on screen when a refresh fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(fetchDelveBoard).mockResolvedValue(live);
+      render(<DelveBoardPage />);
+      await screen.findByLabelText('Row 1, column 2, open');
+      const before = vi.mocked(fetchDelveBoard).mock.calls.length;
+      vi.mocked(fetchDelveBoard).mockRejectedValueOnce(new Error('offline'));
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(vi.mocked(fetchDelveBoard).mock.calls.length).toBe(before + 1);
+      expect(screen.getByLabelText('Row 1, column 2, open')).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('not_started renders its line', async () => {
     vi.mocked(fetchDelveBoard).mockResolvedValue({
       state: 'not_started',

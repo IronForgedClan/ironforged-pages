@@ -16,6 +16,8 @@ import { StaffForgeCanvas } from '@/components/staff/StaffForgeCanvas';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
 import { deepestReached, rockShade } from './delveBoardView';
 
+const BOARD_REFRESH_MS = 30_000;
+
 const LINES: Record<string, string> = {
   not_ready: "Your team's board isn't ready yet.",
   no_team: "You're not on a team for this event.",
@@ -63,16 +65,34 @@ export function DelveBoardPage() {
   const [peek, setPeek] = useState<{ tile: Tile; rect: DOMRect } | null>(null);
   const shaft = useRef<HTMLDivElement>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
     try {
       setBoard(await fetchDelveBoard());
       setError('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load the board.');
+      // A failed background refresh keeps the board already on screen.
+      if (!background) setError(e instanceof Error ? e.message : 'Could not load the board.');
     }
   }, []);
   useEffect(() => {
     void load();
+  }, [load]);
+
+  // Teammates' claims and staff reviews change the board; re-read it while the tab is in view.
+  useEffect(() => {
+    const refresh = () => void load(true);
+    let timer = window.setInterval(refresh, BOARD_REFRESH_MS);
+    const onVisible = () => {
+      window.clearInterval(timer);
+      if (document.visibilityState !== 'visible') return;
+      refresh();
+      timer = window.setInterval(refresh, BOARD_REFRESH_MS);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [load]);
 
   // The card is placed from the tile's box when shown; any scroll would leave it floating elsewhere.
