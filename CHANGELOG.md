@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.25.1
+
+- Staff: bot API keys can be given Delve board access (`delve:read`)
+
 ## Website v2.25.0
 
 - Seasonal: Delve tiles that need one of each piece ask which piece your screenshot shows
