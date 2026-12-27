@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.26.0
+
+- Seasonal: the Delve board updates itself every 30 seconds, no page refresh needed
+
 ## Website v2.25.1
 
 - Staff: bot API keys can be given Delve board access (`delve:read`)
