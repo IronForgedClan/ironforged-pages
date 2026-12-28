@@ -50,6 +50,7 @@ export function StaffDropInboxPage() {
   const [status, setStatus] = useState<StatusFilter>('pending');
   const [source, setSource] = useState<SourceFilter>('');
   const [ai, setAi] = useState('');
+  const [byTeam, setByTeam] = useState(false);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<DropInboxRow[]>([]);
@@ -82,6 +83,7 @@ export function StaffDropInboxPage() {
     const params = new URLSearchParams({ status, limit: '60' });
     if (source) params.set('source', source);
     if (ai) params.set('ai', ai);
+    if (byTeam) params.set('sort', 'team');
     if (search.trim()) params.set('q', search.trim());
     try {
       let response = await fetch(`${API_URLS.API}/clan/drop-inbox?${params}`, {
@@ -112,7 +114,7 @@ export function StaffDropInboxPage() {
     } finally {
       setLoading(false);
     }
-  }, [ai, search, source, status]);
+  }, [ai, byTeam, search, source, status]);
 
   useEffect(() => {
     if (!user) return;
@@ -305,6 +307,17 @@ export function StaffDropInboxPage() {
               <option value="plugin">Plugin</option>
               <option value="web">Website</option>
               <option value="delve">Delve</option>
+            </select>
+          </label>
+          <label className="block min-w-0 sm:w-40">
+            <span className={`${staffSurface.sectionCode} mb-1 block`}>Sort</span>
+            <select
+              className={staffSurface.select}
+              value={byTeam ? 'team' : ''}
+              onChange={(event) => setByTeam(event.target.value === 'team')}
+            >
+              <option value="">Newest first</option>
+              <option value="team">By team</option>
             </select>
           </label>
           <form

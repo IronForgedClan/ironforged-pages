@@ -35,4 +35,19 @@ describe('StaffDropInboxPage suggestion filter', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Any suggestion' }));
     await waitFor(() => expect(urls()[urls().length - 1]).not.toContain('ai='));
   });
+
+  it('By team sort adds sort=team to the list request', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [], total: 0, limit: 60, offset: 0 }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<StaffDropInboxPage />);
+    const urls = () => fetchMock.mock.calls.map((c) => String(c[0]));
+    await waitFor(() => expect(urls().length).toBeGreaterThan(0));
+    expect(urls().every((u) => !u.includes('sort='))).toBe(true);
+    fireEvent.change(screen.getByLabelText('Sort'), { target: { value: 'team' } });
+    await waitFor(() => expect(urls()[urls().length - 1]).toContain('sort=team'));
+  });
 });
