@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.28.0
+
+- Staff: the Delve live page shows each team's points and ranks teams by them
+
 ## Website v2.27.0
 
 - Seasonal: the Delve board marks rows where your team has used its pet, and the claim panel says so
