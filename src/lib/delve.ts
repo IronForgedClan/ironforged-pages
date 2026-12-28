@@ -18,6 +18,14 @@ export function delveRowPointsLabel(row: number): string {
   return pts == null ? '' : `${pts} ${pts === 1 ? 'pt' : 'pts'}`;
 }
 
+/** @returns A team's points: the row points of each completed tile. */
+export function delvePoints(tiles: { row: number; state: DelveTileState }[]): number {
+  return tiles.reduce(
+    (sum, t) => sum + (t.state === 'completed' ? (DELVE_ROW_POINTS[t.row - 1] ?? 0) : 0),
+    0,
+  );
+}
+
 /** A named piece of a "one of each" tile; `count` is how many of it the tile takes. */
 export interface DelvePart {
   name: string;

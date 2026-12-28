@@ -4,7 +4,13 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DelveApiError, fetchDelveBoard, saveDelveTask, submitDelveClaim } from '@/lib/delve';
+import {
+  DelveApiError,
+  delvePoints,
+  fetchDelveBoard,
+  saveDelveTask,
+  submitDelveClaim,
+} from '@/lib/delve';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -221,5 +227,19 @@ describe('Delve tile pieces text', () => {
     expect(formatDelveParts(parts)).toBe("Skull of Vet'ion + 2x Zombie axe + 3x Shark paint");
     expect(parseDelveParts('  ')).toEqual([]);
     expect(formatDelveParts(null)).toBe('');
+  });
+});
+
+describe('delvePoints', () => {
+  it('adds the row points of completed tiles only', () => {
+    expect(
+      delvePoints([
+        { row: 1, state: 'completed' },
+        { row: 5, state: 'completed' },
+        { row: 2, state: 'pending' },
+        { row: 3, state: 'open' },
+        { row: 9, state: 'completed' },
+      ]),
+    ).toBe(7);
   });
 });

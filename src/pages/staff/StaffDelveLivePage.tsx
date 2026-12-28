@@ -1,13 +1,13 @@
 /**
  * /staff/seasonal/delve/live: Delve Bingo per-team progress with an expandable full board (task titles
- * on hover). Admiral+ or the seasonal team (staff.seasonal.config).
+ * on hover), ranked by points. Admiral+ or the seasonal team (staff.seasonal.config).
  */
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { StaffButton } from '@/components/staff/StaffButton';
 import { StaffSheet } from '@/components/staff/StaffSheet';
 import { staffSurface } from '@/components/staff/staffTheme';
-import { type DelveLiveTeam, fetchDelveLive } from '@/lib/delve';
+import { type DelveLiveTeam, delvePoints, fetchDelveLive } from '@/lib/delve';
 import { DelveTile } from '@/pages/seasonal/DelveTile';
 
 export default function StaffDelveLivePage() {
@@ -24,6 +24,11 @@ export default function StaffDelveLivePage() {
     }
   }, []);
   useEffect(() => void load(), [load]);
+
+  const points = new Map((teams ?? []).map((t) => [t.slot, delvePoints(t.tiles)]));
+  const ranked = [...(teams ?? [])].sort(
+    (a, b) => (points.get(b.slot) ?? 0) - (points.get(a.slot) ?? 0) || a.slot - b.slot,
+  );
 
   return (
     <div className="space-y-6">
@@ -46,6 +51,7 @@ export default function StaffDelveLivePage() {
             <thead>
               <tr className={`${staffSurface.mono} font-bold lowercase tracking-[0.08em]`}>
                 <th className="p-3">Team</th>
+                <th className="p-3">Points</th>
                 <th className="p-3">Completed</th>
                 <th className="p-3">Deepest row</th>
                 <th className="p-3">Pending</th>
@@ -53,9 +59,10 @@ export default function StaffDelveLivePage() {
               </tr>
             </thead>
             <tbody>
-              {(teams ?? []).map((t) => (
+              {ranked.map((t) => (
                 <tr key={t.slot} className="border-t border-[#5c4037]">
                   <td className="p-3">{t.name || `Team ${t.slot}`}</td>
+                  <td className="p-3 font-bold">{points.get(t.slot)}</td>
                   <td className="p-3">{t.completed_count}</td>
                   <td className="p-3">{t.deepest_row}</td>
                   <td className="p-3">{t.pending_count}</td>
@@ -68,7 +75,7 @@ export default function StaffDelveLivePage() {
               ))}
               {teams?.length === 0 ? (
                 <tr>
-                  <td className="p-3 text-[#7d6c60]" colSpan={5}>
+                  <td className="p-3 text-[#7d6c60]" colSpan={6}>
                     No teams yet.
                   </td>
                 </tr>
