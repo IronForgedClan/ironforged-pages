@@ -392,6 +392,16 @@ describe('DelveBoardPage', () => {
     }
   });
 
+  it("marks a row whose pet is used and says so in that row's claim panel", async () => {
+    vi.mocked(fetchDelveBoard).mockResolvedValue({ ...live, pet_rows_used: [1] });
+    render(<DelveBoardPage />);
+    expect(await screen.findByText('Row 1, pet used')).toBeTruthy();
+    expect(screen.getByText('Row 2')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Row 1, column 2, open'));
+    expect(screen.getByText(/pet for this row is already used/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Use our pet/)).toBeNull();
+  });
+
   it('not_started renders its line', async () => {
     vi.mocked(fetchDelveBoard).mockResolvedValue({
       state: 'not_started',

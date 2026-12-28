@@ -479,7 +479,11 @@ export function DelveClaimDialog({
                     ) : null}
                   </span>
                 </label>
-              ) : null}
+              ) : (
+                <p className="text-sm" style={{ color: 'var(--if-text-muted)' }}>
+                  Your team's pet for this row is already used or waiting on review.
+                </p>
+              )}
             </>
           ) : null}
 

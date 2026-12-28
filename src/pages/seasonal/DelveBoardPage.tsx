@@ -5,7 +5,7 @@
  * admiral-scoped, admiral+ or the seasonal team (site.seasonal-event).
  */
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, PawPrint } from 'lucide-react';
 import { StoneButton, StonePanel } from '@/components/if/Stone';
 import { fetchDelveBoard, type DelveBoard, type DelveTile as Tile } from '@/lib/delve';
 import { DelveTile } from './DelveTile';
@@ -53,6 +53,10 @@ function Legend() {
         />,
         'Done',
       )}
+      <li className="flex items-center gap-1.5">
+        <PawPrint aria-hidden className="h-4 w-4" style={{ color: 'var(--if-osrs-yellow)' }} />
+        Pet used in row
+      </li>
     </ul>
   );
 }
@@ -108,6 +112,8 @@ export function DelveBoardPage() {
   const cols = live?.cols ?? 15;
   const byPos = new Map(live ? live.tiles.map((t) => [`${t.row}:${t.col}`, t] as const) : []);
   const deepest = live ? deepestReached(live.tiles) : 1;
+  // Pending pet claims count too: the API refuses a second pet in the row while one waits.
+  const petRows = new Set(live?.pet_rows_used ?? []);
   const subsFor = (t: Tile) => (live?.submissions ?? []).filter((s) => s.task_id === t.task?.id);
   const rejectedOn = (t: Tile | undefined) =>
     t?.task ? subsFor(t).filter((s) => s.status === 'rejected').length : 0;
@@ -187,8 +193,18 @@ export function DelveBoardPage() {
                             className="if-delve-row"
                             style={{ opacity: 1 - shade * 0.6 }}
                           >
-                            <span className="sr-only">{`Row ${r}`}</span>
-                            <span aria-hidden>{r}</span>
+                            <span className="sr-only">
+                              {petRows.has(r) ? `Row ${r}, pet used` : `Row ${r}`}
+                            </span>
+                            <span aria-hidden className="inline-flex items-center gap-0.5">
+                              {r}
+                              {petRows.has(r) ? (
+                                <PawPrint
+                                  className="h-3.5 w-3.5"
+                                  style={{ color: 'var(--if-osrs-yellow)' }}
+                                />
+                              ) : null}
+                            </span>
                           </div>
                           {Array.from({ length: cols }, (_, c) => (
                             <div
@@ -232,7 +248,7 @@ export function DelveBoardPage() {
           <DelveClaimDialog
             key={`${active.row}:${active.col}`}
             tile={active}
-            petAvailable={live !== null && !live.pet_rows_used.includes(active.row)}
+            petAvailable={live !== null && !petRows.has(active.row)}
             members={live?.team.members ?? []}
             submissions={subsFor(active)}
             onClose={() => setActive(null)}
