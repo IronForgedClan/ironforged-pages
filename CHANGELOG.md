@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.31.1
+
+- How to play: pets must be claimed within about 1 hour of dropping, and only complete a tile that was already open when the pet dropped.
+
 ## Website v2.31.0
 
 - Staff: the Delve live page shows each team's board exactly as its members see it, with pet marks and piece options
