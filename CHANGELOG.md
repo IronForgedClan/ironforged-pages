@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.31.0
+
+- Staff: the Delve live page shows each team's board exactly as its members see it, with pet marks and piece options
+
 ## Website v2.30.0
 
 - Seasonal: a Delve tile can be finished in more than one way, like all 4 zealot pieces or 25 amulets of the damned
