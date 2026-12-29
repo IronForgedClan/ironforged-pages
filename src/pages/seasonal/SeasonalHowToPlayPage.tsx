@@ -204,6 +204,10 @@ const FAQ: Array<[string, React.ReactNode]> = [
     'Only the pets in the Allowed pets list, and any of them works in any row. Your team gets one pet per row, so a pet completes one tile in that row.',
   ],
   [
+    'How long do we have to use a pet, and on which tiles?',
+    'Claim it within about 1 hour of getting it. It can only complete a tile that was already open when the pet dropped, so you can’t save it for a tile you open later.',
+  ],
+  [
     'We got the same pet twice. Can we use it again?',
     'No. Each pet can only be used once per team. A duplicate of a pet you already used doesn’t complete another tile.',
   ],
@@ -333,9 +337,9 @@ export default function SeasonalHowToPlayPage() {
                   1 per row
                 </p>
                 <p className="text-sm" style={MUTED}>
-                  An allowed pet completes any open tile, in any row. Tick “Use our pet for this
-                  row” when claiming. Each pet counts once: a duplicate of a pet your team already
-                  used can’t be used again.
+                  An allowed pet completes a tile that was open when the pet dropped, in any row.
+                  Claim it within about 1 hour and tick “Use our pet for this row”. Each pet counts
+                  once: a duplicate of a pet your team already used can’t be used again.
                 </p>
               </Tile>
               <Tile title="Prize">
@@ -354,8 +358,9 @@ export default function SeasonalHowToPlayPage() {
               className="md:col-span-2 lg:col-span-4"
             >
               <p className="text-sm" style={MUTED}>
-                Any of these completes an open tile in any row. Show the pet in your screenshot.
-                Each pet works once per team; duplicates don’t count.
+                Any of these completes a tile in any row that was open when it dropped. Claim it
+                within about 1 hour and show the pet in your screenshot. Each pet works once per
+                team; duplicates don’t count.
               </p>
               <AllowedPets />
             </Tile>
