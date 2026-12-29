@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.29.0
+
+- Staff: the drop inbox can sort submissions by team
+
 ## Website v2.28.0
 
 - Staff: the Delve live page shows each team's points and ranks teams by them
