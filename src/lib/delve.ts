@@ -224,7 +224,9 @@ export const jsonInit = (method: string, body?: unknown): RequestInit => ({
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
 
-export const fetchDelveBoard = (): Promise<DelveBoard> => request(`${BASE}/board`);
+/** The viewer's team board; with `team` (Delve staff only), that team's board as its members see it. */
+export const fetchDelveBoard = (team?: number): Promise<DelveBoard> =>
+  request(team == null ? `${BASE}/board` : `${BASE}/board?team=${team}`);
 
 /** One published team: who is on it, never how far it has got. */
 export interface DelveTeam {

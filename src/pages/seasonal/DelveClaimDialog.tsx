@@ -176,6 +176,7 @@ function PartsList({
 export function DelveClaimDialog({
   tile,
   petAvailable = false,
+  readOnly = false,
   members = [],
   submissions = [],
   onClose,
@@ -184,6 +185,8 @@ export function DelveClaimDialog({
   tile: DelveTile;
   /** The team hasn't used its pet in this tile's row yet. */
   petAvailable?: boolean;
+  /** Staff looking at a team's board: everything shown, nothing can be sent. */
+  readOnly?: boolean;
   /** The team's players; any but the viewer can be picked to submit for. */
   members?: string[];
   /** This tile's claims, newest first (rejected ones open in their own dialog). */
@@ -207,7 +210,7 @@ export function DelveClaimDialog({
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
   const task = tile.task;
-  const canClaim = tile.state === 'open';
+  const canClaim = tile.state === 'open' && !readOnly;
   const usingPet = petAvailable && usePet;
   const pieces = task?.parts?.length ? delvePartStatus(task.parts, submissions) : null;
   const openPieces = pieces?.filter((x) => !x.full) ?? [];

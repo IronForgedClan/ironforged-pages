@@ -1,6 +1,6 @@
 /**
- * /staff/seasonal/delve/live: Delve Bingo per-team progress with an expandable full board (task titles
- * on hover), ranked by points. Admiral+ or the seasonal team (staff.seasonal.config).
+ * /staff/seasonal/delve/live: Delve Bingo per-team progress, ranked by points, with each team's board shown
+ * exactly as its members see it (read-only). Admiral+ or the seasonal team (staff.seasonal.config).
  */
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
@@ -8,7 +8,7 @@ import { StaffButton } from '@/components/staff/StaffButton';
 import { StaffSheet } from '@/components/staff/StaffSheet';
 import { staffSurface } from '@/components/staff/staffTheme';
 import { type DelveLiveTeam, delvePoints, fetchDelveLive } from '@/lib/delve';
-import { DelveTile } from '@/pages/seasonal/DelveTile';
+import { DelveBoardPage } from '@/pages/seasonal/DelveBoardPage';
 
 export default function StaffDelveLivePage() {
   const [teams, setTeams] = useState<DelveLiveTeam[] | null>(null);
@@ -84,29 +84,8 @@ export default function StaffDelveLivePage() {
           </table>
         </div>
       </StaffSheet>
-      {teams
-        ?.filter((t) => t.slot === open)
-        .map((t) => (
-          <StaffSheet key={t.slot} title={`${t.name || `Team ${t.slot}`} board`}>
-            <div className="max-w-full overflow-x-auto">
-              <div className="flex w-max flex-col gap-1">
-                {Array.from(
-                  { length: Math.max(0, ...t.tiles.map((x) => x.row)) },
-                  (_, i) => i + 1,
-                ).map((row) => (
-                  <div key={row} className="flex gap-1">
-                    {t.tiles
-                      .filter((x) => x.row === row)
-                      .sort((a, b) => a.col - b.col)
-                      .map((x) => (
-                        <DelveTile key={x.col} tile={x} />
-                      ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </StaffSheet>
-        ))}
+      {/* The member board itself, as that team sees it (read-only). */}
+      {open != null ? <DelveBoardPage key={open} team={open} /> : null}
     </div>
   );
 }

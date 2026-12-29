@@ -419,6 +419,17 @@ describe('DelveBoardPage', () => {
     expect(screen.queryByLabelText(/Use our pet/)).toBeNull();
   });
 
+  it("staff view: loads the given team's board and opens tiles read-only", async () => {
+    vi.mocked(fetchDelveBoard).mockResolvedValue({ ...live, pet_rows_used: [1] });
+    render(<DelveBoardPage team={2} />);
+    expect(await screen.findByText('Row 1, pet used')).toBeTruthy();
+    expect(fetchDelveBoard).toHaveBeenCalledWith(2);
+    fireEvent.click(screen.getByLabelText('Row 1, column 2, open'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull();
+    expect(screen.queryByLabelText('Screenshot')).toBeNull();
+  });
+
   it('not_started renders its line', async () => {
     vi.mocked(fetchDelveBoard).mockResolvedValue({
       state: 'not_started',

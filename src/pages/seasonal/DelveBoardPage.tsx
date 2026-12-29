@@ -61,23 +61,29 @@ function Legend() {
   );
 }
 
-/** @returns The member board page for the active Delve event. */
-export function DelveBoardPage() {
+/**
+ * @param team With a slot, staff see that team's board as its members do: read-only, no seasonal tabs.
+ * @returns The member board page for the active Delve event.
+ */
+export function DelveBoardPage({ team }: { team?: number } = {}) {
   const [board, setBoard] = useState<DelveBoard | null>(null);
   const [error, setError] = useState('');
   const [active, setActive] = useState<Tile | null>(null);
   const [peek, setPeek] = useState<{ tile: Tile; rect: DOMRect } | null>(null);
   const shaft = useRef<HTMLDivElement>(null);
 
-  const load = useCallback(async (background = false) => {
-    try {
-      setBoard(await fetchDelveBoard());
-      setError('');
-    } catch (e) {
-      // A failed background refresh keeps the board already on screen.
-      if (!background) setError(e instanceof Error ? e.message : 'Could not load the board.');
-    }
-  }, []);
+  const load = useCallback(
+    async (background = false) => {
+      try {
+        setBoard(await fetchDelveBoard(team));
+        setError('');
+      } catch (e) {
+        // A failed background refresh keeps the board already on screen.
+        if (!background) setError(e instanceof Error ? e.message : 'Could not load the board.');
+      }
+    },
+    [team],
+  );
   useEffect(() => {
     void load();
   }, [load]);
@@ -126,10 +132,11 @@ export function DelveBoardPage() {
       ?.querySelector('button[aria-label*=", open"]')
       ?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
 
+  const Frame = team == null ? SeasonalFrame : Fragment;
   return (
-    <div className="min-h-screen bg-transparent py-8">
+    <div className={team == null ? 'min-h-screen bg-transparent py-8' : 'if-theme'}>
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 min-[1440px]:max-w-none">
-        <SeasonalFrame>
+        <Frame>
           {error && (
             <p role="alert" style={{ color: 'var(--if-quest-none)' }}>
               {error}
@@ -240,7 +247,7 @@ export function DelveBoardPage() {
               />
             </div>
           )}
-        </SeasonalFrame>
+        </Frame>
         {peek && !active ? (
           <DelveTilePeek tile={peek.tile} submissions={subsFor(peek.tile)} rect={peek.rect} />
         ) : null}
@@ -249,6 +256,7 @@ export function DelveBoardPage() {
             key={`${active.row}:${active.col}`}
             tile={active}
             petAvailable={live !== null && !petRows.has(active.row)}
+            readOnly={team != null}
             members={live?.team.members ?? []}
             submissions={subsFor(active)}
             onClose={() => setActive(null)}
