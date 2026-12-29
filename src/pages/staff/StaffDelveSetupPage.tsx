@@ -19,6 +19,7 @@ import {
   saveDelveTask,
   setDelveRowShuffle,
   allowsAutoApprove,
+  delvePartOptions,
   parseDelveParts,
 } from '@/lib/delve';
 import { DelveRowLadder } from './delve/DelveRowLadder';
@@ -102,8 +103,13 @@ export default function StaffDelveSetupPage() {
     const parts = field === 'parts' ? parseDelveParts(value) : (task.parts ?? null);
     if (parts?.some((p) => p.count < 1 || p.count > 50))
       return fail('Each piece needs a count from 1 to 50.');
-    const need = parts?.length
-      ? parts.reduce((n, p) => n + p.count, 0)
+    // With alternatives every one must fit; the tile needs the shortest.
+    const totals = parts?.length
+      ? delvePartOptions(parts).map((o) => o.reduce((n, p) => n + p.count, 0))
+      : [];
+    if (totals.some((n) => n > 50)) return fail('Pieces add up to more than 50.');
+    const need = totals.length
+      ? Math.min(...totals)
       : field === 'required_count'
         ? value
           ? Number(value)

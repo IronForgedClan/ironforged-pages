@@ -4,6 +4,7 @@
  * and whether it is approved, waiting or still needed). Fixed to the screen above the tile
  * (below it near the top edge) so the board's sideways scroll can't clip it. Not interactive.
  */
+import { Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import {
   delvePartStatus,
@@ -82,29 +83,33 @@ export function DelveTilePeek({
           {progress ? <p>{progress}</p> : null}
           {pieces ? (
             <ul className="flex flex-col gap-0.5">
-              {pieces.slice(0, 8).map((p) => {
+              {pieces.slice(0, 8).map((p, i, shown) => {
                 const state = p.full && !p.pending ? 'approved' : p.pending ? 'waiting' : 'needed';
+                const or = i > 0 && (p.option ?? 0) !== (shown[i - 1].option ?? 0);
                 return (
-                  <li key={p.name} className="flex items-center gap-1.5">
-                    <span
-                      aria-hidden
-                      className="inline-block h-2 w-2 shrink-0"
-                      style={{
-                        background:
-                          state === 'approved'
-                            ? 'var(--if-quest-done)'
-                            : state === 'waiting'
-                              ? 'var(--if-osrs-cyan)'
-                              : 'var(--if-stone-hi)',
-                      }}
-                    />
-                    <span className="min-w-0 truncate">
-                      {p.count > 1 ? `${p.name} (${p.approved + p.pending}/${p.count})` : p.name}
-                    </span>
-                    <span className="ml-auto shrink-0" style={{ color: 'var(--if-text-dim)' }}>
-                      {state}
-                    </span>
-                  </li>
+                  <Fragment key={p.name}>
+                    {or ? <li style={{ color: 'var(--if-osrs-orange)' }}>or</li> : null}
+                    <li className="flex items-center gap-1.5">
+                      <span
+                        aria-hidden
+                        className="inline-block h-2 w-2 shrink-0"
+                        style={{
+                          background:
+                            state === 'approved'
+                              ? 'var(--if-quest-done)'
+                              : state === 'waiting'
+                                ? 'var(--if-osrs-cyan)'
+                                : 'var(--if-stone-hi)',
+                        }}
+                      />
+                      <span className="min-w-0 truncate">
+                        {p.count > 1 ? `${p.name} (${p.approved + p.pending}/${p.count})` : p.name}
+                      </span>
+                      <span className="ml-auto shrink-0" style={{ color: 'var(--if-text-dim)' }}>
+                        {state}
+                      </span>
+                    </li>
+                  </Fragment>
                 );
               })}
               {pieces.length > 8 ? (

@@ -26,27 +26,48 @@ export function delvePoints(tiles: { row: number; state: DelveTileState }[]): nu
   );
 }
 
-/** A named piece of a "one of each" tile; `count` is how many of it the tile takes. */
+/**
+ * A named piece of a "one of each" tile; `count` is how many of it the tile takes. `option` (set only when
+ * the tile has alternatives) says which alternative it belongs to: finishing any one finishes the tile.
+ */
 export interface DelvePart {
   name: string;
   count: number;
+  option?: number;
 }
 
-/** Reads staff's "Skull of Vet'ion + 2x Zombie axe" into pieces; blank gives none. */
+/** Reads staff's "Skull of Vet'ion + 2x Zombie axe | 25x Amulet" into pieces; `|` starts an alternative. */
 export function parseDelveParts(text: string): DelvePart[] {
-  return text
-    .split('+')
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((s) => {
-      const m = /^(\d+)\s*x\s+(.+)$/i.exec(s);
-      return m ? { name: m[2].trim(), count: Number(m[1]) } : { name: s, count: 1 };
-    });
+  const options = text
+    .split('|')
+    .map((o) =>
+      o
+        .split('+')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => {
+          const m = /^(\d+)\s*x\s+(.+)$/i.exec(s);
+          return m ? { name: m[2].trim(), count: Number(m[1]) } : { name: s, count: 1 };
+        }),
+    )
+    .filter((o) => o.length);
+  return options.length > 1
+    ? options.flatMap((o, option) => o.map((p) => ({ ...p, option })))
+    : (options[0] ?? []);
 }
 
-/** Writes pieces back as staff type them: count prefix only when above one. */
+/** The pieces grouped into their alternatives; one group when the tile has none. */
+export function delvePartOptions<T extends DelvePart>(parts: T[]): T[][] {
+  const groups = new Map<number, T[]>();
+  for (const p of parts) groups.set(p.option ?? 0, [...(groups.get(p.option ?? 0) ?? []), p]);
+  return [...groups.values()];
+}
+
+/** Writes pieces back as staff type them: count prefix only when above one, ` | ` between alternatives. */
 export const formatDelveParts = (parts: DelvePart[] | null | undefined): string =>
-  (parts ?? []).map((p) => (p.count > 1 ? `${p.count}x ${p.name}` : p.name)).join(' + ');
+  delvePartOptions(parts ?? [])
+    .map((o) => o.map((p) => (p.count > 1 ? `${p.count}x ${p.name}` : p.name)).join(' + '))
+    .join(' | ');
 
 /** Per piece: how many approved and waiting (pet and rejected claims don't count), and who sent them. */
 export function delvePartStatus(parts: DelvePart[], submissions: DelveSubmission[]) {

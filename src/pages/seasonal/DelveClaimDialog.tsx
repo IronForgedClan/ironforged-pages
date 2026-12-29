@@ -4,7 +4,7 @@
  * optional pet claim, and submitting for a teammate. Waiting and finished tiles open read-only. Opened by
  * DelveBoardPage.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ImageUp, X } from 'lucide-react';
 import { StoneButton } from '@/components/if/Stone';
@@ -116,7 +116,9 @@ function PartsList({
       >
         {onPick ? 'Which piece is this?' : 'Pieces'}
       </legend>
-      {parts.map((p) => {
+      {parts.map((p, i) => {
+        // A new alternative starts: any one of them finishes the tile.
+        const or = i > 0 && (p.option ?? 0) !== (parts[i - 1].option ?? 0);
         const color =
           p.full && !p.pending
             ? 'var(--if-quest-done)'
@@ -124,34 +126,43 @@ function PartsList({
               ? 'var(--if-osrs-cyan)'
               : 'var(--if-text)';
         return (
-          <label
-            key={p.name}
-            className={`flex min-h-11 items-center gap-2 border-2 px-3 py-1 ${
-              onPick && !p.full ? 'cursor-pointer' : ''
-            }`}
-            style={{
-              background: 'var(--if-void)',
-              borderColor: onPick && picked === p.name ? 'var(--if-osrs-yellow)' : '#000',
-              opacity: onPick && p.full ? 0.6 : 1,
-            }}
-          >
-            {onPick ? (
-              <input
-                type="radio"
-                name="delve-part"
-                className="accent-[var(--if-smolder)]"
-                checked={picked === p.name}
-                disabled={p.full}
-                onChange={() => onPick(p.name)}
-              />
+          <Fragment key={p.name}>
+            {or ? (
+              <p className="text-center text-sm" style={{ color: 'var(--if-osrs-orange)' }}>
+                or
+              </p>
             ) : null}
-            <span className="min-w-0 flex-1 break-words" style={{ color }}>
-              {p.name}
-            </span>
-            <span className="shrink-0 text-right text-sm" style={{ color: 'var(--if-text-muted)' }}>
-              {partLabel(p) || (onPick ? '' : 'needed')}
-            </span>
-          </label>
+            <label
+              className={`flex min-h-11 items-center gap-2 border-2 px-3 py-1 ${
+                onPick && !p.full ? 'cursor-pointer' : ''
+              }`}
+              style={{
+                background: 'var(--if-void)',
+                borderColor: onPick && picked === p.name ? 'var(--if-osrs-yellow)' : '#000',
+                opacity: onPick && p.full ? 0.6 : 1,
+              }}
+            >
+              {onPick ? (
+                <input
+                  type="radio"
+                  name="delve-part"
+                  className="accent-[var(--if-smolder)]"
+                  checked={picked === p.name}
+                  disabled={p.full}
+                  onChange={() => onPick(p.name)}
+                />
+              ) : null}
+              <span className="min-w-0 flex-1 break-words" style={{ color }}>
+                {p.name}
+              </span>
+              <span
+                className="shrink-0 text-right text-sm"
+                style={{ color: 'var(--if-text-muted)' }}
+              >
+                {partLabel(p) || (onPick ? '' : 'needed')}
+              </span>
+            </label>
+          </Fragment>
         );
       })}
     </fieldset>

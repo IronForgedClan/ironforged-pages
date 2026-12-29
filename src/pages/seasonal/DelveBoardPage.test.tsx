@@ -289,6 +289,23 @@ describe('DelveBoardPage', () => {
     );
   });
 
+  it('a tile with alternatives shows "or" between them', async () => {
+    const parts = [
+      { name: 'Helm', count: 1, option: 0 },
+      { name: 'Boots', count: 1, option: 0 },
+      { name: 'Amulet', count: 25, option: 1 },
+    ];
+    const tiles = live.tiles.map((t) =>
+      t.task?.id === 'b' ? { ...t, task: { ...t.task, required_count: 2, parts } } : t,
+    );
+    vi.mocked(fetchDelveBoard).mockResolvedValue({ ...live, tiles });
+    render(<DelveBoardPage />);
+    fireEvent.click(await screen.findByLabelText(/Row 1, column 2, open/));
+    const group = screen.getByRole('group', { name: 'Which piece is this?' });
+    expect(group.textContent).toMatch(/Boots.*or.*Amulet/);
+    expect(screen.getAllByText('or')).toHaveLength(1);
+  });
+
   it('the tile panel is a centred modal that closes from its backdrop', async () => {
     vi.mocked(fetchDelveBoard).mockResolvedValue(live);
     render(<DelveBoardPage />);

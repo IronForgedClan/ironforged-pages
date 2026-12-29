@@ -225,11 +225,11 @@ export function DelveRowTable({
                     label={`title of ${t.title}`}
                     onCommit={(v) => onSave(t, 'title', v)}
                   />
-                  {/* "One of each" tiles: the pieces players pick from, so a piece can't be sent twice. */}
+                  {/* "One of each" tiles: the pieces players pick from, so a piece can't be sent twice. `|` adds an alternative. */}
                   <Cell
                     value={formatDelveParts(t.parts)}
                     label={`pieces of ${t.title}`}
-                    placeholder="+ pieces (a + 2x b)"
+                    placeholder="+ pieces (a + 2x b | 25x c)"
                     onCommit={(v) => onSave(t, 'parts', v)}
                   />
                   {errors[t.id] ? (

@@ -228,6 +228,24 @@ describe('Delve tile pieces text', () => {
     expect(parseDelveParts('  ')).toEqual([]);
     expect(formatDelveParts(null)).toBe('');
   });
+
+  it('"|" splits the pieces into alternatives, and they write back the same way', async () => {
+    const { parseDelveParts, formatDelveParts } = await import('@/lib/delve');
+    const parts = parseDelveParts("Zealot's helm + Zealot's boots | 25x Amulet of the damned");
+    expect(parts).toEqual([
+      { name: "Zealot's helm", count: 1, option: 0 },
+      { name: "Zealot's boots", count: 1, option: 0 },
+      { name: 'Amulet of the damned', count: 25, option: 1 },
+    ]);
+    expect(formatDelveParts(parts)).toBe(
+      "Zealot's helm + Zealot's boots | 25x Amulet of the damned",
+    );
+    // An empty side is ignored, so a stray "|" doesn't add an alternative.
+    expect(parseDelveParts('a + b |')).toEqual([
+      { name: 'a', count: 1 },
+      { name: 'b', count: 1 },
+    ]);
+  });
 });
 
 describe('delvePoints', () => {
