@@ -41,6 +41,9 @@ export interface DropInboxRow {
   ai_verdict: 'likely_valid' | 'likely_invalid' | 'unsure' | null;
   ai_reason: string | null;
   ai_seen: string | null;
+  /** Exact item Claude read; `exact_item` is staff's correction and wins when set. */
+  ai_item?: string | null;
+  exact_item?: string | null;
   ai_model: string | null;
   ai_checked_at: string | null;
   ai_error: string | null;

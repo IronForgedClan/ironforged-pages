@@ -93,4 +93,28 @@ describe('AiSuggestion', () => {
     fireEvent.click(screen.getByRole('button', { name: /check again/i }));
     expect(await screen.findByText('Cannot check: no screenshot')).toBeTruthy();
   });
+
+  it('on a Delve claim shows the item Claude read and saves a staff correction', async () => {
+    const updated = row({ delve_task_id: 't1', ai_item: 'Bow', exact_item: 'Lightbearer' });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, status: 200, json: async () => updated });
+    vi.stubGlobal('fetch', fetchMock);
+    const onUpdated = vi.fn();
+    render(
+      <AiSuggestion row={row({ delve_task_id: 't1', ai_item: 'Bow' })} onUpdated={onUpdated} />,
+    );
+    const input = screen.getByLabelText('Item') as HTMLInputElement;
+    expect(input.value).toBe('Bow');
+    fireEvent.change(input, { target: { value: 'Lightbearer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(updated));
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/clan\/drop-inbox\/d1$/);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ exact_item: 'Lightbearer' });
+  });
+
+  it('shows no item field on a claim that is not a Delve tile', () => {
+    render(<AiSuggestion row={row({})} onUpdated={vi.fn()} />);
+    expect(screen.queryByLabelText('Item')).toBeNull();
+  });
 });

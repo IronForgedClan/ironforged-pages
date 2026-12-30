@@ -1,7 +1,8 @@
 /**
  * Claude's check of one drop inbox submission: a pill, the reason, what it read, and (super-admins only) a
  * re-check button. Anything short of likely valid reads "Couldn't verify" and waits for staff; a Delve claim
- * Claude approved itself (reviewed by `Claude (auto)`) says so. Approve/Reject live in DropReview.
+ * Claude approved itself (reviewed by `Claude (auto)`) says so. On a Delve claim staff can correct the exact
+ * item Claude read (it feeds /v1/seasonal/delve/items). Approve/Reject live in DropReview.
  */
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
@@ -46,6 +47,38 @@ export function AiSuggestion({
   const { isSuperAdmin } = useAuth();
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const shownItem = row.exact_item || row.ai_item || '';
+  const [item, setItem] = useState(shownItem);
+  const [savingItem, setSavingItem] = useState(false);
+
+  const saveItem = async () => {
+    setSavingItem(true);
+    setMessage(null);
+    try {
+      const response = await fetch(
+        `${API_URLS.API}/clan/drop-inbox/${encodeURIComponent(row.id)}`,
+        {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: jsonAuthHeaders(),
+          body: JSON.stringify({ exact_item: item }),
+        },
+      );
+      const payload = (await response.json().catch(() => ({}))) as DropInboxRow & {
+        error?: string;
+      };
+      if (!response.ok) {
+        setMessage(payload.error || `Save failed (HTTP ${response.status})`);
+        return;
+      }
+      setItem(payload.exact_item || payload.ai_item || '');
+      onUpdated(payload);
+    } catch {
+      setMessage('Save failed — network error.');
+    } finally {
+      setSavingItem(false);
+    }
+  };
 
   const pill =
     row.reviewed_by === AUTO_REVIEWER
@@ -93,6 +126,33 @@ export function AiSuggestion({
       {row.ai_reason ? <p className="break-words text-sm text-[#f3e8df]">{row.ai_reason}</p> : null}
       {row.ai_seen ? (
         <p className="break-words text-xs text-[#b9a89a]">Read: {row.ai_seen}</p>
+      ) : null}
+      {row.delve_task_id ? (
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void saveItem();
+          }}
+        >
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-[#b9a89a]">
+            Item
+            <input
+              value={item}
+              maxLength={100}
+              placeholder="Not read"
+              onChange={(e) => setItem(e.target.value)}
+              className="min-h-11 min-w-0 flex-1 border border-[#5c4037] bg-[#171311] px-2 text-sm text-[#f3e8df]"
+            />
+          </label>
+          <StaffButton
+            type="submit"
+            className="min-h-11"
+            disabled={savingItem || item.trim() === shownItem}
+          >
+            {savingItem ? 'Saving…' : 'Save'}
+          </StaffButton>
+        </form>
       ) : null}
       {isSuperAdmin ? (
         <StaffButton className="min-h-11 w-full" onClick={() => void recheck()} disabled={checking}>
