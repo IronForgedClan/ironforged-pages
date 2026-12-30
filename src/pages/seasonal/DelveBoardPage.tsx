@@ -7,7 +7,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Check, PawPrint } from 'lucide-react';
 import { StoneButton, StonePanel } from '@/components/if/Stone';
-import { fetchDelveBoard, type DelveBoard, type DelveTile as Tile } from '@/lib/delve';
+import { delvePoints, fetchDelveBoard, type DelveBoard, type DelveTile as Tile } from '@/lib/delve';
 import { DelveTile } from './DelveTile';
 import { DelveClaimDialog } from './DelveClaimDialog';
 import { DelveTilePeek } from './DelveTilePeek';
@@ -118,6 +118,7 @@ export function DelveBoardPage({ team }: { team?: number } = {}) {
   const cols = live?.cols ?? 15;
   const byPos = new Map(live ? live.tiles.map((t) => [`${t.row}:${t.col}`, t] as const) : []);
   const deepest = live ? deepestReached(live.tiles) : 1;
+  const points = live ? delvePoints(live.tiles) : 0;
   // Pending pet claims count too: the API refuses a second pet in the row while one waits.
   const petRows = new Set(live?.pet_rows_used ?? []);
   const subsFor = (t: Tile) => (live?.submissions ?? []).filter((s) => s.task_id === t.task?.id);
@@ -168,6 +169,9 @@ export function DelveBoardPage({ team }: { team?: number } = {}) {
                         {live.team.name ?? `Team ${live.team.slot}`}
                       </span>
                     </h1>
+                    <p className="if-title text-2xl" style={{ color: 'var(--if-osrs-yellow)' }}>
+                      {`${points} ${points === 1 ? 'point' : 'points'}`}
+                    </p>
                     <p className="text-lg">
                       <span
                         style={{ color: 'var(--if-osrs-yellow)' }}

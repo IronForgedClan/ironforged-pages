@@ -392,6 +392,16 @@ describe('DelveBoardPage', () => {
     expect(await screen.findByText(line)).toBeTruthy();
   });
 
+  it("shows the team's points between its name and its depth", async () => {
+    vi.mocked(fetchDelveBoard).mockResolvedValue(live);
+    render(<DelveBoardPage />);
+    const pts = await screen.findByText('1 point');
+    const name = screen.getByText('Red Crew');
+    const depth = screen.getByText(/^Depth /);
+    expect(name.compareDocumentPosition(pts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pts.compareDocumentPosition(depth) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('re-reads the board every 30 seconds and keeps it on screen when a refresh fails', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
