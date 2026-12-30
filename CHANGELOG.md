@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.32.0
+
+- Delve board: your team's points now show at the top, between the team name and the depth.
+
 ## Website v2.31.1
 
 - How to play: pets must be claimed within about 1 hour of dropping, and only complete a tile that was already open when the pet dropped.
