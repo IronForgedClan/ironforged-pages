@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.32.1
+
+- How to play: a drop can only count for one tile.
+
 ## Website v2.32.0
 
 - Delve board: your team's points now show at the top, between the team name and the depth.
