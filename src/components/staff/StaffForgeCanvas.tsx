@@ -2,6 +2,9 @@
 import { useEffect, useRef } from 'react';
 import { FORGE_ART } from './staffForgeArt';
 
+// A canvas 0px wide or tall makes drawImage throw (zoomed out below 100%, or a collapsed flank), so keep 1px.
+const canvasPx = (n: number) => Math.max(1, Math.round(n));
+
 /**
  * OSRS furnace canvas for the staff right bay.
  * Flat-colour polys, stepped palette, hard embers.
@@ -203,8 +206,8 @@ export function StaffForgeCanvas({
     }
 
     function bake() {
-      rockCv.width = W * dpr;
-      rockCv.height = H * dpr;
+      rockCv.width = canvasPx(W * dpr);
+      rockCv.height = canvasPx(H * dpr);
       rockCx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       rockCx!.clearRect(0, 0, W, H);
       for (const s of ART.shapes) {
@@ -339,8 +342,8 @@ export function StaffForgeCanvas({
       W = nw;
       H = nh;
       dpr = nd;
-      canvas.width = W * dpr;
-      canvas.height = H * dpr;
+      canvas.width = canvasPx(W * dpr);
+      canvas.height = canvasPx(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       layout();
       bake();

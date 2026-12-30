@@ -6,6 +6,9 @@ import { useEffect, useRef } from 'react';
 import type { ForgeShape } from '@/components/staff/staffForgeArt';
 import { DELVE_MOKI_ART } from './delveMokiArt';
 
+// A canvas 0px wide or tall makes drawImage throw (zoomed out below 100%, or a collapsed flank), so keep 1px.
+const canvasPx = (n: number) => Math.max(1, Math.round(n));
+
 const ART = DELVE_MOKI_ART;
 const PAL = {
   core: ['#C98A1E', '#F4B83C', '#FBF948', '#FFFFC8'],
@@ -260,16 +263,16 @@ export function DelveMokiCanvas({
       W = Math.max(1, r.width);
       H = Math.max(1, r.height);
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas!.width = W * dpr;
-      canvas!.height = H * dpr;
+      canvas!.width = canvasPx(W * dpr);
+      canvas!.height = canvasPx(H * dpr);
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       // whole boss, centred, filling the lower ~84% (the hat uses the headroom)
       G.h = Math.min(H * 0.84, (W * 0.94) / ART.aspect);
       G.w = G.h * ART.aspect;
       G.x = (W - G.w) / 2;
       G.y = H - G.h;
-      body.width = W * dpr;
-      body.height = H * dpr;
+      body.width = canvasPx(W * dpr);
+      body.height = canvasPx(H * dpr);
       bx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       bx!.clearRect(0, 0, W, H);
       for (const s of ART.shapes) {
@@ -287,8 +290,8 @@ export function DelveMokiCanvas({
       bx!.globalCompositeOperation = 'source-over';
       if (hat && hx) {
         // drawn on its own layer so the shield edge can clip it, then laid onto the body
-        hatCv.width = W * dpr;
-        hatCv.height = H * dpr;
+        hatCv.width = canvasPx(W * dpr);
+        hatCv.height = canvasPx(H * dpr);
         hx.setTransform(dpr, 0, 0, dpr, 0, 0);
         for (const s of SANTA_HAT) {
           path(hx, s);
