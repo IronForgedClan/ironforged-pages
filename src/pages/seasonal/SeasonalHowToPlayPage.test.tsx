@@ -84,6 +84,7 @@ describe('SeasonalHowToPlayPage', () => {
     ).toEqual(['Row 11', 'Row 22', 'Row 33', 'Row 44', 'Row 56', 'Row 68', 'Row 710', 'Row 812']);
     expect(screen.getAllByText(/duplicate/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/within about 1 hour/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/count(s)? for one tile/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/open when the pet dropped/).length).toBeGreaterThan(0);
     expect(screen.getByText(/opens both its neighbours/)).toBeTruthy();
     expect(screen.getByText(/stays locked \(✕\)/)).toBeTruthy();

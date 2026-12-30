@@ -192,6 +192,10 @@ const FAQ: Array<[string, React.ReactNode]> = [
     'A screenshot that clearly shows the drop, item or achievement the tile asks for. Each tile says what it wants under “Proof”. Staff check every claim.',
   ],
   [
+    'One drop fits two tiles. Can we claim both?',
+    'No. A drop can only count for one tile. Pick the tile you want it on; the other needs a different drop.',
+  ],
+  [
     'My claim is “waiting on review”. How long does that take?',
     'Until a staff member checks it. You can’t claim the same tile twice while one is waiting. If a claim is rejected, the tile opens again and you can submit a new one.',
   ],
@@ -289,7 +293,7 @@ export default function SeasonalHowToPlayPage() {
               <p>Open a tile to see the task and the proof it needs, then upload a screenshot.</p>
               <p style={MUTED}>
                 Staff review every claim. Some tiles need several; a rejected claim reopens the
-                tile.
+                tile. Each drop counts for one tile only.
               </p>
             </Tile>
 
