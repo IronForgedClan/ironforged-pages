@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.32.2
+
+- Delve board: fixed "Something went wrong" when the browser is zoomed out below 100% at some window sizes.
+
 ## Website v2.32.1
 
 - How to play: a drop can only count for one tile.
