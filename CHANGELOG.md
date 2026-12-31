@@ -6,6 +6,10 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.34.0
+
+- Delve claims send the player's timezone; the drop inbox shows the screenshot time next to when the tile opened and flags drops from before it.
+
 ## Website v2.33.0
 
 - Drop inbox: Delve claims show the exact item Claude read, and staff can correct it.
