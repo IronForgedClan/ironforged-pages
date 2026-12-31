@@ -263,6 +263,8 @@ export function submitDelveClaim(
   if (usePet) form.append('use_pet', '1');
   if (forRsn) form.append('for_rsn', forRsn);
   if (part) form.append('part', part);
+  // Lets the API turn the overlay's local time into UTC to compare with when the tile opened.
+  form.append('tz_offset', String(new Date().getTimezoneOffset()));
   return request(`${BASE}/claims`, { method: 'POST', body: form });
 }
 

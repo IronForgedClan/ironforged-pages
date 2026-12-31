@@ -44,6 +44,10 @@ export interface DropInboxRow {
   /** Exact item Claude read; `exact_item` is staff's correction and wins when set. */
   ai_item?: string | null;
   exact_item?: string | null;
+  /** Overlay time Claude read (player's clock), it in UTC when the offset was known, and when the tile opened. */
+  ai_shot_time?: string | null;
+  shot_at?: string | null;
+  tile_opened_at?: string | null;
   ai_model: string | null;
   ai_checked_at: string | null;
   ai_error: string | null;

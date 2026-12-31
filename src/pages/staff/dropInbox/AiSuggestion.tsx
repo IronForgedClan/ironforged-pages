@@ -127,6 +127,7 @@ export function AiSuggestion({
       {row.ai_seen ? (
         <p className="break-words text-xs text-[#b9a89a]">Read: {row.ai_seen}</p>
       ) : null}
+      {row.tile_opened_at ? <ShotTime row={row} /> : null}
       {row.delve_task_id ? (
         <form
           className="flex items-center gap-2"
@@ -162,5 +163,25 @@ export function AiSuggestion({
       ) : null}
       {message ? <p className="text-xs text-[#f07178]">{message}</p> : null}
     </div>
+  );
+}
+
+const localTime = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+/** Screenshot time next to the tile's open time, in the viewer's timezone; red when the drop came first. */
+function ShotTime({ row }: { row: DropInboxRow }) {
+  const opened = row.tile_opened_at as string;
+  const before = row.shot_at ? Date.parse(row.shot_at) + 60_000 <= Date.parse(opened) : false;
+  const shot = row.shot_at
+    ? localTime(row.shot_at)
+    : row.ai_shot_time
+      ? `${row.ai_shot_time} (player's clock)`
+      : 'Not read';
+  return (
+    <p className={`break-words text-xs ${before ? 'font-bold text-[#f07178]' : 'text-[#b9a89a]'}`}>
+      Screenshot: {shot} · Tile opened: {localTime(opened)}
+      {before ? ' · before the tile opened' : ''}
+    </p>
   );
 }

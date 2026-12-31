@@ -113,6 +113,35 @@ describe('AiSuggestion', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ exact_item: 'Lightbearer' });
   });
 
+  it('flags a screenshot taken before the tile opened', () => {
+    render(
+      <AiSuggestion
+        row={row({
+          delve_task_id: 't1',
+          shot_at: '2026-12-27T19:26:00.000Z',
+          tile_opened_at: '2026-12-27T20:00:00.000Z',
+        })}
+        onUpdated={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/before the tile opened/)).toBeTruthy();
+  });
+
+  it('shows the player clock time when no offset was sent, without flagging it', () => {
+    render(
+      <AiSuggestion
+        row={row({
+          delve_task_id: 't1',
+          ai_shot_time: '12/27/2026 2:26 PM',
+          tile_opened_at: '2026-12-27T20:00:00.000Z',
+        })}
+        onUpdated={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/12\/27\/2026 2:26 PM \(player's clock\)/)).toBeTruthy();
+    expect(screen.queryByText(/before the tile opened/)).toBeNull();
+  });
+
   it('shows no item field on a claim that is not a Delve tile', () => {
     render(<AiSuggestion row={row({})} onUpdated={vi.fn()} />);
     expect(screen.queryByLabelText('Item')).toBeNull();
