@@ -49,7 +49,7 @@ export function DelveTeamLog({
   const list = useRef<HTMLDivElement>(null);
   const pick = (f: Filter) => {
     setFilter(f);
-    list.current?.scrollTo({ top: 0 });
+    if (list.current) list.current.scrollTop = 0;
   };
 
   useEffect(() => {
