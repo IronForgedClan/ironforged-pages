@@ -6,6 +6,13 @@ High-level release notes for **ironforged-pages**. Session notes land in `CHANGE
 
 ---
 
+## Website v2.35.5
+
+- Seasonal: a scroll button at the top right of the Delve board opens your team's recent claims in a panel
+  - filter by waiting, approved or rejected; rejected claims show staff's reason
+  - tap a claim to open its tile
+- Seasonal: the Delve board's Jump to open tiles button is gone; the claims panel takes you to any tile
+
 ## Website v2.34.0
 
 - Delve claims send the player's timezone; the drop inbox shows the screenshot time next to when the tile opened and flags drops from before it.
