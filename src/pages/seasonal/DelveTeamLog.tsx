@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ScrollText, X } from 'lucide-react';
+import { ChevronRight, ScrollText, X } from 'lucide-react';
 import type { DelveSubmission } from '@/lib/delve';
 import { ScreenshotViewer } from './DelveSubmissions';
 
@@ -207,61 +207,110 @@ export function DelveTeamLog({
                                   />
                                 </button>
                               ) : null}
-                              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                <div className="flex items-start justify-between gap-2">
-                                  {canOpen(s.task_id) ? (
-                                    <button
-                                      type="button"
-                                      aria-label={`Open tile ${s.title ?? ''}`}
-                                      className="min-w-0 break-words text-left underline-offset-2 hover:underline"
-                                      style={{
-                                        fontFamily: 'var(--if-font-ui)',
-                                        color: 'var(--if-text)',
-                                      }}
-                                      onClick={() => {
-                                        setOpen(false);
-                                        onOpenTile(s.task_id);
-                                      }}
+                              {canOpen(s.task_id) ? (
+                                <button
+                                  type="button"
+                                  aria-label={`Open tile ${s.title ?? ''}`}
+                                  className="group flex min-w-0 flex-1 items-center gap-2 text-left"
+                                  onClick={() => {
+                                    setOpen(false);
+                                    onOpenTile(s.task_id);
+                                  }}
+                                >
+                                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                    <span className="flex items-start justify-between gap-2">
+                                      <span
+                                        className="min-w-0 break-words"
+                                        style={{ fontFamily: 'var(--if-font-ui)' }}
+                                      >
+                                        {s.title}
+                                      </span>
+                                      <span
+                                        className="shrink-0 text-sm"
+                                        style={{ color: colorOf(s.status) }}
+                                      >
+                                        {WORD[s.status]}
+                                      </span>
+                                    </span>
+                                    {s.part || s.pet ? (
+                                      <span
+                                        className="block text-sm"
+                                        style={{ color: 'var(--if-osrs-yellow)' }}
+                                      >
+                                        {s.pet ? 'Pet claim' : s.part}
+                                      </span>
+                                    ) : null}
+                                    <span
+                                      className="block text-sm"
+                                      style={{ color: 'var(--if-text-muted)' }}
                                     >
-                                      {s.title}
-                                    </button>
-                                  ) : (
+                                      {`${s.rsn}, ${timeOf(s.submitted_at)}`}
+                                    </span>
+                                    {s.status === 'rejected' ? (
+                                      <span
+                                        className="block mt-1 border-l-2 pl-2 text-sm"
+                                        style={{
+                                          borderColor: 'var(--if-quest-none)',
+                                          color: s.review_note
+                                            ? 'var(--if-text)'
+                                            : 'var(--if-text-dim)',
+                                        }}
+                                      >
+                                        {s.review_note || 'No reason given'}
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                  <ChevronRight
+                                    aria-hidden
+                                    className="h-4 w-4 shrink-0 opacity-50 transition-opacity group-hover:opacity-100"
+                                    style={{ color: 'var(--if-osrs-orange)' }}
+                                  />
+                                </button>
+                              ) : (
+                                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                  <span className="flex items-start justify-between gap-2">
                                     <span
                                       className="min-w-0 break-words"
                                       style={{ fontFamily: 'var(--if-font-ui)' }}
                                     >
                                       {s.title}
                                     </span>
-                                  )}
-                                  <span
-                                    className="shrink-0 text-sm"
-                                    style={{ color: colorOf(s.status) }}
-                                  >
-                                    {WORD[s.status]}
+                                    <span
+                                      className="shrink-0 text-sm"
+                                      style={{ color: colorOf(s.status) }}
+                                    >
+                                      {WORD[s.status]}
+                                    </span>
                                   </span>
-                                </div>
-                                {s.part || s.pet ? (
-                                  <p className="text-sm" style={{ color: 'var(--if-osrs-yellow)' }}>
-                                    {s.pet ? 'Pet claim' : s.part}
-                                  </p>
-                                ) : null}
-                                <p className="text-sm" style={{ color: 'var(--if-text-muted)' }}>
-                                  {`${s.rsn}, ${timeOf(s.submitted_at)}`}
-                                </p>
-                                {s.status === 'rejected' ? (
-                                  <p
-                                    className="mt-1 border-l-2 pl-2 text-sm"
-                                    style={{
-                                      borderColor: 'var(--if-quest-none)',
-                                      color: s.review_note
-                                        ? 'var(--if-text)'
-                                        : 'var(--if-text-dim)',
-                                    }}
+                                  {s.part || s.pet ? (
+                                    <span
+                                      className="block text-sm"
+                                      style={{ color: 'var(--if-osrs-yellow)' }}
+                                    >
+                                      {s.pet ? 'Pet claim' : s.part}
+                                    </span>
+                                  ) : null}
+                                  <span
+                                    className="block text-sm"
+                                    style={{ color: 'var(--if-text-muted)' }}
                                   >
-                                    {s.review_note || 'No reason given'}
-                                  </p>
-                                ) : null}
-                              </div>
+                                    {`${s.rsn}, ${timeOf(s.submitted_at)}`}
+                                  </span>
+                                  {s.status === 'rejected' ? (
+                                    <span
+                                      className="block mt-1 border-l-2 pl-2 text-sm"
+                                      style={{
+                                        borderColor: 'var(--if-quest-none)',
+                                        color: s.review_note
+                                          ? 'var(--if-text)'
+                                          : 'var(--if-text-dim)',
+                                      }}
+                                    >
+                                      {s.review_note || 'No reason given'}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              )}
                             </li>
                           ))}
                         </ul>

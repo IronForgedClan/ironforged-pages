@@ -135,6 +135,7 @@ const noSideScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 for (const [label, viewport] of [
+  ['1920', { width: 1920, height: 1080 }],
   ['390', { width: 390, height: 844 }],
   ['1280', { width: 1280, height: 900 }],
 ] as const) {
@@ -147,6 +148,11 @@ for (const [label, viewport] of [
     await expect(log).toContainText('Lynx Titan');
     expect(await noSideScroll(page)).toBe(true);
     if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-log-${label}.png` });
+    // Clicking a claim's row (not just its name) opens that tile's panel.
+    await log
+      .getByRole('button', { name: /^Open tile Task 2$/ })
+      .click({ position: { x: 20, y: 30 } });
+    await expect(page.getByRole('region', { name: 'Submissions for this tile' })).toBeVisible();
     await page.keyboard.press('Escape');
     if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-header-${label}.png` });
     await page.getByLabel('Row 1, column 4, pending').click();

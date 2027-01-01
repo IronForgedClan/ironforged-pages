@@ -279,7 +279,16 @@ describe('DelveBoardPage', () => {
     expect(log.textContent).toContain('Pending task');
     expect(log.textContent).not.toContain('Done task');
 
+    // A whole row opens its tile, completed ones included.
     fireEvent.click(screen.getByRole('button', { name: /^All 3$/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open tile Done task' }));
+    expect(screen.queryByRole('dialog', { name: 'Team submissions' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Submissions for this tile' }).textContent).toContain(
+      'Lynx Titan',
+    );
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Team submissions, 1 waiting review' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open tile Open task' }));
     expect(screen.queryByRole('dialog', { name: 'Team submissions' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy();
