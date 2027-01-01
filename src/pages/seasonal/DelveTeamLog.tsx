@@ -1,6 +1,6 @@
 /**
  * The team's claim log: a quiet scroll button in the board header that opens every recent claim (the API sends
- * the newest 200) in a full-height drawer beside the board, filterable by status. The drawer's size never depends
+ * the newest 200) in a centred panel (a bottom sheet on phones), filterable by status. The panel's size never depends
  * on what is listed, so switching filters only changes the scrolling list. Rows are edged in the quest-list colours the board already
  * uses for status, rejected ones carry staff's reason, and a row's tile name opens that tile's panel.
  */
@@ -103,7 +103,7 @@ export function DelveTeamLog({
       </button>
       {open
         ? createPortal(
-            <div className="if-theme fixed inset-0 z-50 flex justify-end">
+            <div className="if-theme fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
               <div
                 aria-hidden
                 className="if-team-log-backdrop absolute inset-0"
@@ -114,9 +114,8 @@ export function DelveTeamLog({
                 role="dialog"
                 aria-modal="true"
                 aria-label="Team submissions"
-                className="if-panel if-team-log relative flex h-dvh w-full flex-col sm:w-[440px]"
+                className="if-panel if-team-log relative flex h-[85dvh] w-full flex-col sm:h-[min(80dvh,720px)] sm:max-w-[560px]"
                 style={{
-                  paddingTop: 'env(safe-area-inset-top)',
                   paddingBottom: 'env(safe-area-inset-bottom)',
                   background: 'rgb(43, 36, 29)',
                   boxShadow:

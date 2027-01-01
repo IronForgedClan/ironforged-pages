@@ -197,7 +197,7 @@ button.if-delve-tile:focus-visible {
   margin: 24px 0;
 }
 
-/* Team submissions drawer (DelveTeamLog): slides in from the right; the filter underline glides between tabs. */
+/* Team submissions panel (DelveTeamLog): rises in; the filter underline glides between tabs. */
 .if-team-log {
   animation: if-team-log-in 200ms ease-out;
 }
@@ -211,7 +211,7 @@ button.if-delve-tile:focus-visible {
 }
 @keyframes if-team-log-in {
   from {
-    transform: translateX(32px);
+    transform: translateY(12px) scale(0.98);
     opacity: 0;
   }
 }
