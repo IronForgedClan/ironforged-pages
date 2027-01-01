@@ -11,6 +11,7 @@ import { delvePoints, fetchDelveBoard, type DelveBoard, type DelveTile as Tile }
 import { DelveTile } from './DelveTile';
 import { DelveClaimDialog } from './DelveClaimDialog';
 import { DelveTilePeek } from './DelveTilePeek';
+import { DelveTeamLog } from './DelveTeamLog';
 import { DelveMokiCanvas } from './DelveMokiCanvas';
 import { StaffForgeCanvas } from '@/components/staff/StaffForgeCanvas';
 import { SeasonalFrame } from '@/components/seasonal/SeasonalFrame';
@@ -122,6 +123,8 @@ export function DelveBoardPage({ team }: { team?: number } = {}) {
   // Pending pet claims count too: the API refuses a second pet in the row while one waits.
   const petRows = new Set(live?.pet_rows_used ?? []);
   const subsFor = (t: Tile) => (live?.submissions ?? []).filter((s) => s.task_id === t.task?.id);
+  const tileFor = (taskId: string) =>
+    live?.tiles.find((t) => t.task?.id === taskId && t.state !== 'locked');
   const rejectedOn = (t: Tile | undefined) =>
     t?.task ? subsFor(t).filter((s) => s.status === 'rejected').length : 0;
   const onPeek = (t: Tile, el: HTMLElement | null) =>
@@ -158,26 +161,33 @@ export function DelveBoardPage({ team }: { team?: number } = {}) {
               </div>
               <StonePanel className="order-1 col-span-full mx-auto flex w-full max-w-max flex-col items-center gap-3 p-3 sm:p-4 min-[1440px]:order-2 min-[1440px]:col-span-1">
                 <header className="flex w-full max-w-max flex-col gap-2 self-center">
-                  <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-1">
-                    <h1 className="if-title flex min-w-0 items-center gap-2 text-2xl">
-                      <span
-                        aria-hidden
-                        className="h-4 w-4 shrink-0 border-2 border-black"
-                        style={{ background: live.team.color ?? undefined }}
-                      />
-                      <span className="min-w-0 truncate">
-                        {live.team.name ?? `Team ${live.team.slot}`}
-                      </span>
-                    </h1>
-                    <p className="if-title text-2xl" style={{ color: 'var(--if-osrs-yellow)' }}>
-                      {`${points} ${points === 1 ? 'point' : 'points'}`}
-                    </p>
-                    <p className="text-lg">
-                      <span
-                        style={{ color: 'var(--if-osrs-yellow)' }}
-                      >{`Depth ${deepest} of ${rows}`}</span>
-                      {` · ${live.completed_count} / ${rows * cols} tiles`}
-                    </p>
+                  <div className="flex items-start gap-3">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-end justify-between gap-x-8 gap-y-1">
+                      <h1 className="if-title flex min-w-0 items-center gap-2 text-2xl">
+                        <span
+                          aria-hidden
+                          className="h-4 w-4 shrink-0 border-2 border-black"
+                          style={{ background: live.team.color ?? undefined }}
+                        />
+                        <span className="min-w-0 truncate">
+                          {live.team.name ?? `Team ${live.team.slot}`}
+                        </span>
+                      </h1>
+                      <p className="if-title text-2xl" style={{ color: 'var(--if-osrs-yellow)' }}>
+                        {`${points} ${points === 1 ? 'point' : 'points'}`}
+                      </p>
+                      <p className="text-lg">
+                        <span
+                          style={{ color: 'var(--if-osrs-yellow)' }}
+                        >{`Depth ${deepest} of ${rows}`}</span>
+                        {` · ${live.completed_count} / ${rows * cols} tiles`}
+                      </p>
+                    </div>
+                    <DelveTeamLog
+                      submissions={live.submissions ?? []}
+                      canOpen={(id) => tileFor(id) !== undefined}
+                      onOpenTile={(id) => setActive(tileFor(id) ?? null)}
+                    />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Legend />

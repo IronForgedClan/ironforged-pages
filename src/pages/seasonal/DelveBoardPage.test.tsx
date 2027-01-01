@@ -238,6 +238,64 @@ describe('DelveBoardPage', () => {
     expect(screen.getByRole('dialog')).toBe(panel);
   });
 
+  it('the team log button opens every recent claim, filters by status, and opens a tile from a row', async () => {
+    const sub = (
+      id: string,
+      task_id: string,
+      title: string,
+      status: 'pending' | 'approved' | 'rejected',
+      extra = {},
+    ) => ({
+      id,
+      task_id,
+      title,
+      row: 1,
+      rsn: 'Lynx Titan',
+      status,
+      pet: false,
+      submitted_at: '2026-12-24T10:00:00Z',
+      image_url: null,
+      ...extra,
+    });
+    vi.mocked(fetchDelveBoard).mockResolvedValue({
+      ...live,
+      submissions: [
+        sub('s1', 'c', 'Pending task', 'pending'),
+        sub('s2', 'a', 'Done task', 'approved'),
+        sub('s3', 'b', 'Open task', 'rejected', { review_note: 'Drop message is cut off' }),
+      ],
+    });
+    render(<DelveBoardPage />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Team submissions, 1 waiting review' }),
+    );
+    const log = screen.getByRole('dialog', { name: 'Team submissions' });
+    expect(log.querySelectorAll('li[data-status]')).toHaveLength(3);
+    expect(log.textContent).toContain('Drop message is cut off');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Rejected 1$/ }));
+    expect(log.querySelectorAll('li[data-status]')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /^Waiting 1$/ }));
+    expect(log.textContent).toContain('Pending task');
+    expect(log.textContent).not.toContain('Done task');
+
+    fireEvent.click(screen.getByRole('button', { name: /^All 3$/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open tile Open task' }));
+    expect(screen.queryByRole('dialog', { name: 'Team submissions' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy();
+  });
+
+  it('the team log says so when nothing has been sent, and Escape closes it', async () => {
+    vi.mocked(fetchDelveBoard).mockResolvedValue({ ...live, submissions: [] });
+    render(<DelveBoardPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Team submissions' }));
+    expect(screen.getByRole('dialog', { name: 'Team submissions' }).textContent).toContain(
+      'Nothing sent yet',
+    );
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Team submissions' })).toBeNull();
+  });
+
   it('a tile with pieces asks which one; a piece already sent is taken and cannot be picked', async () => {
     const parts = [
       { name: "Skull of Vet'ion", count: 1 },

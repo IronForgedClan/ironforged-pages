@@ -23,7 +23,7 @@ const when = (iso: string) =>
   });
 
 /** Full-size screenshot over the page; a click anywhere or Escape closes it (not the tile panel under it). */
-function ScreenshotViewer({ sub, onClose }: { sub: DelveSubmission; onClose: () => void }) {
+export function ScreenshotViewer({ sub, onClose }: { sub: DelveSubmission; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;

@@ -1,6 +1,6 @@
 /**
  * Delve board at phone and desktop width with the API mocked: a waiting tile's panel listing its submissions,
- * the in-page screenshot viewer, an open tile's claim panel (paste hint, teammate picker), and on desktop the
+ * the team submissions log, the in-page screenshot viewer, an open tile's claim panel (paste hint, teammate picker), and on desktop the
  * hover summary card. Asserts no sideways page scroll. Screenshots go to SHOTS_DIR when set.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -142,6 +142,13 @@ for (const [label, viewport] of [
     await page.setViewportSize(viewport);
     await mockApi(page);
     await page.goto('/seasonal-event');
+    await page.getByRole('button', { name: /^Team submissions/ }).click();
+    const log = page.getByRole('dialog', { name: 'Team submissions' });
+    await expect(log).toContainText('Lynx Titan');
+    expect(await noSideScroll(page)).toBe(true);
+    if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-log-${label}.png` });
+    await page.keyboard.press('Escape');
+    if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-header-${label}.png` });
     await page.getByLabel('Row 1, column 4, pending').click();
     const list = page.getByRole('region', { name: 'Submissions for this tile' });
     await expect(list).toContainText('Lynx Titan');
