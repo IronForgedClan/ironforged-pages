@@ -294,6 +294,13 @@ describe('DelveBoardPage', () => {
     expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy();
   });
 
+  it('has no jump-to-open-tiles button', async () => {
+    vi.mocked(fetchDelveBoard).mockResolvedValue(live);
+    render(<DelveBoardPage />);
+    await screen.findByRole('grid', { name: 'Delve board' });
+    expect(screen.queryByRole('button', { name: 'Jump to open tiles' })).toBeNull();
+  });
+
   it('the team log says so when nothing has been sent, and Escape closes it', async () => {
     vi.mocked(fetchDelveBoard).mockResolvedValue({ ...live, submissions: [] });
     render(<DelveBoardPage />);

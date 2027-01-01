@@ -4,9 +4,9 @@
  * /seasonal-event while the active event is a Delve event. Signed-in users; while the event is
  * admiral-scoped, admiral+ or the seasonal team (site.seasonal-event).
  */
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Check, PawPrint } from 'lucide-react';
-import { StoneButton, StonePanel } from '@/components/if/Stone';
+import { StonePanel } from '@/components/if/Stone';
 import { delvePoints, fetchDelveBoard, type DelveBoard, type DelveTile as Tile } from '@/lib/delve';
 import { DelveTile } from './DelveTile';
 import { DelveClaimDialog } from './DelveClaimDialog';
@@ -71,7 +71,6 @@ export function DelveBoardPage({ team }: { team?: number } = {}) {
   const [error, setError] = useState('');
   const [active, setActive] = useState<Tile | null>(null);
   const [peek, setPeek] = useState<{ tile: Tile; rect: DOMRect } | null>(null);
-  const shaft = useRef<HTMLDivElement>(null);
 
   const load = useCallback(
     async (background = false) => {
@@ -130,12 +129,6 @@ export function DelveBoardPage({ team }: { team?: number } = {}) {
   const onPeek = (t: Tile, el: HTMLElement | null) =>
     setPeek(el ? { tile: t, rect: el.getBoundingClientRect() } : null);
 
-  /** On narrow screens the board scrolls inside its box; bring the first open tile into view. */
-  const jumpToOpen = () =>
-    shaft.current
-      ?.querySelector('button[aria-label*=", open"]')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-
   const Frame = team == null ? SeasonalFrame : Fragment;
   return (
     <div className={team == null ? 'min-h-screen bg-transparent py-8' : 'if-theme'}>
@@ -189,16 +182,11 @@ export function DelveBoardPage({ team }: { team?: number } = {}) {
                       onOpenTile={(id) => setActive(tileFor(id) ?? null)}
                     />
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Legend />
-                    <StoneButton onClick={jumpToOpen} className="lg:hidden">
-                      Jump to open tiles
-                    </StoneButton>
-                  </div>
+                  <Legend />
                 </header>
 
                 {/* The board scrolls sideways inside this box only; the page never does. */}
-                <div ref={shaft} className="w-full max-w-full overflow-x-auto pb-2">
+                <div className="w-full max-w-full overflow-x-auto pb-2">
                   <div
                     role="grid"
                     aria-label="Delve board"
