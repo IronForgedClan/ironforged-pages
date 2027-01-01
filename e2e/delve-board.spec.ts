@@ -148,6 +148,16 @@ for (const [label, viewport] of [
     await expect(log).toContainText('Lynx Titan');
     expect(await noSideScroll(page)).toBe(true);
     if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-log-${label}.png` });
+    // Switching filters never resizes or moves the drawer.
+    await log.evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished)));
+    const size = await log.boundingBox();
+    for (const f of ['Waiting', 'Approved', 'Rejected', 'All']) {
+      await log.getByRole('button', { name: new RegExp(`^${f} \\d+$`) }).click();
+      expect(await log.boundingBox()).toEqual(size);
+    }
+    await log.getByRole('button', { name: /^Rejected \d+$/ }).click();
+    if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/delve-log-rejected-${label}.png` });
+    await log.getByRole('button', { name: /^All \d+$/ }).click();
     // Clicking a claim's row (not just its name) opens that tile's panel.
     await log
       .getByRole('button', { name: /^Open tile Task 2$/ })

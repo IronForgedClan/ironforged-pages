@@ -1,9 +1,10 @@
 /**
  * The team's claim log: a quiet scroll button in the board header that opens every recent claim (the API sends
- * the newest 200) in one dialog, filterable by status. Rows are edged in the quest-list colours the board already
+ * the newest 200) in a full-height drawer beside the board, filterable by status. The drawer's size never depends
+ * on what is listed, so switching filters only changes the scrolling list. Rows are edged in the quest-list colours the board already
  * uses for status, rejected ones carry staff's reason, and a row's tile name opens that tile's panel.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight, ScrollText, X } from 'lucide-react';
 import type { DelveSubmission } from '@/lib/delve';
@@ -45,6 +46,11 @@ export function DelveTeamLog({
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [viewing, setViewing] = useState<DelveSubmission | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const pick = (f: Filter) => {
+    setFilter(f);
+    list.current?.scrollTo({ top: 0 });
+  };
 
   useEffect(() => {
     if (!open || viewing) return;
@@ -97,19 +103,21 @@ export function DelveTeamLog({
       </button>
       {open
         ? createPortal(
-            <div className="if-theme fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
+            <div className="if-theme fixed inset-0 z-50 flex justify-end">
               <div
                 aria-hidden
-                className="absolute inset-0"
-                style={{ background: 'rgba(0, 0, 0, 0.6)' }}
+                className="if-team-log-backdrop absolute inset-0"
+                style={{ background: 'rgba(0, 0, 0, 0.5)' }}
                 onClick={() => setOpen(false)}
               />
               <section
                 role="dialog"
                 aria-modal="true"
                 aria-label="Team submissions"
-                className="if-panel relative flex max-h-[85dvh] w-full flex-col sm:max-w-[560px]"
+                className="if-panel if-team-log relative flex h-dvh w-full flex-col sm:w-[440px]"
                 style={{
+                  paddingTop: 'env(safe-area-inset-top)',
+                  paddingBottom: 'env(safe-area-inset-bottom)',
                   background: 'rgb(43, 36, 29)',
                   boxShadow:
                     'inset 2px 2px 0 var(--if-stone-hi), inset -2px -2px 0 var(--if-stone-lo), 0 16px 48px rgba(0,0,0,0.7)',
@@ -125,7 +133,9 @@ export function DelveTeamLog({
                     <div className="min-w-0 flex-1">
                       <h2 className="if-title text-xl leading-tight">Team submissions</h2>
                       <p className="text-sm" style={{ color: 'var(--if-text-muted)' }}>
-                        Every claim your team sent, newest first.
+                        {submissions.length
+                          ? `${submissions.length} ${submissions.length === 1 ? 'claim' : 'claims'}, newest first`
+                          : 'Your team’s claims show up here'}
                       </p>
                     </div>
                     <button
@@ -138,7 +148,10 @@ export function DelveTeamLog({
                       <X className="h-5 w-5" />
                     </button>
                   </div>
-                  <div className="grid grid-cols-4 gap-1">
+                  <div
+                    className="relative grid grid-cols-4 border-2 border-black"
+                    style={{ background: 'var(--if-void)' }}
+                  >
                     {FILTERS.map((f) => {
                       const on = filter === f.key;
                       return (
@@ -146,31 +159,42 @@ export function DelveTeamLog({
                           key={f.key}
                           type="button"
                           aria-pressed={on}
-                          className="flex min-h-11 flex-col items-center justify-center border-2 border-black px-1 leading-tight"
-                          style={{
-                            background: on ? 'var(--if-void)' : 'transparent',
-                            boxShadow: on ? `inset 0 -3px 0 ${f.color}` : undefined,
-                            fontFamily: 'var(--if-font-ui)',
-                          }}
-                          onClick={() => setFilter(f.key)}
+                          className="flex min-h-11 items-center justify-center gap-1.5 px-1"
+                          style={{ fontFamily: 'var(--if-font-ui)' }}
+                          onClick={() => pick(f.key)}
                         >
                           <span style={{ color: on ? f.color : 'var(--if-text-muted)' }}>
                             {f.label}
                           </span>{' '}
-                          <span className="text-sm" style={{ color: 'var(--if-text-dim)' }}>
+                          <span
+                            className="text-sm tabular-nums"
+                            style={{ color: 'var(--if-text-dim)' }}
+                          >
                             {count(f.key)}
                           </span>
                         </button>
                       );
                     })}
+                    <span
+                      aria-hidden
+                      className="if-team-log-indicator pointer-events-none absolute bottom-0 left-0 h-[3px] w-1/4"
+                      style={{
+                        transform: `translateX(${FILTERS.findIndex((f) => f.key === filter) * 100}%)`,
+                        background: FILTERS.find((f) => f.key === filter)!.color,
+                      }}
+                    />
                   </div>
                 </header>
                 <div
-                  className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4"
+                  ref={list}
+                  className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4"
                   style={{ fontFamily: 'var(--if-font-body)' }}
                 >
                   {days.length === 0 ? (
-                    <p className="py-6 text-center" style={{ color: 'var(--if-text-muted)' }}>
+                    <p
+                      className="m-auto max-w-[28ch] py-6 text-center"
+                      style={{ color: 'var(--if-text-muted)' }}
+                    >
                       {submissions.length === 0
                         ? 'Nothing sent yet. Open a tile to send your first screenshot.'
                         : `No ${FILTERS.find((f) => f.key === filter)!.label.toLowerCase()} claims.`}
@@ -178,7 +202,10 @@ export function DelveTeamLog({
                   ) : (
                     days.map(({ day, subs }) => (
                       <section key={day} aria-label={day} className="flex flex-col gap-2">
-                        <h3 className="text-sm" style={{ color: 'var(--if-text-dim)' }}>
+                        <h3
+                          className="sticky top-0 z-10 -mx-4 px-4 pb-1.5 pt-3 text-sm"
+                          style={{ background: 'rgb(43, 36, 29)', color: 'var(--if-text-dim)' }}
+                        >
                           {day}
                         </h3>
                         <ul className="flex flex-col gap-2">

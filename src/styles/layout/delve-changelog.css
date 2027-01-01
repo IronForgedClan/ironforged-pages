@@ -196,3 +196,36 @@ button.if-delve-tile:focus-visible {
   border-top: 2px solid var(--if-edge);
   margin: 24px 0;
 }
+
+/* Team submissions drawer (DelveTeamLog): slides in from the right; the filter underline glides between tabs. */
+.if-team-log {
+  animation: if-team-log-in 200ms ease-out;
+}
+.if-team-log-backdrop {
+  animation: if-team-log-fade 200ms ease-out;
+}
+.if-team-log-indicator {
+  transition:
+    transform 220ms ease,
+    background-color 220ms ease;
+}
+@keyframes if-team-log-in {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+}
+@keyframes if-team-log-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .if-team-log,
+  .if-team-log-backdrop {
+    animation: none;
+  }
+  .if-team-log-indicator {
+    transition: none;
+  }
+}
